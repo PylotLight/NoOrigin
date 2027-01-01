@@ -4,6 +4,8 @@
 
 [Production roadmap and technical design](docs/ROADMAP.md) — engine migration, movement, animation, combat, rendering, VFX, spellcraft, procedural generation, tests and jam milestones.
 
+[Production checklist](docs/CHECKLIST.md) — live status of every milestone and backlog task, with verification commands. · [Content design bible](docs/CONTENT.md) — world, characters, spell grammar, inventory, blueprints and loot as authored data. · [Art bible v0](docs/ART_BIBLE.md) — palette, shading/outline rules, material donors and asset budgets.
+
 ## Current playable prototype (legacy)
 
 The current build is the original Ember Debt proof of concept, a browser-first tactical/crafting test with discrete steps. It confirms the core Blood/WASM rules and browser presentation; it is **not** representative of the planned real-time game or art direction. No Origin is the project name going forward. This is a new project, isolated from the previous Godot game or lore.

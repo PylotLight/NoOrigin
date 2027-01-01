@@ -1,0 +1,102 @@
+# No Origin — production checklist
+
+**Companion to [ROADMAP.md](ROADMAP.md).** The roadmap is the plan; this file is
+the live status of it. Update the status column as work lands, and keep the
+verification commands green.
+
+**Branch:** `content/buildout` is the content/systems build-out branch.
+`main` carries the legacy prototype and the roadmap; `game/` is the Bones
+production workspace (feel lab, motion, content).
+
+**Status legend:** `done` · `partial` · `todo` · `blocked (reason)`.
+
+## Verification commands
+
+Run from the repository root. The engine workspace is a pinned Bones checkout
+(`~/.cache/bones/place/engine-afeb953e55956a96`, override with `BONES_ENGINE`);
+repo `game/` packages are hard-linked into its `games/` — re-run
+`tools/sync_engine.sh` after adding files.
+
+```sh
+tools/sync_engine.sh                                          # mirror game/ into the engine workspace
+cd "$BONES_ENGINE" && BLOOD_TOOLCHAIN=0.0.28 blood check games/content games/motion games/no_origin
+cd "$BONES_ENGINE" && BLOOD_TOOLCHAIN=0.0.28 blood test games/content games/motion
+cd game/content && BLOOD_TOOLCHAIN=0.0.28 blood check && BLOOD_TOOLCHAIN=0.0.28 blood test && BLOOD_TOOLCHAIN=0.0.28 blood lint
+```
+
+`BLOOD_TOOLCHAIN=0.0.28` matches the workspace pin (Bones 0.11.0's documented
+Blood version); the homebrew `blood` binary is newer and refuses the pin.
+
+---
+
+## M0/M1 — engine, room and feel lab (owner: astra thread)
+
+| ID | Task | Status | Evidence / gap |
+|---|---|---|---|
+| E01 | Pin Bones, Blood, LLVM; bootstrap + export script | `done` | Pinned engine checkout in `~/.cache/bones/place/`; Blood 0.0.28 toolchain; `game/workspace.blood` pins 0.0.28; studio build under `game/build/agent/main/`. |
+| E02 | Test actual Mac WebGPU and native | `partial` | Native graphics libraries fetched and checksum-verified; upstream starter passes compiler check. **Gap:** no captured gameplay frame or hardware timing on the physical Mac yet. |
+| E03 | Sim interfaces, input, events, content IDs | `partial` | Content IDs + typed defs now exist (`game/content`, this branch). **Gap:** tick loop, event queue and entity IDs in the production scene. |
+| E04 | Iso orthographic camera in real scene | `done` | `court.scene` runs `iso yaw 45 pitch -32 wide 8.6 follow 0.14`; pointer→ground aim in `no_origin.blood` (`Game.point`). |
+| M01 | Hero controller velocity/accel/sweep | `done` | Kit collision-driven Walker, `accel 30.0`; 8-heading normalization tested in `motion_tests.blood`. |
+| M02 | Dodge, input buffer, focus/transition rules | `partial` | Strike buffering tested (buffer 6 ticks, single contact, blur cancel). **Gap:** dodge action, iframes, blur/focus transitions in the scene. |
+| A01 | Character rig/cast original look, 8 directions | `partial` | Cast "courier" hero: white bob `#f5e8da`, red scarf `#cc3731`, lantern, outline behind. **Gap:** approved 8-direction capture at game camera; path A/B decision recorded. |
+| A02 | Locomotion graph and contact events | `partial` | Kit gait from actual travel. **Gap:** footstep/contact events, foot planting tuning. |
+| A03 | Cast/dodge/strike/hit/death animation + sockets | `partial` | `sweep` strike clip learned and fired on the timeline; staff grip socket used. **Gap:** dodge/hit/death clips, cast sockets. |
+| G01 | Hero + stone/wood/foliage shader look | `partial` | Outline behind hero; lantern point light; court scene sky/fog. **Gap:** day vs dark comparison sheet, band-count decision. |
+| G02 | Lighting, cutaway roofs, map bounds, haze | `partial` | Sun/sky/fog + beacon lights in `court.scene`. **Gap:** occlusion fade/roof cut test. |
+| C01 | Timeline, resource checks, target damage/LOS | `partial` | Windup/active/recovery + occlusion query (`court.hides`) + hit flash against one dummy. **Gap:** focus/stamina spend, damage formula, multi-target rules. |
+| C02 | Projectile sweep & enemy timing/telegraph | `todo` | No projectiles, no autonomous enemy yet. |
+| F01 | Original hit/cast/ward/dodge/pickup FX & audio | `todo` | Engine `library/effects` donors identified (see ART_BIBLE); no No Origin VFX yet. |
+| L01 | Authored village and crypt modules | `todo` | Only the ward court exists. Content templates ready in `game/content/world.blood`. |
+| L02 | Gather/craft/ward transaction; restore village | `todo` | Schema ready (recipes, ward stages); no sim transactions yet. |
+| U01 | Fullscreen HUD, pause, context prompts, intro help | `todo` | Kit captions only. |
+| Q01 | Vertical slice playtest/record/perf | `todo` | — |
+
+## M3+ — systems and content (this branch's scope)
+
+| ID | Task | Status | Evidence / gap |
+|---|---|---|---|
+| S01a | Content schema: typed defs + validation | `done` | `game/content`: defs, magic, inventory, world, characters, loot + 15 validation tests (`blood check`/`test`/`lint` green). |
+| S01b | Deterministic loot rolls | `done` | `loot_roll` seeded weighted picks with guaranteed essentials; tested. |
+| S01c | Spellbook/inventory/journal UI | `todo` | Read the content package; no UI yet. Needs no_origin dependency on `content`. |
+| S02 | Survival/light + checkpoint/death policy | `partial` | Resources defined (health/focus/stamina/lantern/supplies); no spend/recover sim. |
+| P01 | Dungeon graph/template generator/solver | `partial` | Authored crypt graph + 7 room templates with socket metadata; generator/validation loop todo. |
+| P02 | Room transitions, nav, save state deltas | `todo` | — |
+| C03 | Two additional enemy types + mini-boss | `partial` | Roster authored (guardian, burrower, sporecaster, drowned cantor) with roles/telegraphs/drops; rigs, AI and animation todo. |
+| N01 | Narrative, NPCs, ward restoration, ending | `partial` | Beats, ward stages, knowledge, dialogue drafted; scenes and village changes todo. |
+| U02 | Accessibility/rebinding/quality/settings | `todo` | — |
+| T01/T02 | Campaign replay + playtest; release QA | `todo` | — |
+
+## Content build-out checklist (branch `content/buildout`)
+
+- [x] Pull every table the roadmap names (ItemDef, TraitDef, EssenceDef, FormDef, ModifierDef, RecipeDef, SpellDef, ActionDef) into typed Blood structs.
+- [x] Author the curated first recipe table (6 recipes, 2 uses each, discovery sites).
+- [x] Author the action tuning sheet from ROADMAP §5 (hero + enemy timelines, dodge iframes).
+- [x] Author statuses with stack caps, intervals and durations.
+- [x] Author inventory: 12 slots, capped stacks, 5 resources, starting kit.
+- [x] Author world data: 2 regions, 7 room templates, crypt graph, ward stages, 4 quest beats, 4 knowledge entries.
+- [x] Author characters: courier, Maren, Pell + 4 enemies with roles, telegraphs and drops.
+- [x] Author 8 loot tables with guaranteed essentials + deterministic seeded rolls.
+- [x] Validation tests: ids/prefixes/uniqueness, grammar curation, timeline sanity, graph connectivity + return path, giver consistency, loot determinism, stack rules.
+- [x] Sync tool (`tools/sync_engine.sh`) so engine checks see new files.
+- [ ] Wire `no_origin` to depend on `content` (package dep + first consumer, e.g. spell slots or a debug table dump).
+- [ ] Sim transactions: gather → inventory, craft → spell slots, ward stage changes.
+- [ ] Journal entries generated from KNOWLEDGE; spellbook from SPELLS/RECIPES.
+- [ ] Seeded loot stream per room (room seed → rolls) + 1000-seed connectivity test (P01).
+- [ ] Room template scene stubs (`.scene` files per template role) for L01.
+- [ ] Balance pass: damage formula with armor, focus/stamina economy, lantern drain.
+- [ ] Art bible v0 → v1: palette locked, No Origin `.mat` recipes authored (see ART_BIBLE.md).
+
+## Next actions (ordered)
+
+1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera.
+2. **content branch:** wire `no_origin` → `content` dependency and surface one table in-game (debug dump or spell slots) to prove the data path.
+3. **content branch:** sim transactions for gather/craft/ward (L02) against the court scene's dummy and stock.
+4. **both:** room template scene stubs for the four slice rooms (L01).
+5. **content branch:** FX/SFX donor pass from `library/effects` + original recipes (F01).
+
+## Known risks
+
+- Engine workspace is machine-local (`~/.cache/bones/place/…`); a re-fetch re-creates it and drops the `games/content` member — `tools/sync_engine.sh` restores both.
+- `game/` files are hard-linked into the engine checkout; a tool that rewrites files by rename (instead of in place) breaks the link — re-run the sync script.
+- Physical-Mac qualification (E02) is the gate for everything visual; until then treat all render claims as headless-only.
