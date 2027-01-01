@@ -79,12 +79,19 @@ Blood version); the homebrew `blood` binary is newer and refuses the pin.
 - [x] Author 8 loot tables with guaranteed essentials + deterministic seeded rolls.
 - [x] Validation tests: ids/prefixes/uniqueness, grammar curation, timeline sanity, graph connectivity + return path, giver consistency, loot determinism, stack rules.
 - [x] Sync tool (`tools/sync_engine.sh`) so engine checks see new files.
+- [x] **v2 (overnight):** grammar v2 — shadow essence, trap form, chain modifier, shrouded status, cast costs on every spell.
+- [x] **v2:** fractal atlas — 17 zones, 21 place cards, hook resolution, depth tiers, codex tracks.
+- [x] **v2:** grimoire (12 Holding words + milestones), 5 rune fragments, 13 systemic reactions.
+- [x] **v2:** five-mouths economy (8 materials × spell/food/fuel/forge/ward) + 6 forge blueprints.
+- [x] **v2:** 3 route variants (ledger / flooded / bloom), connectivity-tested.
+- [x] **v2:** Hollow Courier (other-delver channel); docs: RND, STORY, WORLD, PRESENTATION.
 - [ ] Wire `no_origin` to depend on `content` (package dep + first consumer, e.g. spell slots or a debug table dump).
-- [ ] Sim transactions: gather → inventory, craft → spell slots, ward stage changes.
-- [ ] Journal entries generated from KNOWLEDGE; spellbook from SPELLS/RECIPES.
+- [ ] Sim transactions: gather → inventory, craft → spell slots, ward stage changes; reaction sim for REACTIONS.
+- [ ] Journal entries generated from KNOWLEDGE/CODEX_TRACKS; spellbook from SPELLS/RECIPES/GRIMOIRE.
 - [ ] Seeded loot stream per room (room seed → rolls) + 1000-seed connectivity test (P01).
 - [ ] Room template scene stubs (`.scene` files per template role) for L01.
-- [ ] Balance pass: damage formula with armor, focus/stamina economy, lantern drain.
+- [ ] Balance pass: damage formula with armor, focus/stamina economy, lantern drain per depth tier.
+- [x] Bloodshot cinematics branch: attempted locally — fast on this Mac (3–7 s/frame at 1280×720/192 spp); six sample renders archived in `docs/renders/`.
 - [ ] Art bible v0 → v1: palette locked, No Origin `.mat` recipes authored (see ART_BIBLE.md).
 
 ## Next actions (ordered)
@@ -92,8 +99,9 @@ Blood version); the homebrew `blood` binary is newer and refuses the pin.
 1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera.
 2. **content branch:** wire `no_origin` → `content` dependency and surface one table in-game (debug dump or spell slots) to prove the data path.
 3. **content branch:** sim transactions for gather/craft/ward (L02) against the court scene's dummy and stock.
-4. **both:** room template scene stubs for the four slice rooms (L01).
+4. **both:** room template scene stubs for the slice rooms (L01).
 5. **content branch:** FX/SFX donor pass from `library/effects` + original recipes (F01).
+6. **content branch:** Bloodshot cinematics attempt + sample renders (PRESENTATION §10).
 
 ## Known risks
 

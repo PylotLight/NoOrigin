@@ -1,0 +1,200 @@
+# R&D notes — avoiding the generic
+
+Research pass for the content build-out (2 Jan 2027, overnight). Four pillars,
+each with the rule we actually applied. Sources at the bottom.
+
+## 1. Anti-slop writing
+
+**The test that matters:** *could this sentence appear in any novel?* If yes,
+cut it or replace it with a detail only this world could contain. Second test:
+*can you draw it?* "The weight of unspoken words" can't be drawn; "two people
+not looking at each other while a beetle crosses the floor" can.
+
+Banned by default (clusters are the tell, not single hits): delve, tapestry,
+testament, realm, palpable, vibrant, symphony, beacon, labyrinthine, ethereal,
+myriad, whispering/echoes (figurative), "a wave of", "something shifted",
+"the air crackled", "hung in the air", "couldn't help but", "in that moment".
+
+Sentence-shape tells: the rule of three in every description; "not X, but Y"
+corrections nobody asked for; em-dash asides three per paragraph; a closing
+summary line that restates the paragraph; emotion named instead of shown.
+
+Story habits no word-search finds:
+- Settings with no inconvenience — every place gets one thing a regular would
+  complain about (the hearth smokes the west door; the well green's well is
+  bricked over; the pilgrim stair floods at spring tide).
+- Everyone speaks equally well — each character gets a verbal tic AND one
+  thing they avoid saying (Maren never says "down"; Pell says "properly").
+- Conflict dissolving in one honest talk — our beats end on an action, not a
+  realisation.
+- Plots arriving where expected — when a turn feels inevitable, refuse the
+  three likeliest next events and write the fourth.
+
+**Applied:** place cards carry one specific detail + one complaint + one
+secret each; dialogue lines are short and committed; no narration word in the
+banned list survives a grep pass.
+
+## 2. Magic is a language (Game Magic; Le Guin's Earthsea)
+
+- "Magic is language: vocabulary and grammar." Our grammar: **essence** (what
+  the word is about — the verb root), **form** (how the word lands — its
+  case), **modifier** (how long/far it holds — the adverb). Casting is
+  speaking a sentence, and the grimoire is a recovered dictionary.
+- "Magical language is coextensive with its world: for every utterance
+  possible in the language, there is an aspect of the world the utterance can
+  describe and command." → every spell must answer a question the world asks
+  (what burns? what holds? what returns? what hides?). No spell for its own sake.
+- Runes/glyphs are ideographic: symbols for ideas, not sounds. → rune
+  fragments are *letters of the old tongue*, found, not bought.
+- D&D's truename lesson: nouns are one-to-one, **verbs are one-to-many** —
+  make the verbs (essences) the rare, powerful part; forms and modifiers are
+  grammar the player learns once and reuses.
+- "To light a candle is to cast a shadow" (Le Guin, *A Wizard of Earthsea*) —
+  balance and side effects are built into the magic, not patched on. → every
+  cast carries a `REACTION` side effect; the shadow essence is literal about it.
+- Reduce the gap of player performance: the player learns the grammar while
+  the courier learns words. Journal = the player's own dictionary.
+
+## 3. Systemic play and unintended effects (immersive sims; Noita)
+
+- Emergence = simple rules interacting, not scripted cases. Consistent rules
+  beat many special cases: our `REACTIONS` table is (trigger, state) → result,
+  never "in room 7 the moss does X".
+- Generic stimuli (Dishonored's fire arrow → any guard catches fire): our
+  traits are the stimuli. `combustible` doesn't know what lit it; `damp`
+  doesn't know what quenched it. Spells output stimuli; materials listen.
+- More verbs that act on many objects: every spell works on terrain, enemies
+  AND objects (burn web / burn latch / burn foe). Dodge, gather, carry, light,
+  inscribe — the verb set stays small and cross-cutting.
+- Affordances + signifiers: a combustible surface *looks* brittle and dry;
+  a ward slot *looks* carved. Telegraphs are shape + pose, never colour alone.
+- Non-lethal and off-beat solutions count: lure the burrower with spore-light
+  instead of burning it; freeze the pool instead of fighting across it; answer
+  the cantor's verse with a ward instead of a staff.
+- Noita's lesson: tune the base systems before trusting emergence — our
+  reactions table is small (12) and every entry is tested.
+
+## 4. Worldbuilding that isn't generic fantasy (secondary belief)
+
+- **Bend 3–5 interlocking axes, not a pile of lore.** Our five axes, each
+  constraining the others:
+  1. *Language*: the old tongue ("the Holding") survives only where it was
+     kept — deep places, choirs, inscriptions. Recovering words = magic.
+  2. *Ecology/economy*: inscriptions consume named matter, so the same root
+     feeds spells, food, fuel, forge and ward. Scarcity is theological.
+  3. *Time*: the Slipping is ongoing — wards slip, the chapel keeps drowning,
+     lanterns need oil. Deep time: the Underchapel is a church over a shrine
+     over something older (three glyph scripts, three eras).
+  4. *The courier trade*: knowledge travels on foot; the village lives by
+     runners. The profession IS the game loop.
+  5. *Death*: words are carried in the head, supplies in the pack. Death keeps
+     one and loses the other — a policy that is also a belief.
+- Open with a concrete loss caused by the rules, not a lecture: the village
+  opens with a cold brazier, not a tutorial about linguistics.
+- Diagnostic per scene/zone: *what did this character give up because of how
+  this world works?* (Maren gave up going down herself; Pell gave up the
+  arch's cleaning round; the cantor gave up his name.)
+- **Naming consistency**: real languages share roots. Our names stay rural
+  English-ish (Emberhollow, Warden Hill, Holt, Pell, Reedwater, Chalk Reach,
+  Winter Line) with the old tongue's words short and soft (wick, hold, ebb,
+  veil, stay). No Zarkon next to Pleasantville.
+- **Deep time / ancient scars**: every ruin sits on an older ruin; roads are
+  paved over; old warnings are recalled as weather ("ebb winds").
+- **Plausible everyday ecology**: where does the food come from (the green,
+  the press, broth from emberroot), who heats the houses (the hearth, the
+  ward's waste heat), why is the chapel on that hill (it predates the hill's
+  name — the hill is named after *it*, not the other way round).
+- Iceberg theory: place cards carry one detail each; most of the Holding stays
+  under water.
+
+## 5. Progressive fantasy — legible growth, purposeful worlds
+
+Two readings of "progressive fantasy", both useful here:
+
+- **Progression fantasy (Rowe/Wight):** advancement is *systematized and
+  highly legible*. The genre test — "could the Book 3 protagonist beat the
+  Book 1 one" — maps onto us as: a courier with the full grimoire must
+  visibly handle the sanctum differently than one at the arch, and the
+  player can always *say what they grew and why*. Our answer: the grimoire
+  is the save file of understanding; every unlock traces to a thing found
+  (rune fragment, observation site), never to a level number.
+- **Progressive fantasy (Miéville/Atwood line):** fantasy that mingles real
+  and unreal "to produce alternatives to the present, informed by the past,
+  in order to witness new futures." Our premise is literally that: a world
+  recovering its holding-language, where maintenance and naming are the
+  heroic acts instead of conquest. The ward stages, the ledger and the
+  rekindled hearth are the "new future" the mechanics witness.
+
+Rule applied: every system must answer *what grew, why, and what it cost*
+in one sentence a player could repeat. If it can't, it's a stat, not
+progression.
+
+## 6. The Fathom design set (reference vein, now cleared)
+
+`~/Downloads/Personal/01..05_*.docx` — the pre-jam Fathom design docs. The
+roadmap said "do not import pre-jam Fathom material without clearance";
+the owner cleared them as *reference* on 2 Jan. What we take and what we
+leave:
+
+**Take (already shaping the content):**
+- Amnesiac found with no origin; multiple in-world explanations stay
+  plausible; the game never commits early (→ the Courier, the title's two
+  meanings, the seal as the courier's own name).
+- Three-phase arc: disorientation → accumulation → confrontation (→ our
+  four beats map onto it: first_light wakes, quiet_arch + drowned_choir
+  accumulate, homecoming confronts).
+- Strata as narrative layers: depth correlates with revelation as directly
+  as with mechanical unlocks (→ DEPTH_TIERS: each tier implies a piece of
+  the mystery — the glyph wall predates the village, the vestry proves
+  other arrivals came blank, the sanctum answers the courier's name).
+- Guardians as narrative anchors: what a guardian protects is itself lore
+  (→ the Grave Guardian "forgot what he kept"; his windup is long because
+  the sentence he's mid-way through is long).
+- TES-style lore: many partial, sometimes contradictory sources, no
+  arbitration (→ place cards carry *secret* lines that can disagree; the
+  journal keeps tracks, not answers).
+- Discovery-driven delivery; diegetic "something changed" (→ ward stages
+  are visible light, never a popup).
+- Codex tracks (→ CODEX_TRACKS: the Courier's memory, the Chapel's
+  origin, the Village's ledger, Field notes).
+- Other delvers as a living, at-risk population (→ the Hollow Courier,
+  encountered below; fate surfaces through Maren and Pell).
+- Extraction decision with legible tension: "one more room probably has
+  the shrine, but my light is at 20%" (→ lantern drain per depth tier;
+  the shrine is the bank-or-descend moment).
+- Magic bounded by inventory: casts consume carried reagents, so death
+  threatens every playstyle equally (→ SpellDef cast costs).
+- Death split: unbanked materials lost, understanding kept (→ our death
+  policy, verbatim in spirit).
+
+**Leave (jam scope):** town funding as a building economy (our ward stages
++ sanctuary upgrades cover it), relationship tiers (one ledger, kept by
+Maren), full character creator (the Courier is designed; variants later),
+extraction-as-shaft (our exit is the pilgrim stair and the lantern).
+
+## 7. Research log (append per run)
+
+Each overnight run adds one entry: topic → takeaway → what it changed or
+validated. Keep entries short; the point is iteration, not bibliography.
+
+| Date/run | Topic | Takeaway | Applied |
+|---|---|---|---|
+| 2 Jan, P0 | anti-slop, language magic, systemic design, secondary belief, progressive fantasy, Fathom set | see §§1–6 | premise, grammar v2, place-card rules, cast costs, codex tracks |
+| 2 Jan, P0b | Bloodshot cinematics on this Mac (the branch attempt) | MetalRT path tracing renders the Weeping Gate and the village at 1280×720/192 spp in 3–7 s/frame; the branch's 219 s for four frames was Linux CPU. Cinematics are viable overnight here; the research's top defect (no authored anime lighting) is the next art gate, not the renderer. | PRESENTATION §10; six sample renders in `docs/renders/`; vendored Bloodshot fixed to the v0.1.2 pin |
+
+- NousResearch autonovel `ANTI-SLOP.md` / `voice.md` (banned-word tiers, smell
+  test); bookh.io "AI clichés in fiction: a search-and-cut revision pass";
+  fixyourfiction.com "AI slop phrases"; scrollnovels.com word/phrase lists.
+- Steve Jackson & Shawna Penguin, *Game Magic: A Designer's Guide* —
+  "magic is language", coextension, runes as ideograms, truename verbs-vs-nouns.
+- Le Guin, *A Wizard of Earthsea* (true names, "to light a candle is to cast
+  a shadow"); OUP Liverpool scholarship chapter on Earthsea's Rumpelstiltskin
+  theory; DiVA thesis on magical language as speech acts.
+- Theseus thesis "The design philosophy of immersive sims" (systemic design,
+  Dishonored's general-purpose system, affordances/signifiers, emergence);
+  UTS thesis "PCG for emergent gameplay" (stimuli approach, reducing
+  constraints, Noita case).
+- Asterism studio wiki "Secondary World" (axes that constrain each other,
+  secondary belief, the loss-diagnostic); Tolkien "On Fairy-Stories"
+  (subcreation); Scandrett's worldbuilding lessons (sound consistency, deep
+  time, everyday ecology).

@@ -288,10 +288,33 @@ before the encounter it gates; the generator (P01) re-validates this over
 
 - Wire `no_origin` → `content` (first consumer: spell slots or a debug dump).
 - Sim transactions: gather → inventory, craft → slot, ward stage changes.
-- Journal entries from `KNOWLEDGE`; spellbook from `SPELLS`/`RECIPES`.
+- Journal entries from `KNOWLEDGE`/`CODEX_TRACKS`; spellbook from
+  `SPELLS`/`RECIPES`/`GRIMOIRE`.
 - Seeded loot stream per room + 1000-seed connectivity test (P01).
-- Room template scene stubs for the four slice rooms (L01).
-- Balance pass: armor formula, focus/stamina economy, lantern drain, broth
-  economics (emberroot as food vs inscription).
-- Later essences/forms: Shadow, Chain, Spread — only when the environment
-  rules are robust enough to carry them.
+- Room template scene stubs for the slice rooms (L01).
+- Balance pass: armor formula, focus/stamina economy, lantern drain per
+  DEPTH_TIERS, broth economics (emberroot as food vs inscription).
+- Reaction sim: the REACTIONS table is data; the sim that plays it is todo.
+
+## 9. v2 addendum (overnight, 2 Jan)
+
+The grammar grew to the briefed shape; the world became fractal; the
+economy became five-mouthed. New files:
+
+| File | Contents |
+|---|---|
+| `grammar.blood` | REACTIONS (13 systemic interactions), GRIMOIRE (12 Holding words + milestones), FRAGMENTS (5 rune letters), DEPTH_TIERS (3 strata: rooms, words, pressure, lantern drain, what each implies), CODEX_TRACKS (4 journal tracks) |
+| `world_atlas.blood` | ZONES (17, fractal: world → regions → zones → chapel areas) + PLACES (21 place cards: detail, secret, hooks) |
+| `economy.blood` | MATERIAL_USES (8 materials × spell/food/fuel/forge/ward) + FORGE_RECIPES (6 gear/sanctuary blueprints) |
+| `variants.blood` | VARIANTS (3 re-edged crypt routes: ledger / flooded / bloom) |
+| `v2_tests.blood` | 10 more tests: fractal discipline, hook resolution, reaction bounds, grimoire bijection, fragment placement, depth escalation, economy mouths, forge gating, cast costs, variant connectivity |
+
+Grammar v2 changes: `essence.shadow` (VEIL/HUSH), `form.trap` (set and
+wait), `mod.chain` (leap to the next carrier), `status.shrouded`; every
+spell now carries `cast_item`/`cast_amount` (magic bounded by inventory);
+`STATIONS` gains `workshop`; DISCOVERY_SITES grows to 10. SPELLS and
+RECIPES are 12 each; ITEMS 29 (fragments, blueprints, forged gear);
+CHARACTERS 4 (the Hollow Courier). STORY.md carries the premise, cast and
+endings; WORLD.md the atlas; RND.md the research rules; PRESENTATION.md
+the morning deck.
+
