@@ -38,10 +38,16 @@ test "the tiers price the dark, and the descent costs its authored price" {
     assert drain_for_room("room.root_vault") == 8
     assert drain_for_room("room.cantor_sanctum") == 14
     assert drain_for_room("room.court") == 0
-    // The authored arc: 4 + 4 + 8 + 14 = 30 — one charge, three descents.
+    // The authored arc: 4 + 4 + 4 + 8 + 8 + 14 = 42 — one charge covers two
+    // descents with room to spare, and the oil is what makes a third.
     let walk = crypt_walk("way.standard")
-    assert walk_drain(walk) == 30
+    assert walk_drain(walk) == 42
     assert walk_drain(walk) <= LANTERN_MAX
+    // The wider walk: the junction joins the shallow dark's tier, and the
+    // bloom's vestry detour costs the vaults' tier more.
+    assert tier_for_room("room.junction") == 1
+    let bloom = crypt_walk("way.bloom")
+    assert walk_drain(bloom) == 50
     // Every staged room stands in a tier: none is free ground.
     for i in 0..walk.len() { assert tier_for_room(walk[i]) > 0 }
 }

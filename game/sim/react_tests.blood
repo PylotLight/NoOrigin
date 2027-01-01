@@ -131,3 +131,19 @@ test "room_answer joins the room and the courier's pack" {
     assert fired[1].id == "reaction.burn_emberroot" // the pack's answer
     assert surprised(fired)
 }
+
+test "a cast asks the room with both its word and its mark" {
+    // Rime in the narthex: the wet ground answers the cold word, and the
+    // carried oil congeals — one stimulus, two answers, table order. The
+    // status the word leaves (slowed) is asked too, and answers nothing
+    // here: the mark adds no noise, only the table's own rows.
+    let pack = new_pack()
+    let _ = add(mut pack, "item.lantern_oil", 1)
+    let fired = spell_answers("spell.rime_bolt", "room.narthex", pack)
+    assert fired.len() == 2
+    assert fired[0].id == "reaction.rime_wetground"
+    assert fired[1].id == "reaction.frost_oil"
+    // Cinder still answers through its mark alone, in the vault:
+    let burn = spell_answers("spell.cinder_bolt", "room.root_vault", new_pack())
+    assert burn.len() == 1 && burn[0].id == "reaction.burn_sporebed"
+}

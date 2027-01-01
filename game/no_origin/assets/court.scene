@@ -37,7 +37,7 @@ entity east of=beacon at=3.6,0.14,1
 entity inner of=beacon at=0,0.14,-6.7
 entity autumn
   model file=tree.txt
-  place ring of 19 around 0,0 radius 13.8 turn 8 on ground scale 0.65..1.3
+  place ring of 19 around 0,0 radius 16.8 turn 8 on ground scale 0.65..1.0
 
 // The donor pass (F01): every cue the game can fire, taught to the kit by
 // name. The recipes are content's (FX_CUES); the court is where they are

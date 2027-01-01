@@ -1,13 +1,14 @@
 model paving ground=yes
-material slate = stone color=#777482 scale_tex=1.6
-bed: cylinder 8.6 0.105 at=(0,0.0525,0) sides=64 mat=darkstone color=#393844
-repeat k 9
-  let q = 1.55+k*0.81
-  let n = 10+k*4
-  ring i n r=q
-    slab: box (6.283*q/n-0.12,0.065,0.77) at=(0,0.104,0) mat=slate bevel=0.022 tint=rand(0.82,1.16)
-seal: cylinder 1.15 0.135 at=(0,0.0675,0) sides=40 mat=stone color=#514f60
+material slate = stone color=#756873 scale_tex=1.6
+bed: cylinder 8.6 0.105 at=(0,0.0525,0) sides=64 mat=darkstone color=#574e56
+repeat k 23
+  let z = (k-11)*0.74
+  repeat i 17
+    let x = (i-8)*1.04+(k%2)*0.52
+    if x*x+z*z<71
+      slab: box (1.018,0.066,0.72) at=(x,0.103,z) mat=slate bevel=0.024 tint=rand(0.89,1.11)
+seal: cylinder 1.15 0.146 at=(0,0.073,0) sides=40 mat=stone color=#514f60
 ring i 32 r=1.04
-  band: box (0.198,0.01,0.035) at=(0,0.136,0) mat=gold color=#c38a4d
+  band: box (0.198,0.01,0.035) at=(0,0.149,0) mat=gold color=#c38a4d
 ring i 8 r=0.89
-  point: box (0.14,0.012,0.14) at=(0,0.136,0) rot=(0,45,0) mat=gold
+  point: box (0.14,0.012,0.14) at=(0,0.149,0) rot=(0,45,0) mat=gold

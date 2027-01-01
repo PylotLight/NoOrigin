@@ -120,3 +120,18 @@ test "the ward is recomputed from knowledge, beats and carried shards" {
     assert complete_beat(mut pack, "beat.quiet_arch")
     assert pack.beat_count == 2
 }
+
+test "next_recipe pays in the table's order, never twice" {
+    // The hearth teaches in the ledger's order: the first unpaid recipe the
+    // pack can pay for. Gathered reagents buy the words; a gathered-out pack
+    // waits for the next stock.
+    let pack = new_pack()
+    assert next_recipe(pack) == "" // the pack starts without reagents
+    let _ = add(mut pack, "item.emberroot", 1)
+    let _ = add(mut pack, "item.rimecap", 1)
+    assert next_recipe(pack) == "recipe.cinder_bolt" // first unpaid, payable
+    assert craft(mut pack, "recipe.cinder_bolt")
+    assert next_recipe(pack) == "recipe.rime_bolt" // the gathered rimecap buys the next word
+    assert craft(mut pack, "recipe.rime_bolt")
+    assert next_recipe(pack) == "" // nothing gathered for the rest
+}

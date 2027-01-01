@@ -205,6 +205,26 @@ pub fn spend_cast(mut pack: Pack, spell: str) -> bool {
     false
 }
 
+// The next blueprint the pack can pay for, in the table's order: the first
+// unpaid recipe whose reagents the pack holds. An empty id when every
+// remaining recipe waits on a reagent not yet gathered — the inscribe
+// transaction reads this, so the hearth teaches in the ledger's order.
+pub fn next_recipe(pack: Pack) -> str {
+    for r in content.RECIPES {
+        let known_spell: bool = false
+        for i in 0..pack.known_count {
+            if pack.known[i] == r.spell { known_spell = true }
+        }
+        if known_spell { continue }
+        let paid: bool = true
+        for i in 0..r.reagent_count {
+            if r.reagents[i].len() > 0 && count_of(pack, r.reagents[i]) < r.amounts[i] { paid = false }
+        }
+        if paid { return r.id.clone() }
+    }
+    ""
+}
+
 pub fn equip(mut pack: Pack, slot: u32, spell: str) -> bool {
     if slot > 3 { return false }
     let known: bool = false

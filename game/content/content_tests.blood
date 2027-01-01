@@ -308,7 +308,7 @@ test "the five bars exist with positive maxima and a stated recovery" {
 
 // ---- world, rooms and the graph -------------------------------------------
 
-test "room templates are graph-ready and the slice needs four" {
+test "room templates are graph-ready and the slice includes seven rooms" {
     let slice: u32 = 0
     for r in ROOM_TEMPLATES {
         assert has_region(r.region_id)
@@ -319,7 +319,7 @@ test "room templates are graph-ready and the slice needs four" {
         if r.slice { slice += 1 }
         assert !r.about.is_empty()
     }
-    assert slice == 4 // narthex, combat_cell, root_vault, cantor_sanctum
+    assert slice == 7 // includes junction, treasure hollow and shrine
 }
 
 priv fn has_region(id: str) -> bool {

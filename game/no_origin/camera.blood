@@ -1,0 +1,90 @@
+namespace no_origin
+
+const COURT_RIG: str = "iso yaw 45 pitch -32 wide 8.6 follow 0.14 lead 0.12 lead_max 0.6"
+const CAMERA_SLOT: str = "no_origin_camera"
+
+// Store the units the player sees. 100% reproduces the original court view.
+@derive(logic.State) struct CourtCamera {
+    zoom: f32 = 120.0
+    tilt: f32 = 32.0
+    lag: f32 = 140.0
+    lead: f32 = 120.0
+}
+
+fn CourtCamera.limit(mut c: CourtCamera) {
+    c.zoom = c.zoom.clamp(75.0, 200.0)
+    c.tilt = c.tilt.clamp(20.0, 55.0)
+    c.lag = c.lag.clamp(0.0, 300.0)
+    c.lead = c.lead.clamp(0.0, 200.0)
+}
+
+fn CourtCamera.apply(c: CourtCamera, mut rig: seq.Rig) {
+    // Keep one zoom value for the wheel, the slider and the save. Otherwise
+    // the rig's own wheel multiplier would also scale the orthographic span.
+    rig.desc.zoom_min = rig.desc.distance
+    rig.desc.zoom_max = rig.desc.distance
+    rig.desc.wide = 860.0 / c.zoom
+    rig.desc.follow = c.lag / 1000.0
+    rig.desc.lead = c.lead / 1000.0
+    rig.desc.pitch = -c.tilt * std.f32.PI / 180.0
+    rig.face(rig.desc.yaw, rig.desc.pitch)
+}
+
+fn Game.reading(g: Game) -> bool {
+    g.screens.is_open("spellbook") || g.screens.is_open("journal")
+}
+
+fn over_camera_panel(u: ui.Ui, i: app.Input) -> bool {
+    if u.rect_of("camera") is .Some(r) { return r.has(i.mouse_x / u.scale, i.mouse_y / u.scale) }
+    false
+}
+
+// Run once per frame, before click-to-aim and independent of physics ticks.
+fn Game.camera_input(mut g: Game) -> bool {
+    if g.reading() { return false }
+    let over = g.camera_open && over_camera_panel(g.k.ui, g.k.app.input)
+    if g.k.app.input.hit(app.KEY_V) { g.camera_open = !g.camera_open }
+    let wheel = g.k.app.input.wheel
+    if !over && wheel != 0.0 {
+        g.camera.zoom = (g.camera.zoom * (wheel * 0.1).exp()).clamp(75.0, 200.0)
+        g.camera.apply(mut g.k.rig)
+    }
+    over
+}
+
+fn CourtCamera.panel(mut c: CourtCamera, mut u: ui.Ui) -> (bool, bool, bool) {
+    u.panel("camera", ui.Area { anchor: .Right, dx: 16.0, w: .Px(320.0), pad: 16.0, gap: 10.0 })
+    u.heading("Camera")
+    u.small("Scroll to zoom   /   V to hide")
+    let zoom = u.slider("Zoom (%)", mut c.zoom, 75.0, 200.0, 1.0)
+    let tilt = u.slider("Tilt (degrees)", mut c.tilt, 20.0, 55.0, 1.0)
+    let lag = u.slider("Follow lag (ms)", mut c.lag, 0.0, 300.0, 10.0)
+    let lead = u.slider("Look ahead (ms)", mut c.lead, 0.0, 200.0, 10.0)
+    u.row(8.0)
+    let original = u.button("Original")
+    let reset = u.button("Default")
+    let close_up = u.button("Close-up")
+    u.close()
+    if original || reset || close_up {
+        c = CourtCamera {}
+        if original { c.zoom = 100.0 }
+        if close_up { c.zoom = 160.0 }
+    }
+    u.row(8.0)
+    let save = u.button_as("Save view", ui.Button { tone: .Accent })
+    let hide = u.button("Hide")
+    u.close()
+    u.close()
+    (zoom || tilt || lag || lead || original || reset || close_up, save, hide)
+}
+
+fn Game.camera_panel(mut g: Game) needs { plat.Plat } {
+    let (changed, save, hide) = g.camera.panel(mut g.k.ui)
+    if changed { g.camera.apply(mut g.k.rig) }
+    if hide { g.camera_open = false }
+    if save && !g.k.agent.on {
+        let problem = logic.save(CAMERA_SLOT, g.camera, 1)
+        if problem == "" { g.k.ui.toast("Camera saved", .Check, .Good) }
+        else { g.k.ui.toast("Could not save camera", .Info, .Warn) }
+    }
+}

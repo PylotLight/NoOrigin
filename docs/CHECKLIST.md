@@ -31,7 +31,7 @@ A root-level `blood test` (no scope) also sweeps the engine's own ~3800 tests;
 on this machine the pinned checkout lacks two fixture dirs (`grafts/`,
 `games/start_third/`), so `graft` and `kit` server tests fail with IoError
 there — pre-existing, unrelated to `games/*`. The scoped line above is the
-baseline: content + motion + sim + no_origin = 79/79.
+baseline: content + motion + sim + no_origin = 87/87.
 
 ---
 
@@ -105,14 +105,16 @@ baseline: content + motion + sim + no_origin = 79/79.
 - [ ] Balance pass: damage formula with armor, focus/stamina economy, lantern drain per depth tier.
 - [x] Bloodshot cinematics branch: attempted locally — fast on this Mac (3–7 s/frame at 1280×720/192 spp); six sample renders archived in `docs/renders/`.
 - [x] **Art bible v0 → v1**: palette locked as roles; the eight `.mat` recipes authored under `game/no_origin/assets/materials/` (cobble_lane, mossy_stone, carved_glyph, root_wood, frozen_pool, spore_bed, lantern_glass, hearth_ember) and wired — court terrace + beacon braziers, the threshold rooms' floors, the narthex glyph wall, the vault's spore beds and root seams, the sanctum's frozen floor. Material doctrine added: wear where physics puts it, value floor with hue in every dark, roughness bands per family, one recipe per family re-tinted to palette tokens. A test compiles every recipe (`mat.compile`) and parses every wired scene. Engine 79/79.
+- [x] **Rime at the narthex; the walk grows past the slice**: the cast word becomes courier-held state — `g.spell`, **Tab turns the word**, and inscribe follows the ledger (`sim.next_recipe`: the first unpaid recipe the pack can pay for, so gathered rimecap buys Rime Bolt after Cinder Bolt). Casts ask the room with the word's full stimulus (`sim.spell_answers`: the spell and the mark it keep), so `spell.rime_bolt` × `wet ground` answers at the glyph wall — STILL, "what holds a lunge" — while the narthex's silence stays silence for Cinder. `junction`/`treasure_hollow`/`shrine` stubbed and staged: the walk is six rooms (the bloom's detours through the vestry, seven), the descent's authored price 42 (50 on the bloom), the junction in the shallow dark's tier. New lookups: `recipe_spell`, `spell_cast_item`, `spell_knowledge`. Engine 87/87.
+- [x] **Detail pass and the first game renders** (owner ask): the paving reworked to staggered slabs with per-slab tint (astra), the wall given a recessed mortar bed, three staggered courses and per-block size variation, the tree a dark inner crown behind a lighter outer one — "few triangles per detail" (RND run 13). A hand-jointed lantern light, a persisted camera system (V panel, zoom/tilt/lag, saved view) and the courier rig tests land with it. Three court renders at frames 90/252/432 archived in `docs/renders/` beside the six studies — the first renders of the shipped game. Engine 87/87.
 
 ## Next actions (ordered)
 
-1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera.
-2. **both:** the walk's next unlock — inscribe Rime at the narthex so its glyph wall answers (`spell.rime_bolt` × `wet ground`), and stub the junction/treasure/shrine rooms so the walk grows past the slice.
-3. **both:** the dodge — the one unwired consumer of the stamina pool (input binding + the enemy pass it punishes).
+1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera. Owner call: the 120 % camera default puts the tree ring outside the frame — pull the ring inward or widen the default.
+2. **both:** the dodge — the one unwired consumer of the stamina pool (input binding + the enemy pass it punishes).
+3. **both:** ambient emitters in the rooms and VFX tuning on the physical picture (the donor recipes are in; the feel is E02's).
 
-*(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring `e75e566`; reaction resolver `cf26c47`; journal/spellbook generation `9896694`; room-template stubs + `ROOM_CONDITIONS` `00f7a4f`; journal/spellbook screens `ad5bbc6`; crypt walk; balance pass; FX/SFX donor pass; art bible v1; Bloodshot attempt + renders `ad4ede2`.)*
+*(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring `e75e566`; reaction resolver `cf26c47`; journal/spellbook generation `9896694`; room-template stubs + `ROOM_CONDITIONS` `00f7a4f`; journal/spellbook screens `ad5bbc6`; crypt walk; balance pass; FX/SFX donor pass; art bible v1; rime unlock + the wider walk; detail pass + game renders; Bloodshot attempt + renders `ad4ede2`.)*
 
 ## Known risks
 

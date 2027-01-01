@@ -78,3 +78,15 @@ pub fn room_answer(room_id: str, trigger: str, pack: Pack) -> Vec<content.Reacti
     }
     react(trigger, present)
 }
+
+// A cast's full stimulus: the word itself and the status it leaves. The
+// table answers to both — some reactions watch the spell, some the mark it
+// keeps — so the cast asks for both, and the order follows the table.
+pub fn spell_answers(spell: str, room: str, pack: Pack) -> Vec<content.ReactionDef> {
+    let out = room_answer(room, spell, pack)
+    let status = content.spell_status(spell)
+    if status.len() > 0 {
+        for r in room_answer(room, status, pack) { out.push(r.clone()) }
+    }
+    out
+}

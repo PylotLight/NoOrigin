@@ -73,21 +73,23 @@ test "each slice room presents the condition its signature reaction needs" {
 
 test "the crypt walk descends the staged rooms in authored order" {
     let walk = crypt_walk("way.standard")
-    assert walk.len() == 4
+    assert walk.len() == 6
     assert walk[0] == "room.narthex"
     assert walk[1] == "room.combat_cell"
-    assert walk[2] == "room.root_vault"
-    assert walk[3] == "room.cantor_sanctum"
+    assert walk[2] == "room.junction"
+    assert walk[3] == "room.root_vault"
+    assert walk[4] == "room.shrine"
+    assert walk[5] == "room.cantor_sanctum"
 }
 
-test "every way down walks the same staged rooms, and only staged rooms" {
-    // The three variants re-edge the graph — the flooded way loops the
-    // treasure hollow back into the vaults, the bloom hangs an extra way off
-    // the root vault — but the staged descent is the authored arc for all
-    // three, and every room it returns carries a scene.
+test "every way down walks staged rooms only — and the bloom takes the vestry" {
+    // The three variants re-edge the graph. The flooded way loops the
+    // treasure hollow back into the vaults; the bloom hangs the vestry off
+    // the root vault, so its walk detours through the chest — the authored
+    // secret of that route. Every room on every walk carries a scene.
     for v in VARIANTS {
         let walk = crypt_walk(v.id)
-        assert walk.len() == 4
+        assert walk.len() >= 6
         assert walk[0] == "room.narthex"
         assert walk[walk.len() - 1] == "room.cantor_sanctum"
         for i in 0..walk.len() {
@@ -96,6 +98,11 @@ test "every way down walks the same staged rooms, and only staged rooms" {
             assert staged
         }
     }
+    let bloom = crypt_walk("way.bloom")
+    assert bloom.len() == 7
+    assert bloom[4] == "room.treasure_hollow" // the bloom's walk visits the vestry
+    let flooded = crypt_walk("way.flooded")
+    assert flooded.len() == 6
 }
 
 test "an unknown way down starts at the narthex and goes no further" {

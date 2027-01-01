@@ -1,0 +1,28 @@
+scene junction min=-5,-2,-5 max=5,8,5
+
+entity air
+  sun azimuth=128 height=24 power=1.1 color=#9fb8c8
+  sky zenith=#22303a horizon=#3d5a63 ground=#26332c fog=0.035 exposure=0.92
+
+entity ground
+  terrain size=14 relief=0 scale=14 flat=9 seed=53 color=#3c4a45 second=#2b3833
+  material say=stone file=materials/mossy_stone.mat
+
+entity start at=0,0.14,3.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 12 around 0,0 radius 4.4 on ground facing in
+
+// The crossing's two ways: the vault road ahead, the vestry path west.
+// The route branches here; the walk takes the first staged way.
+entity archvault at=0,0.14,-3.2 tags=way_south
+  model file=arch.txt
+
+entity archvestry at=-2.8,0.14,-1.2 tags=way_west
+  model file=arch.txt
+  place turn 90
+
+entity keystone at=0,0.14,0 tags=crossing
+  model file=lintel.txt

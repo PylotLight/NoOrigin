@@ -1,4 +1,9 @@
 model ash ground=yes
-trunk: cylinder 0.33 4.8 at=(0,2.4,0) sides=8 mat=oak color=#49333a
-repeat i 9
-  crown: ball (1.4,1.22,1.45) at=(rand(-1.45,1.45),rand(3.2,5.4),rand(-1.3,1.3)) noise=(0.16,0.22,i) mat=moss color=#9c5432 tint=rand(0.58,1.24)
+// The trunk: more sides, and noise along it, so bark is not a pipe.
+trunk: cylinder 0.33 4.8 at=(0,2.4,0) sides=10 mat=oak color=#49333a noise=(0.05,0.09,0)
+// Two crowns: a dark inner mass and a lighter outer one, tighter than a
+// cloud of balls, so the silhouette reads as one tree with depth in it.
+repeat i 6
+  heart: ball (1.05,0.95,1.1) at=(rand(-0.8,0.8),rand(3.4,4.6),rand(-0.8,0.8)) noise=(0.14,0.2,i) mat=moss color=#6e3f2a tint=rand(0.62,1.05)
+repeat i 10
+  crown: ball (1.15,1.0,1.2) at=(rand(-1.35,1.35),rand(3.2,5.2),rand(-1.25,1.25)) noise=(0.16,0.22,i) mat=moss color=#9c5432 tint=rand(0.58,1.24)

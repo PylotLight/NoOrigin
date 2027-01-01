@@ -1,0 +1,46 @@
+namespace motion
+
+test "eight headings keep speed, aim and a single contact on ticks 7 to 9" {
+    for x in [-1.0f32, 0.0, 1.0] { for z in [-1.0f32, 0.0, 1.0] {
+        if x == 0.0 && z == 0.0 { continue }
+        let d = Direction { x, z }.limited()
+        assert (std.f32.hypot(d.x, d.z) - 1.0).abs() < 0.0001
+        let s = Strike {}
+        assert s.speed(false) == 2.0 && s.speed(true) == 3.8
+        s.press(Direction { x, z })
+        for tick in 0..24u32 {
+            assert s.advance() == (tick == 0)
+            assert s.locked() == (tick < 22)
+            assert s.contact(d, false) == (tick == 7)
+        }
+    } }
+    assert Direction { x: 0.3 }.limited().x == 0.3
+}
+
+test "only a visible target in the arc and within reach during the active window" {
+    let s = Strike {}
+    s.press(Direction { z: -1.0 })
+    for i in 0..12u32 {
+        let _ = s.advance()
+        assert !s.contact(Direction { z: 0.5 }, false)
+        assert !s.contact(Direction { x: 1.0 }, false)
+        assert !s.contact(Direction { z: -1.31 }, false)
+        assert !s.contact(Direction { z: -1.0 }, true)
+        let probe = s
+        assert probe.contact(Direction { x: 0.7, z: -0.7 }, false) == (i >= 7 && i <= 9)
+    }
+}
+
+test "recovery buffers one press, preserves facing and cancels on blur" {
+    for press in [3u32, 18, 19] {
+        let s = Strike {}
+        s.press(Direction { z: 1.0 })
+        for tick in 0..23u32 {
+            if tick == press { s.press(Direction { x: 1.0 }) }
+            if tick == 20 && press == 19 { s.clear_input() }
+            let repeat = tick == 22 && press == 18
+            assert s.advance() == (tick == 0 || repeat)
+            assert s.facing.x == (if repeat { 1.0 } else { 0.0 })
+        }
+    }
+}

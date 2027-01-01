@@ -6,11 +6,39 @@
 
 [Production checklist](docs/CHECKLIST.md) — live status of every milestone and backlog task, with verification commands. · [Content design bible](docs/CONTENT.md) — world, characters, spell grammar, inventory, blueprints and loot as authored data. · [Art bible v0](docs/ART_BIBLE.md) — palette, shading/outline rules, material donors and asset budgets.
 
-## Current playable prototype (legacy)
+## Play the 3D movement test
+
+On the configured Mac, run `sh tools/court.sh` from the repository root. This builds and opens the native Bones game. Enter starts play. Walk with WASD or arrows, hold Shift to run, press J to strike in your movement or facing direction, click to aim a strike, and press C to toggle the mantle. Try W+D toward the dummy from spawn. Esc pauses.
+
+Press **V** during play to adjust zoom, downward tilt, follow lag and look-ahead while moving. Scroll or pinch over the world to zoom with the panel hidden or open. Compare **Original** (100%), **Default** (120%) and **Close-up** (160%). Each preset also resets tilt and follow settings. **Hide** keeps the current view for this session. **Save view** makes it your starting view next time.
+
+The current target is movement and readability in the ward court. E gathers, K inscribes, L casts, G cycles the grimoire, B and N open the book and journal, and Enter visits the experimental crypt rooms during play.
+
+### Set up another checkout
+
+Use [Bones 0.11.0](https://github.com/spacemandev-git/bones-games-engine/tree/v0.11.0), Blood 0.0.28, Bun, CMake and Xcode command line tools on Apple Silicon. Web builds also require compatible LLVM and lld (tested with 23.1.8). The launcher defaults to the temporary engine checkout at `/private/tmp/noorigin-bones-011`. For a persistent installation, set `BONES_ENGINE` to an absolute path in your shell.
+
+```sh
+export BONES_ENGINE="$HOME/.cache/noorigin-bones-011"
+git clone --depth 1 --branch v0.11.0 https://github.com/spacemandev-git/bones-games-engine.git "$BONES_ENGINE"
+(
+  cd "$BONES_ENGINE" || exit 1
+  export BLOOD_TOOLCHAIN=0.0.28
+  bun install --no-save --ignore-scripts
+  sh tools/fetch-native.sh
+  bun --bun run sh tools/blood pkg fetch
+)
+sh tools/court.sh check
+sh tools/court.sh
+```
+
+The launcher uses Bones' external workspace support. No manual copying into the engine is needed. `sh tools/court.sh web` exports the separate WebGPU game to `game/build/agent/court/web/no_origin/` with the default session. Serve that folder over HTTP. The web export still needs real browser testing.
+
+## Legacy browser prototype
 
 The current build is the original Ember Debt proof of concept, a browser-first tactical/crafting test with discrete steps. It confirms the core Blood/WASM rules and browser presentation; it is **not** representative of the planned real-time game or art direction. No Origin is the project name going forward. This is a new project, isolated from the previous Godot game or lore.
 
-## Play
+### Play the legacy demo
 Open `web/index.html` directly in a modern browser. It embeds the verified Blood WASM and the original hero atlas; no server, account, network, or installation required. On supported Mac browsers, the renderer indicator in the desktop header reads **WebGPU · ink & grade**. If unavailable or device is lost, the game retains Canvas2D. To force Canvas2D: append `?renderer=canvas`.
 
 For a local web server (recommended for a normal browser deployment):
@@ -44,8 +72,8 @@ The actual rules compile freestanding to WebAssembly with `blood build ember.ste
 
 ## Engine decision and what next
 
-The existing prototype remains a portable Blood 0.0.30 WASM + Canvas2D/WebGPU post-processing test. The next production candidate is [Bones 0.11.0](https://github.com/spacemandev-git/bones-games-engine/releases/tag/v0.11.0), pinned to Blood 0.0.28. The official roguelike starter has been exported and played in a headless Chromium WebGPU test, but No Origin's production 3D scene, character/material integration and physical Mac hardware are still unqualified. Keep the legacy demo playable while the separate production build is implemented.
+The production test uses a skinned 3D courier, procedural gait, upper-body staff sweep and a fixed orthographic camera. Bones' cel shader handles lighting and ink. The game bundles the referenced Bones 0.11.0 effect and sound recipes and the cel style with local lamp shading changes, under the [Bones MIT notice](game/no_origin/BONES-LICENSE.txt). The legacy demo stays on Blood 0.0.30.
 
 Start with a continuous movement and camera/character/material test on one authored scene, then one telegraphed fight and a complete village–crypt–village loop. Do not scale procedural generation before the game feels and looks right. See [docs/ROADMAP.md](docs/ROADMAP.md) for acceptance gates, subsystem design and agent-ready tasks.
 
-No deployed service, no accounts. Original prototype code and assets created for the project; no third-party runtime assets or framework code bundled in the current prototype. The repository has GPL-3.0 licensing; Blood and Bones are external MIT-licensed upstream tools/dependencies with their own notices. Review all third-party content licenses before integration.
+No deployed service or accounts. The repository uses GPL-3.0. Blood and Bones are external MIT-licensed dependencies.

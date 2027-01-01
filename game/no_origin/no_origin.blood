@@ -14,6 +14,9 @@ pub struct Game {
     k: kit.Kit
     court: kit.Level
     hero: kit.Hero
+    // Physics handles belong to their level. Keep the court capsule when
+    // taking the same dressed rig into another world.
+    court_body: phys.Character
     strike: motion.Strike = motion.Strike {}
     cloak: bool = false
     hits: u32 = 0
@@ -21,9 +24,12 @@ pub struct Game {
     grimoire: u32 = 0
     grimoire_seen: bool = false
     pack: sim.Pack = sim.new_pack()
+    spell: str = "spell.cinder_bolt" // the cast word: what L throws, what Tab turns
     notice: str = ""
     notice_ticks: u32 = 0
     screens: kit.Screens = kit.Screens {}
+    camera: CourtCamera = CourtCamera {}
+    camera_open: bool = false
     // The crypt walk: the staged rooms in graph order, the room the player
     // stands in, and which surface they are on. The pack, the ward and the
     // journal ride along — the descent is one run, not four rooms.
@@ -35,10 +41,25 @@ pub struct Game {
     rest_at: u32 = 0  // ticks since the pools last rested
 }
 
+fn courier() -> cast.Options {
+    cast.Options {
+        height: 1.68, without: ["body", "hair", "scarf", "targe", "tunic", "dagger"]
+        extra: """
+            body height=1.68 heads=4.8 legs=0.94 hands=1.16 feet=1.2 limbs=1.18
+            hair style=bob color=#f5e8da full=0.026 flick=0.03
+            cowl color=#342b38 trim=#b77b49
+            tunic low=0.58 hem=0.024 slits=2 flare=0.28 color=#45333a trim=#c69256
+            scarf color=#cc3731 size=1.2 ends=0.52
+            lantern hand=l color=gold glow=#ffbf58 size=1.35
+        """
+    }
+}
+
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let k = kit.Kit.open(kit.KitDesc {
-        title: "No Origin", tagline: "Ward court", assets: "games/no_origin/assets"
-        camera: "iso yaw 45 pitch -32 wide 8.6 follow 0.14 lead 0.12 lead_max 0.6"
+        title: "No Origin", tagline: "Ward court", assets: "games/no_origin/assets", theme: "Brass", letters: "paper"
+        style: "cel steps=3 line=1.8 inner=0.8 soft=0.04 ink=#261d29 warm=#ffe8cc cool=#9aa6ce"
+        camera: COURT_RIG
         sky: false, mouse_look: false
     })
     k.bind("run", "Run", app.KEY_LSHIFT, kit.PAD_A)
@@ -48,34 +69,32 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("gather", "Gather", app.KEY_E, kit.PAD_LB)
     k.bind("inscribe", "Inscribe", app.KEY_K, kit.PAD_RB)
     k.bind("cast", "Cast", app.KEY_L, kit.PAD_START)
+    k.bind("swap", "Next word", app.KEY_TAB, kit.PAD_L3)
     k.bind("spellbook", "Spellbook", app.KEY_B, kit.PAD_L2)
     k.bind("journal", "Journal", app.KEY_N, kit.PAD_R2)
     k.bind("descend", "Descend", app.KEY_ENTER, kit.PAD_BACK)
     k.ready()
+    let camera = CourtCamera {}
+    if !k.agent.on { let _ = logic.load(CAMERA_SLOT, mut camera) }
+    camera.limit()
+    camera.apply(mut k.rig)
     let court = kit.Level.open(k, "court")
     // The descent: the standard way down until the owner decides the seed
     // (CHECKLIST). crypt_walk is the content's; the game only opens it.
     let walk = content.crypt_walk(content.route_for_seed(0))
     let first: str = walk[0].clone()
     let room = kit.Level.open(k, first[5..])
-    let looks = cast.Options {
-        height: 1.68, without: ["hair", "scarf", "cloak", "hat", "lantern"]
-        extra: """
-            hair style=bob color=#f5e8da
-            scarf color=#cc3731 size=1.2 ends=0.52
-            lantern hand=l color=gold glow=#ffbf58
-        """
-    }
-    let hero = kit.Hero.cast(mut k, mut court.world, "courier", looks, math.Vec3.ZERO, 0.0)
+    let hero = kit.Hero.cast(mut k, mut court.world, "courier", courier(), math.Vec3.ZERO, 0.0)
     hero.body.d.accel = 30.0
     hero.look.behind = .Outline
     hero.look.hold(1.0, 1.0)
     hero.learn("sweep", SWEEP)
-    Game { k, court, room, walk, hero }
+    Game { k, court, room, walk, court_body: hero.body, hero, camera }
 }
 
 fn Game.reset(mut g: Game) {
     g.court.reset()
+    g.hero.body = g.court_body
     g.hero.spawn(mut g.court, "player")
     g.strike = motion.Strike {}
     g.hits = 0
@@ -83,6 +102,7 @@ fn Game.reset(mut g: Game) {
     g.grimoire = 0
     g.grimoire_seen = false
     g.pack = sim.new_pack()
+    g.spell = "spell.cinder_bolt"
     g.notice = ""
     g.notice_ticks = 0
     g.in_court = true
@@ -124,71 +144,105 @@ fn Game.gather(mut g: Game) {
 }
 
 fn Game.inscribe(mut g: Game) {
-    if sim.craft(mut g.pack, "recipe.cinder_bolt") {
-        let _ = sim.learn(mut g.pack, "knowledge.cinder")
+    // The next blueprint the pack can pay for, in the table's order: the
+    // hearth teaches Cinder Bolt first; gathered rimecap buys Rime Bolt
+    // next. A recipe already inscribed is not paid for twice.
+    let recipe = sim.next_recipe(g.pack)
+    if recipe == "" {
+        if sim.count_of(g.pack, "item.emberroot") == 0 && sim.count_of(g.pack, "item.rimecap") == 0 {
+            g.notice_at("Need a reagent. Gather from the lane stock (E).", 180)
+        } else {
+            g.notice_at("The recipes refuse something else.", 180)
+        }
+        return
+    }
+    if sim.craft(mut g.pack, recipe) {
+        let spell = content.recipe_spell(recipe)
+        let _ = sim.learn(mut g.pack, content.spell_knowledge(spell))
         let stage = sim.ward_refresh(mut g.pack)
-        let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
-        g.cue("cue.inscribe", at)
-        if stage > 0 { g.cue("cue.ward", at) }
         // The notice speaks in the spellbook's generated voice: the page is
         // read from the tables, so grammar, word and meaning never drift.
-        let page = sim.spell_page("spell.cinder_bolt")
+        let page = sim.spell_page(spell)
         let inscribed = "Inscribed: ${page.grammar} — ${page.word}, ${page.meaning}."
+        let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
+        g.cue("cue.inscribe", at)
         if stage > 0 {
+            g.cue("cue.ward", at)
             g.notice_at("${inscribed} The ward warms a stage.", 240)
         } else {
             g.notice_at(inscribed, 240)
         }
-    } else if sim.count_of(g.pack, "item.emberroot") == 0 {
-        g.notice_at("Need one emberroot. Gather from the lane stock (E).", 180)
-    } else {
-        g.notice_at("The recipe refuses something else.", 180)
+        // The new word becomes the cast word: what was just inscribed is
+        // what L throws.
+        g.spell = spell
     }
 }
 
 fn Game.cast(mut g: Game) {
+    // The cast word is the courier's: L throws what is inscribed and chosen,
+    // Tab turns to the next word. The price, the voice and the room's answer
+    // are all read from the tables.
     let known: bool = false
     for i in 0..g.pack.known_count {
-        if g.pack.known[i] == "spell.cinder_bolt" { known = true }
+        if g.pack.known[i] == g.spell { known = true }
     }
     if !known {
-        g.notice_at("Inscribe Cinder Bolt first (K).", 180)
+        g.notice_at("Inscribe a word first (K).", 180)
         return
     }
-    // The cast's price is the action's own, read from the tables; a pool
-    // that cannot pay simply refuses the spell.
-    let price = content.spell_focus("spell.cinder_bolt")
+    let price = content.spell_focus(g.spell)
     if g.pack.focus < price {
         g.notice_at("The courier's focus is spent — rest returns it, and the spore circle quickens it.", 180)
         return
     }
-    if sim.spend_cast(mut g.pack, "spell.cinder_bolt") {
+    if sim.spend_cast(mut g.pack, g.spell) {
         let _ = sim.spend_focus(mut g.pack, price)
         g.flash = 9
         let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
         g.cue("cue.cast", at)
-        let heard = "ASH — what burns twice. The emberroot is spent."
+        let page = sim.spell_page(g.spell)
+        let spent: str = content.spell_cast_item(g.spell)[5..].clone()
+        let heard = "${page.word} — ${page.meaning}. The ${spent} is spent."
         if !g.in_court {
-            // The room answers: the spell's own status meets the room's
-            // conditions and the reaction table speaks. The rule never
-            // changes with the ground; the answer does.
-            let answers = sim.room_answer(g.walk[g.room_at].clone(), content.spell_status("spell.cinder_bolt"), g.pack)
+            // The room answers with the word's full stimulus: the spell and
+            // the mark it keeps. The rule never changes with the ground; the
+            // answer does.
+            let answers = sim.spell_answers(g.spell, g.walk[g.room_at].clone(), g.pack)
             if answers.len() > 0 {
                 let first = answers[0].clone()
-                heard = "ASH answers the room: ${first.result}"
+                heard = "${page.word} answers the room: ${first.result}"
                 if answers.len() > 1 { heard = "${heard} — and ${answers.len()} answers besides." }
                 for i in 0..answers.len() {
                     g.cue(content.reaction_cue(answers[i].id), at)
                 }
                 if sim.surprised(answers) { heard = "${heard} The journal files it under 'again?'." }
             } else {
-                heard = "ASH — the emberroot is spent, and the room keeps its silence."
+                heard = "${page.word} — the reagent is spent, and the room keeps its silence."
             }
         }
         g.notice_at(heard, 220)
         return
     }
-    g.notice_at("No emberroot left in the pack.", 180)
+    let spent: str = content.spell_cast_item(g.spell)[5..].clone()
+    g.notice_at("No ${spent} left in the pack.", 180)
+}
+
+// The word turns: Tab cycles the inscribed spells, and the notice names the
+// new word in the grimoire's own voice. One word inscribed: the turn says so.
+fn Game.swap_word(mut g: Game) {
+    if g.pack.known_count < 2 {
+        g.notice_at("One word inscribed — gather (E), then inscribe (K) to learn another.", 180)
+        return
+    }
+    let at: u32 = 0
+    for i in 0..g.pack.known_count {
+        if g.pack.known[i] == g.spell { at = i }
+    }
+    let next: u32 = 0
+    if at + 1 < g.pack.known_count { next = at + 1 }
+    g.spell = g.pack.known[next].clone()
+    let page = sim.spell_page(g.spell)
+    g.notice_at("The word turns: ${page.word} — ${page.meaning}.", 180)
 }
 
 // The crypt walk: Enter descends from the court through the staged rooms in
@@ -197,6 +251,8 @@ fn Game.cast(mut g: Game) {
 // opens what the tables say is there.
 fn Game.descend(mut g: Game) needs { plat.Plat } {
     if g.walk.len() == 0 { return }
+    g.strike = motion.Strike {}
+    g.flash = 0
     if g.in_court {
         g.in_court = false
         g.room_at = 0
@@ -208,6 +264,7 @@ fn Game.descend(mut g: Game) needs { plat.Plat } {
         g.enter_room()
     } else {
         g.in_court = true
+        g.hero.body = g.court_body
         g.hero.spawn(mut g.court, "player")
         g.notice_at("The crypt road climbs back to the court.", 180)
     }
@@ -216,10 +273,8 @@ fn Game.descend(mut g: Game) needs { plat.Plat } {
 fn Game.enter_room(mut g: Game) needs { plat.Plat } {
     let id: str = g.walk[g.room_at].clone()
     g.room = kit.Level.open(g.k, id[5..])
-    g.hero.spawn(mut g.room, "player")
+    g.hero.body = g.room.world.character(g.court_body.d)
     g.watch_at = 0 // each room begins its own watch
-    let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
-    g.cue("cue.descend", at)
     g.notice_at(content.room_about(id), 260)
 }
 
@@ -283,9 +338,10 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.k.actions.pressed("gather") { g.gather() }
     if g.k.actions.pressed("inscribe") { g.inscribe() }
     if g.k.actions.pressed("cast") { g.cast() }
+    if g.k.actions.pressed("swap") { g.swap_word() }
     if g.k.actions.pressed("spellbook") { g.toggle_screen("spellbook") }
     if g.k.actions.pressed("journal") { g.toggle_screen("journal") }
-    if g.k.actions.pressed("descend") { g.descend() }
+    if g.k.actions.pressed("descend") { return g.descend() }
     let go = ground(g.k.move_world()).limited()
     if g.k.actions.pressed("strike") {
         g.strike.press(if world(go).length() > 0.1 { go } else { ground(seq.heading(g.hero.yaw, 0.0)) })
@@ -332,7 +388,7 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         let to = at.add(math.Vec3.new(0.0, 0.6, 0.0)).sub(feet)
         if to.length() <= 2.2 { g.k.agent.marker("gather", at) }
     }
-    if g.court.find("dummy") is .Some(target) {
+    if g.in_court && g.court.find("dummy") is .Some(target) {
         g.k.agent.marker("staff", target)
         if g.strike.age >= motion.WINDUP && g.strike.age < motion.WINDUP + motion.ACTIVE {
             let up = math.Vec3.new(0.0, 0.8, 0.0)
@@ -350,15 +406,21 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if !g.k.begin() { return }
     if g.in_court {
         if g.court.follow(mut g.k) { g.reset() }
+    } else if g.room.follow(mut g.k) {
+        g.hero.spawn(mut g.room, "player")
+        g.cue("cue.descend", g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0)))
     }
     // Capture clicks once per frame, even if this picture has no physics tick.
-    if !g.k.playing() { g.strike.clear_input() }
-    else if g.in_court && g.court.ready && g.k.clicked() { g.point() }
-    if g.in_court {
-        if g.court.ready { while g.k.tick() { g.step() } }
-    } else {
-        if g.room.ready { while g.k.tick() { g.step() } }
+    let ready = if g.in_court { g.court.ready } else { g.room.ready }
+    if !g.k.playing() || !ready { g.strike.clear_input() }
+    else {
+        let over_camera = g.camera_input()
+        if !over_camera && g.k.clicked() { g.point() }
     }
+    if ready { while g.k.tick() {
+        g.step()
+        if !g.in_court && !g.room.ready { break }
+    } }
     if g.in_court { g.hero.film(mut g.k, g.court.world) }
     else { g.hero.film(mut g.k, g.room.world) }
     if !g.k.drawing() { return }
@@ -366,9 +428,11 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     else { g.room.draw(mut g.k) }
     g.hero.draw(mut g.k)
     if g.court.model("staff.txt") is .Some(m) { g.k.batch.push(m, g.hero.grip(g.k.alpha())) }
-    let lamp = g.hero.at(g.k.alpha()).add(math.Vec3.new(0.0, 0.85, 0.0))
+    // HAND is the left hand. Kit uses HAND + RIGHT for the staff grip.
+    let hand = g.hero.stand(g.k.alpha()).mul(g.hero.look.joint(anim.HAND))
+    let lamp = hand.transform_point3(math.Vec3.new(0.0, -0.12, 0.0))
     g.k.light(gfx.Light { pos: lamp, color: math.Vec3.new(5.5, 2.3, 0.55), range: 2.5, shadow: false })
-    if g.flash > 0 { if g.court.find("dummy") is .Some(p) {
+    if g.in_court && g.flash > 0 { if g.court.find("dummy") is .Some(p) {
         g.k.light(gfx.Light { pos: p.add(math.Vec3.Y), color: math.Vec3.new(2.0, 1.0, 0.25).scale(g.flash.to_f32()), range: 3.0, shadow: false })
     } }
     // The ward answers the village: a warm light at the court's far end that
@@ -378,10 +442,11 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.k.light(gfx.Light { pos: math.Vec3.new(0.0, 1.7, -4.0), color: math.Vec3.new(1.4, 0.7, 0.3).scale(warm), range: 7.0, shadow: false })
     }
     // Caption precedence: the transient notice first (2–4 s), then the
-    // grimoire page, then the controls hint that teaches E, K and L.
+    // grimoire page, then a brief movement hint.
     if g.notice_ticks > 0 { g.k.caption(g.notice) }
     else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
-    else if g.k.playing() && g.k.ticks < 420 { g.k.caption("WASD  Walk     Shift  Run     J / Click  Strike     C  Cloak     E  Gather     K  Inscribe     L  Cast     G  Grimoire     Enter  Descend") }
+    else if g.k.playing() && g.k.ticks < 240 { g.k.caption("WASD walk    Shift run    J / click strike    C cloak    V camera") }
+    if ready && g.k.playing() && g.camera_open && !g.reading() { g.camera_panel() }
     // The screens are drawn last, above the world and the hint: the spellbook
     // and journal over the pages sim generates, from the courier's own pack.
     g.screens.show(mut g.k, "spellbook", spellbook_view(g.pack))

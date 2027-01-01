@@ -115,8 +115,8 @@ pub const DEPTH_TIERS: [DepthTierDef; 3] = [
     DepthTierDef {
         tier: 1
         name: "the shallow dark"
-        rooms: ["room.narthex", "room.combat_cell", ""]
-        room_count: 2
+        rooms: ["room.narthex", "room.combat_cell", "room.junction"]
+        room_count: 3
         words: ["HOLD", "STAY", "ASH", "STILL"]
         word_count: 4
         pressure: "burrowers; one grave guardian at the arch"

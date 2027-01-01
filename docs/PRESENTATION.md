@@ -155,10 +155,10 @@ no arbitration.
 |---|---|
 | Content data | **Live:** 17 zones, 21 place cards, 4 essences × 4 forms × 3 modifiers, 12 spells, 12 recipes, 16 actions, 8 statuses, 13 reactions, grimoire + 5 fragments + 3 depth tiers, 29 items, 8 material-use rows, 6 forge recipes, 8 loot tables with seeded streams + route-by-seed, 3 route variants, 4 characters, 4 enemies, 2 regions, 7 room templates + their 7 room-condition tag sets, crypt graph + the deterministic `crypt_walk` descent, the **balance sheet** (pools, rates, mitigation, tier drains), and **20 FX/SFX cue recipes** pairing every beat and reaction with its library donor. |
 | Sim rules | **Live:** `game/sim` pack — slots/stacks/merge-first gather, atomic craft & cast, equip slots, knowledge/beats, ward recomputation, lantern/supplies; 7 tests. Plus the **reaction resolver** — `react(trigger, present)` resolves REACTIONS once as a global rule, `pack_conditions` derives the courier's contribution, `surprised` feeds the journal; 6 tests. Plus **journal/spellbook generation** — `spell_page` reads grammar, grimoire word, recipe and cast cost from the tables; `spellbook`/`journal_entries`/`journal_track` build the surfaces; 6 tests. Plus **room answers** — `room_conditions` reads a room template's declared tags and `room_answer` completes the loop (trigger × room × pack); 3 tests. Plus the **economy** — focus/stamina pools that refuse what they cannot pay, rest that returns them, and a lantern whose watch spends the tier's drain and refuels on the oil; 3 tests. The court scene runs the pack end to end: gather (E), inscribe (K — the notice speaks in the spellbook's generated voice), cast (L — now gated on the spell's own focus price), ward light brightening per stage — and room answers fire in the walked rooms, with the lantern draining per watch. |
-| Validation | **79 tests green** (content 42 + sim 25 + motion 3 + no_origin 9; `check`/`lint` 0 findings); engine workspace 79/79. Ids, references, graph connectivity, loot determinism and streams, fractal discipline, cast costs, variant connectivity, pack transactions, full-table reaction resolvability, every-spell-page-complete, room-condition coverage, crypt-walk order + staged-room scenes, scene-stub parse + tag declaration, screen layout + render + the builder chain, the balance commitments (mitigation floors, payable costs, the descent's authored price), cue coverage + the court/library donor pairing, and the eight material recipes compiling with every wired scene parsing. |
+| Validation | **87 tests green** (content 42 + sim 27 + motion 3 + no_origin 15; `check`/`lint` 0 findings); engine workspace 87/87. Ids, references, graph connectivity, loot determinism and streams, fractal discipline, cast costs, variant connectivity, pack transactions, full-table reaction resolvability, every-spell-page-complete, room-condition coverage, crypt-walk order + staged-room scenes, scene-stub parse + tag declaration, screen layout + render + the builder chain, the balance commitments, cue coverage + the court/library donor pairing, the eight material recipes compiling, the inscribe ledger's order and the word's full-stimulus answers, and the camera's projection and rig. |
 | Docs | STORY · WORLD · CONTENT (+v2 addendum) · RND · ART_BIBLE (v1 — palette locked, eight authored `.mat` recipes + material doctrine) · CHECKLIST · OVERNIGHT. |
-| Feel lab (astra) | Court scene, strike timeline, cloak toggle, 8-heading motion tests — on `main`, untracked; now extended with the pack loop (gather/inscribe/cast + three-tier HUD), the journal/spellbook screens (B/N), the **crypt walk** (Enter descends; each room answers the cast spell in its own voice), the economy's clock (focus rests, the lantern drains per watch and refuels on oil), the **donor pass** (every cue carries its effect and sound, one family per essence), and the v1 art bible's materials — worn cobbles under the threshold, mossy crypt slate, glowing spore beds, root seams and the sanctum's frozen floor. |
-| Not yet | The junction / treasure / shrine room stubs (the walk stops at the slice), the dodge (the stamina pool's unwired consumer), ambient emitters in the rooms, VFX tuning on the physical picture, physical-Mac capture (E02). |
+| Feel lab (astra) | Court scene, strike timeline, cloak toggle, 8-heading motion tests — on `main`, untracked; now extended with the pack loop, the journal/spellbook screens, the **crypt walk** (six rooms; the bloom detours through the vestry), the economy's clock, the **donor pass**, the v1 materials, **the cast word** (Tab turns it; inscribe follows the ledger; STILL answers at the glyph wall), the persisted **camera panel** (V; zoom/tilt/lag; saved view), the hand-jointed lantern, and three shipped-game renders at the player's camera. |
+| Not yet | The tree ring vs the 120 % camera default (owner call), the dodge (the stamina pool's unwired consumer), ambient emitters in the rooms, VFX tuning on the physical picture, physical-Mac capture (E02). |
 
 ## 8. Decisions for the morning
 
@@ -207,8 +207,8 @@ offline cinematics a morning-afternoon job, not a weekend job. The
 quality research's caution stands (coarse silhouettes, boxy anatomy, no
 authored anime lighting yet), but the renderer is viable here.
 
-**Sample renders** (1280×720, 192 spp, this Mac) are archived in
-`docs/renders/`:
+**Sample renders** are archived in `docs/renders/` — the studies below at
+1280×720 / 192 spp, the shipped-game frames through the headless shot harness:
 
 | File | Shot |
 |---|---|
@@ -218,6 +218,18 @@ authored anime lighting yet), but the renderer is viable here.
 | [surface-f120.png](renders/surface-f120.png) | Emberhollow courtyard: the ruby ward, lit windows, the arch |
 | [surface-f180.png](renders/surface-f180.png) | The same village at blue hour: bridge, mist, kept light |
 | [surface-f0.png](renders/surface-f0.png) | High-angle establishing view |
+| [court-f90.png](renders/court-f90.png) | **The shipped game**, frame 90: staggered paving, hand-held lantern, the ward circle at the practice dummy |
+| [court-f252.png](renders/court-f252.png) | The same court at frame 252: the lantern mid-warm, the courier at rest |
+| [court-f432.png](renders/court-f432.png) | Frame 432: the rim's staggered courses and mortar bed reading as laid stone |
+
+**The shipped-game renders** (2 Jan, the detail pass): the court itself, through
+the headless shot harness at the player's camera — 1280×720, real-time path,
+about a second a frame including the build. They are the first pictures of the
+game as it ships: the reworked paving's staggered slabs, the wall's mortar bed
+and staggered courses, the hand-jointed lantern, the courier at the ward
+circle. Judged by eye against the blocky pass they replace. The tree ring sits
+outside the 120 % camera default — pull the ring inward or widen the default is
+the owner's call (CHECKLIST, known risks).
 
 **What it took to run here** (recorded for the next person): the vendored
 Bloodshot tree was two commits behind the pin and missing `pkg/gpu` as a

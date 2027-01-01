@@ -1,0 +1,43 @@
+namespace no_origin
+
+test "the courier rig accepts the authored sweep and both gaits" {
+    let who = cast.make("courier", courier())?
+    let sweep = anim.Recipe.parse(SWEEP)?.clip(who.rig)?
+    assert (sweep.duration * 60.0 - motion.PERIOD.to_f32()).abs() < 1.0
+    let pose = who.rig.rest.clone()
+    sweep.sample(0.0, mut pose)
+    let shoulder = pose[anim.ARM + anim.RIGHT].q
+    sweep.sample(8.0 / 60.0, mut pose)
+    assert pose[anim.ARM + anim.RIGHT].q != shoulder
+    for speed in [motion.WALK, motion.RUN] {
+        let gait = anim.bake_stride(who.rig, "stride", anim.Move { forward: speed })
+        assert gait.looped && gait.duration > 0.0
+        assert gait.speed() > speed * 0.9 && gait.speed() < speed * 1.1
+        assert gait.contact.any { feet => feet != 0 }
+    }
+}
+
+test "the real court allows eight directions, stops on release and blocks the rim" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let court = kit.Ground.open("games/no_origin/assets/court.scene")?
+        assert std.text.join(court.problems, "\n") == ""
+        let at = math.Vec3.new(0.0, 0.14, 1.6)
+        let body = court.world.character(phys.CharacterDesc { pos: at, height: 1.68, radius: 1.68 * 0.19, accel: 30.0 })
+        for speed in [motion.WALK, motion.RUN] {
+            for i in 0..8u32 {
+                body.teleport(mut court.world, at)
+                let go = seq.heading(i.to_f32() * std.f32.PI / 4.0, 0.0)
+                for _ in 0..12u32 { body.step(mut court.world, phys.Walk {}) }
+                for _ in 0..16u32 { body.step(mut court.world, phys.Walk { go: go.scale(speed) }) }
+                assert body.pos.sub(at).dot(go) > speed * 0.16
+                for _ in 0..12u32 { body.step(mut court.world, phys.Walk {}) }
+                assert std.f32.hypot(body.vel.x, body.vel.z) < 0.01
+            }
+        }
+        body.teleport(mut court.world, at)
+        for _ in 0..180u32 {
+            body.step(mut court.world, phys.Walk { go: math.Vec3.new(0.0, 0.0, motion.RUN) })
+        }
+        assert body.pos.z > 7.0 && body.pos.z < 8.5
+    }
+}

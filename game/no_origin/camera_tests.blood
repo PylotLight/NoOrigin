@@ -1,0 +1,74 @@
+namespace no_origin
+
+test "camera presets change the actual iso projection without double wheel zoom or yaw drift" {
+    let .Ok(desc) = seq.RigDesc.parse(COURT_RIG) else { assert false; return }
+    let rig = seq.Rig.new(desc)
+    let subject = [seq.Subject {}]
+    let before = rig.tick(subject, seq.RigInput {}, kit.TICK, { _, _, _ => .None })
+    let yaw = rig.heading()
+    let camera = CourtCamera { zoom: 160.0, tilt: 24.0, lag: 0.0, lead: 0.0 }
+    camera.apply(mut rig)
+    let after = rig.tick(subject, seq.RigInput { zoom: 2.0 }, kit.TICK, { _, _, _ => .None })
+    assert (after.wide * 1.6 - before.wide).abs() < 0.001
+    assert (after.forward().y + (24.0 * std.f32.PI / 180.0).sin()).abs() < 0.001
+    assert (rig.heading() - yaw).abs() < 0.001
+    assert rig.desc.lead == 0.0 && rig.desc.follow == 0.0
+    let old = CourtCamera { zoom: 100.0 }
+    old.apply(mut rig)
+    let restored = rig.tick(subject, seq.RigInput {}, kit.TICK, { _, _, _ => .None })
+    assert (restored.wide - before.wide).abs() < 0.001
+    assert (restored.forward().y - before.forward().y).abs() < 0.001
+}
+
+test "loaded camera preferences stay within playable bounds" {
+    let c = CourtCamera { zoom: 0.0, tilt: 90.0, lag: -20.0, lead: 800.0 }
+    c.limit()
+    assert c.zoom == 75.0 && c.tilt == 55.0 && c.lag == 0.0 && c.lead == 200.0
+}
+
+test "camera controls fit beside the player and only intercept clicks in the panel" {
+    let u = ui.Ui.new()
+    let camera = CourtCamera {}
+    let input = app.Input.new()
+    u.begin(input, ui.Pad.new(), 1280, 720, 0.016)
+    let _ = camera.panel(mut u)
+    u.finish()
+    assert u.check().is_empty()
+    assert u.dump().contains("Save view")
+    let .Some(r) = u.rect_of("camera") else { assert false; return }
+    assert r.x > u.w * 0.5 && r.right() <= u.w && r.y >= 0.0 && r.bottom() <= u.h
+    input.mouse_x = r.cx() * u.scale
+    input.mouse_y = r.cy() * u.scale
+    assert over_camera_panel(u, input)
+    input.mouse_x = 640.0
+    assert !over_camera_panel(u, input)
+}
+
+test "clicking through the camera presets updates the view without saving or hiding" {
+    let u = ui.Ui.new()
+    let camera = CourtCamera { tilt: 47.0 }
+    let input = app.Input.new()
+    let pad = ui.Pad.new()
+    u.begin(input, pad, 1280, 720, 0.016)
+    let _ = camera.panel(mut u)
+    u.finish()
+    for label in ["Close-up", "Original", "Default"] {
+        let .Some(r) = u.rect_of(label) else { assert false; return }
+        let (x, y) = (r.cx() * u.scale, r.cy() * u.scale)
+        input.apply(app.Event { kind: app.EV_MOUSE_MOVE, x, y })
+        let applied = false
+        for kind in [app.EV_BUTTON_DOWN, app.EV_BUTTON_UP] {
+            input.apply(app.Event { kind, code: 1, x, y })
+            u.begin(input, pad, 1280, 720, 0.016)
+            let (changed, save, hide) = camera.panel(mut u)
+            u.finish()
+            assert !save && !hide
+            applied = applied || changed
+            input.clear_edges()
+        }
+        assert applied && camera.tilt == 32.0
+        if label == "Close-up" { assert camera.zoom == 160.0 }
+        if label == "Original" { assert camera.zoom == 100.0 }
+        if label == "Default" { assert camera.zoom == 120.0 }
+    }
+}

@@ -1,0 +1,26 @@
+scene treasure_hollow min=-5,-2,-5 max=5,8,5
+
+entity air
+  sun azimuth=128 height=20 power=0.9 color=#8fb0c0
+  sky zenith=#1e2c33 horizon=#3a5660 ground=#243028 fog=0.045 exposure=0.93
+
+entity ground
+  terrain size=13 relief=0 scale=13 flat=9 seed=59 color=#3a4640 second=#2a3630
+  material say=stone file=materials/mossy_stone.mat
+
+entity start at=0,0.14,3.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 12 around 0,0 radius 4.2 on ground facing in
+
+// The sunken vestry: its chest, its loose stone, and the sleeper beneath.
+entity chest at=-1.6,0.14,-2.2 tags=locked_chest
+  model file=lintel.txt
+
+entity loosestone at=1.9,0.14,-2.6 tags=loose_stone
+  model file=paving.txt
+
+entity sleeper at=0.3,0.14,-3.6 tags=slept_thing
+  model file=dummy.txt

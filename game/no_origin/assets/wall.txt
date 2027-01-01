@@ -1,7 +1,15 @@
 model wall ground=yes
-repeat k 2
+// The mortar bed: a dark slab the courses sit proud of, so every joint
+// reads as a joint instead of a seam between boxes.
+bed: box (3.34,0.72,0.38) at=(0,0.36,-0.05) mat=darkstone color=#3a3742 bevel=0.02
+// Three courses, the middle one staggered half a block: walls that read
+// as laid stone, not as stacked crates. Every block a little its own size.
+repeat k 3
   repeat i 4
-    block: box (0.82,0.33,0.46) at=((i-1.5)*0.84,0.17+0.34*k,0) mat=stone color=#555061 bevel=0.038 tint=rand(0.84,1.13)
+    let x = (i-1.5)*0.84 + (k%2)*0.42 - 0.21
+    let w = 0.78 + rand(0.0,0.08)
+    let h = 0.30 + rand(0.0,0.05)
+    block: box (w,h,0.46) at=(x,0.17+0.34*k,0.01) mat=stone color=#555061 bevel=0.038 tint=rand(0.84,1.13)
 cap: box (3.34,0.13,0.56) at=(0,0.74,0) mat=stone color=#8d8290 bevel=0.024
 repeat i 7
   leaves: ball (0.24,0.14,0.2) at=(rand(-1.48,-0.6),rand(0.44,0.82),0.2) mat=moss color=#757b43 tint=rand(0.65,1.2)

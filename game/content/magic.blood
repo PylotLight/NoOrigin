@@ -121,6 +121,31 @@ pub fn spell_focus(spell_id: str) -> u32 {
     0
 }
 
+// What a cast spends from the pack: the spell's own cast item, read from its
+// field. The court's notices name it; the tables own the name.
+pub fn spell_cast_item(spell_id: str) -> str {
+    for s in SPELLS { if s.id == spell_id { return s.cast_item.clone() } }
+    ""
+}
+
+// The knowledge a spell teaches: its essence's property, read from the
+// spell's own essence field. Inscribing a word files its essence under the
+// journal's field notes, and nowhere else.
+pub fn spell_knowledge(spell_id: str) -> str {
+    for s in SPELLS {
+        if s.id != spell_id { continue }
+        return s.essence.replace("essence.", "knowledge.")
+    }
+    ""
+}
+
+// The spell a recipe inscribes: read from the recipe's own field, so the
+// inscribe transaction and the spellbook never disagree about the word.
+pub fn recipe_spell(recipe_id: str) -> str {
+    for r in RECIPES { if r.id == recipe_id { return r.spell.clone() } }
+    ""
+}
+
 pub const DISCOVERY_SITES: [str; 10] = [
     "discovery.practice_dummy",
     "discovery.hearth_maren",
