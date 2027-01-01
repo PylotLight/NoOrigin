@@ -110,6 +110,17 @@ pub fn spell_status(spell_id: str) -> str {
     ""
 }
 
+// What a cast costs the courier's focus: the action's own price, read through
+// the spell's action field. The price lives in one table (HERO_ACTIONS); the
+// spellbook reads the same number, so a page never misprices a cast.
+pub fn spell_focus(spell_id: str) -> u32 {
+    for s in SPELLS {
+        if s.id != spell_id { continue }
+        for a in HERO_ACTIONS { if a.id == s.action { return a.focus } }
+    }
+    0
+}
+
 pub const DISCOVERY_SITES: [str; 10] = [
     "discovery.practice_dummy",
     "discovery.hearth_maren",

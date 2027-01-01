@@ -33,6 +33,8 @@ pub struct Pack {
     pub ward_stage: u32
     pub lantern: u32 // expedition light charge; depth tiers drain it
     pub supplies: u32 // shared expedition stock
+    pub focus: u32 // the courier's casting pool; casts spend it, rest returns it
+    pub stamina: u32 // the dodge pool; committed dodges spend it
 }
 
 // The empty pack: twelve empty slots. Written out because Slot holds text,
@@ -65,8 +67,10 @@ pub fn new_pack() -> Pack {
         beats_done: ["", "", "", ""],
         beat_count: 0,
         ward_stage: 0,
-        lantern: 100,
+        lantern: content.LANTERN_MAX,
         supplies: 12,
+        focus: content.FOCUS_MAX,
+        stamina: content.STAMINA_MAX,
     }
     for k in content.STARTING_KIT {
         let _ = add(mut pack, k.item, k.count)

@@ -31,6 +31,8 @@ pub struct Game {
     room_at: u32 = 0
     in_court: bool = true
     room: kit.Level
+    watch_at: u32 = 0 // ticks the lantern has stood in this room
+    rest_at: u32 = 0  // ticks since the pools last rested
 }
 
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
@@ -149,7 +151,15 @@ fn Game.cast(mut g: Game) {
         g.notice_at("Inscribe Cinder Bolt first (K).", 180)
         return
     }
+    // The cast's price is the action's own, read from the tables; a pool
+    // that cannot pay simply refuses the spell.
+    let price = content.spell_focus("spell.cinder_bolt")
+    if g.pack.focus < price {
+        g.notice_at("The courier's focus is spent — rest returns it, and the spore circle quickens it.", 180)
+        return
+    }
     if sim.spend_cast(mut g.pack, "spell.cinder_bolt") {
+        let _ = sim.spend_focus(mut g.pack, price)
         g.flash = 9
         let heard = "ASH — what burns twice. The emberroot is spent."
         if !g.in_court {
@@ -198,6 +208,7 @@ fn Game.enter_room(mut g: Game) needs { plat.Plat } {
     let id: str = g.walk[g.room_at].clone()
     g.room = kit.Level.open(g.k, id[5..])
     g.hero.spawn(mut g.room, "player")
+    g.watch_at = 0 // each room begins its own watch
     g.notice_at(content.room_about(id), 260)
 }
 
@@ -268,6 +279,23 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     else { g.room.step(mut g.k, feet) }
     if g.flash > 0 { g.flash -= 1 }
     if g.notice_ticks > 0 { g.notice_ticks -= 1 }
+    // The economy ticks: focus and stamina return once per second wherever
+    // the courier stands, and the lantern spends its tier's drain once per
+    // watch while they stand in the dark. The clock is the tuning sheet's
+    // own — 60 ticks to the second, the guardian's 0.6 s windup proving it.
+    g.rest_at = g.rest_at + 1
+    if g.rest_at >= 60 {
+        g.rest_at = 0
+        sim.rest(mut g.pack, 1)
+    }
+    if !g.in_court {
+        g.watch_at = g.watch_at + 1
+        if g.watch_at >= content.DRAIN_SECONDS * 60 {
+            g.watch_at = 0
+            let _ = sim.lantern_watch(mut g.pack, g.walk[g.room_at].clone())
+            if g.pack.lantern == 0 { g.notice_at("The lantern gutters out — no oil left in the pack.", 200) }
+        }
+    }
     // Spatial tier of the HUD: the stock shows its marker only in reach.
     let stock = if g.in_court { g.court.find("stock") } else { g.room.find("stock") }
     if stock is .Some(at) {
