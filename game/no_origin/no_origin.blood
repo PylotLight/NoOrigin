@@ -23,6 +23,7 @@ pub struct Game {
     pack: sim.Pack = sim.new_pack()
     notice: str = ""
     notice_ticks: u32 = 0
+    screens: kit.Screens = kit.Screens {}
 }
 
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
@@ -38,6 +39,8 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("gather", "Gather", app.KEY_E, kit.PAD_LB)
     k.bind("inscribe", "Inscribe", app.KEY_K, kit.PAD_RB)
     k.bind("cast", "Cast", app.KEY_L, kit.PAD_START)
+    k.bind("spellbook", "Spellbook", app.KEY_B, kit.PAD_L2)
+    k.bind("journal", "Journal", app.KEY_N, kit.PAD_R2)
     k.ready()
     let court = kit.Level.open(k, "court")
     let looks = cast.Options {
@@ -134,6 +137,14 @@ fn Game.cast(mut g: Game) {
     g.notice_at("No emberroot left in the pack.", 180)
 }
 
+// The journal and the spellbook are windows over the generated pages: B and
+// N open them, a second press closes them, and an open window lays the round
+// aside. The pages are sim's; the views and the screens are no_origin's.
+fn Game.toggle_screen(mut g: Game, name: str) {
+    if g.screens.is_open(name) { g.screens.shut(mut g.k, name) }
+    else { g.screens.open(mut g.k, name) }
+}
+
 fn ground(v: math.Vec3) -> motion.Direction { motion.Direction { x: v.x, z: v.z } }
 fn world(d: motion.Direction) -> math.Vec3 { math.Vec3.new(d.x, 0.0, d.z) }
 
@@ -175,6 +186,8 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.k.actions.pressed("gather") { g.gather() }
     if g.k.actions.pressed("inscribe") { g.inscribe() }
     if g.k.actions.pressed("cast") { g.cast() }
+    if g.k.actions.pressed("spellbook") { g.toggle_screen("spellbook") }
+    if g.k.actions.pressed("journal") { g.toggle_screen("journal") }
     let go = ground(g.k.move_world()).limited()
     if g.k.actions.pressed("strike") {
         g.strike.press(if world(go).length() > 0.1 { go } else { ground(seq.heading(g.hero.yaw, 0.0)) })
@@ -235,6 +248,10 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.notice_ticks > 0 { g.k.caption(g.notice) }
     else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
     else if g.k.playing() && g.k.ticks < 420 { g.k.caption("WASD  Walk     Shift  Run     J / Click  Strike     C  Cloak     E  Gather     K  Inscribe     L  Cast     G  Grimoire") }
+    // The screens are drawn last, above the world and the hint: the spellbook
+    // and journal over the pages sim generates, from the courier's own pack.
+    g.screens.show(mut g.k, "spellbook", spellbook_view(g.pack))
+    g.screens.show(mut g.k, "journal", journal_view(g.pack))
     g.k.show()
 }
 

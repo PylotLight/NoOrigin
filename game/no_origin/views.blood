@@ -1,0 +1,68 @@
+namespace no_origin
+
+// ---------------------------------------------------------------------------
+// The journal and spellbook screens: view structs over the pages sim already
+// generates, so a `.ui` file can lay them out. `@derive(ui.Shown)` hands each
+// field to the screen by name; the builders read sim's generated pages, so a
+// screen never drifts from the tables. The pages are sim's; these views are
+// no_origin's, because a screen is a thing the game shows, and `ui` is the
+// game's layer — sim stays pure over the data.
+// ---------------------------------------------------------------------------
+
+// One inscribed spell on the spellbook page: how the Holding reads, the word
+// it answers to, what it costs to inscribe and to cast.
+@derive(ui.Shown) struct SpellRow {
+    pub grammar: str
+    pub word: str
+    pub meaning: str
+    pub reagents: str
+    pub station: str
+    pub cast: str
+}
+
+@derive(ui.Shown) struct SpellbookView {
+    pub rows: Vec<SpellRow>
+    pub note: str // shown when nothing is inscribed yet
+}
+
+// One journal entry: the track it is filed under, its title, its body.
+@derive(ui.Shown) struct JournalRow {
+    pub track: str
+    pub title: str
+    pub body: str
+}
+
+@derive(ui.Shown) struct JournalView {
+    pub rows: Vec<JournalRow>
+    pub note: str // shown when the journal is blank
+}
+
+// The spellbook as the courier has it: one row per inscribed spell, in the
+// order they were inscribed. An empty book says so.
+fn spellbook_view(pack: sim.Pack) -> SpellbookView {
+    let rows: Vec<SpellRow> = Vec.new()
+    for p in sim.spellbook(pack) {
+        rows.push(SpellRow {
+            grammar: p.grammar.clone(),
+            word: p.word.clone(),
+            meaning: p.meaning.clone(),
+            reagents: p.reagents.clone(),
+            station: p.station.clone(),
+            cast: p.cast.clone(),
+        })
+    }
+    let note = if rows.len() == 0 { "Nothing inscribed. Gather an emberroot (E), then inscribe (K)." } else { "" }
+    SpellbookView { rows, note }
+}
+
+// The journal as the courier has earned it: what they have learned, filed
+// under the track's own name. A blank journal says so.
+fn journal_view(pack: sim.Pack) -> JournalView {
+    let rows: Vec<JournalRow> = Vec.new()
+    for e in sim.journal_entries(pack) {
+        let track = sim.journal_track(e.track)
+        rows.push(JournalRow { track: track.name.clone(), title: e.title.clone(), body: e.body.clone() })
+    }
+    let note = if rows.len() == 0 { "The journal is blank. Inscribe a spell (K), and the field notes will fill." } else { "" }
+    JournalView { rows, note }
+}

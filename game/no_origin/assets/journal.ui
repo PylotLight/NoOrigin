@@ -1,0 +1,9 @@
+window "Journal"
+  column
+    heading "The courier's journal"
+    grid rows columns=1
+      panel
+        text "{track}"
+        heading "{title}"
+        text "{body}"
+    text "{note}"
