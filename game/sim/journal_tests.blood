@@ -1,0 +1,91 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The journal and spellbook's contract: pages are generated from the tables,
+// so every inscribed spell answers to its grammar, its word and its recipe,
+// and every codex track has a header. Nothing here is hand-written prose that
+// could drift from the data.
+// ---------------------------------------------------------------------------
+
+test "a spellbook page reads the spell, its word, its recipe and its cost" {
+    let page = spell_page("spell.cinder_bolt")
+    assert page.spell == "spell.cinder_bolt"
+    assert page.grammar == "Cinder × Bolt" // essence × form, no modifier
+    assert page.word == "ASH"
+    assert page.meaning == "what burns twice"
+    assert page.found == "discovery.practice_dummy"
+    assert page.station == "hearth"
+    assert page.reagents == "Emberroot ×1" // item names, capped counts
+    assert page.cast == "each cast spends Emberroot ×1"
+    assert page.uses.len() > 0 // the recipe's applications, joined
+}
+
+test "a modifier joins the grammar, and a second reagent joins the list" {
+    let linger = spell_page("spell.rime_ward_linger")
+    assert linger.grammar == "Rime × Ward × Linger" // the wall word's full grammar
+    let ward = spell_page("spell.cinder_ward")
+    assert ward.reagents == "Emberroot ×1, Carved Stone ×1" // chapel_stone reads "Carved Stone"
+    assert ward.grammar == "Cinder × Ward"
+}
+
+test "every spell's page is complete — the joins never dangle" {
+    // Twelve spells, twelve grimoire words, twelve recipes: each page must
+    // carry a grammar, a word, a meaning, a station and a cast cost.
+    let count: u32 = 0
+    for s in content.SPELLS {
+        let page = spell_page(s.id)
+        assert page.grammar.len() > 0
+        assert page.word.len() > 0
+        assert page.meaning.len() > 0
+        assert page.station.len() > 0
+        assert page.reagents.len() > 0
+        assert page.cast.len() > 0
+        count += 1
+    }
+    assert count == 12
+}
+
+test "the spellbook draws only what the courier has inscribed" {
+    let pack = new_pack()
+    assert spellbook(pack).len() == 0 // an empty book
+    let _ = add(mut pack, "item.emberroot", 1)
+    assert craft(mut pack, "recipe.cinder_bolt")
+    let book = spellbook(pack)
+    assert book.len() == 1
+    assert book[0].spell == "spell.cinder_bolt"
+    assert book[0].word == "ASH"
+    // A second inscription of the same spell lists once, not twice.
+    let _ = add(mut pack, "item.emberroot", 1)
+    assert craft(mut pack, "recipe.cinder_bolt")
+    assert spellbook(pack).len() == 1
+}
+
+test "the journal's four tracks all have headers, and the field track files knowledge" {
+    let memory = journal_track("track.memory")
+    assert memory.id == "track.memory"
+    assert memory.name.len() > 0 && memory.about.len() > 0
+    let named: u32 = 0
+    for t in content.CODEX_TRACKS {
+        let header = journal_track(t.id)
+        assert header.id == t.id
+        assert header.name.len() > 0 && header.about.len() > 0
+        named += 1
+    }
+    assert named == 4
+    // An unknown track is empty, not an error.
+    assert journal_track("track.nope").id.len() == 0
+}
+
+test "learned knowledge becomes a field-note journal entry" {
+    let pack = new_pack()
+    assert journal_entries(pack).len() == 0 // nothing learned yet
+    assert learn(mut pack, "knowledge.cinder")
+    let entries = journal_entries(pack)
+    assert entries.len() == 1
+    assert entries[0].track == "track.field" // the one mapping the tables state
+    assert entries[0].title == "Cinder"
+    assert entries[0].body.len() > 0
+    // Learning the same property twice files it once.
+    assert learn(mut pack, "knowledge.cinder")
+    assert journal_entries(pack).len() == 1
+}

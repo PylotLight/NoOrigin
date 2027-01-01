@@ -101,10 +101,14 @@ fn Game.inscribe(mut g: Game) {
     if sim.craft(mut g.pack, "recipe.cinder_bolt") {
         let _ = sim.learn(mut g.pack, "knowledge.cinder")
         let stage = sim.ward_refresh(mut g.pack)
+        // The notice speaks in the spellbook's generated voice: the page is
+        // read from the tables, so grammar, word and meaning never drift.
+        let page = sim.spell_page("spell.cinder_bolt")
+        let inscribed = "Inscribed: ${page.grammar} — ${page.word}, ${page.meaning}."
         if stage > 0 {
-            g.notice_at("Inscribed: ASH — what burns twice. The ward warms a stage.", 240)
+            g.notice_at("${inscribed} The ward warms a stage.", 240)
         } else {
-            g.notice_at("Inscribed: ASH — what burns twice.", 240)
+            g.notice_at(inscribed, 240)
         }
     } else if sim.count_of(g.pack, "item.emberroot") == 0 {
         g.notice_at("Need one emberroot. Gather from the lane stock (E).", 180)
