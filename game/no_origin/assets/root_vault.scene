@@ -1,0 +1,25 @@
+scene root_vault min=-6,-2,-6 max=6,8,6
+
+entity air
+  sun azimuth=128 height=24 power=1.1 color=#9fc0d0
+  sky zenith=#20302c horizon=#3d5a52 ground=#243029 fog=0.04 exposure=0.92
+
+entity ground
+  terrain size=16 relief=0 scale=16 flat=11 seed=41 color=#3a4a3a second=#2b3826
+  material say=moss
+
+entity start at=0,0.14,4.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 14 around 0,0 radius 5.4 on ground facing in
+
+entity sporebed at=-2.6,0.14,-1.6 tags=spore_bed
+  model file=tree.txt
+
+entity dampmoss at=2.4,0.14,-2.2 tags=damp_moss
+  model file=tree.txt
+
+entity rootseam at=0.4,0.14,-3.4 tags=emberroot
+  model file=paving.txt

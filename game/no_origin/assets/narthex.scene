@@ -1,0 +1,22 @@
+scene narthex min=-5,-2,-5 max=5,8,5
+
+entity air
+  sun azimuth=128 height=24 power=1.3 color=#a9c6d6
+  sky zenith=#22303a horizon=#41606c ground=#26332c fog=0.03 exposure=0.9
+
+entity ground
+  terrain size=14 relief=0 scale=14 flat=9 seed=31 color=#3c4a45 second=#2b3833
+  material say=stone
+
+entity start at=0,0.14,3.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 12 around 0,0 radius 4.4 on ground facing in
+
+entity glyphwall at=-3.0,0.14,-2.6 tags=glyph_wall
+  model file=arch.txt
+
+entity dampfloor at=2.4,0.14,-1.2 tags=wet_ground
+  model file=paving.txt

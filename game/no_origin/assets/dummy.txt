@@ -1,9 +1,9 @@
 model dummy ground=yes
 base: cylinder 0.32 0.18 at=(0,0.09,0) mat=darkstone sides=10
-post: cylinder 0.1 1.48 at=(0,0.82,0) mat=wood color=#744228
-arms: box (1.16,0.14,0.15) at=(0,1.17,0) mat=wood color=#9a5e39 bevel=0.03
+post: cylinder 0.1 1.48 at=(0,0.82,0) mat=oak color=#744228
+arms: box (1.16,0.14,0.15) at=(0,1.17,0) mat=oak color=#9a5e39 bevel=0.03
 head: ball (0.21,0.22,0.21) at=(0,1.52,0) mat=rope color=#ba875a
-coat: cylinder 0.245 0.59 at=(0,0.99,0) sides=12 mat=cloth color=#a44332
+coat: cylinder 0.245 0.59 at=(0,0.99,0) sides=12 mat=fabric color=#a44332
 repeat i 3
   cord: cylinder 0.254 0.034 at=(0,0.73+i*0.052,0) mat=rope color=#d59956
 mark: box (0.22,0.22,0.05) at=(0,1.08,0.247) rot=(0,0,45) mat=gold

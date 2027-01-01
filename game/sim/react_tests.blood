@@ -90,3 +90,44 @@ test "every reaction in the table is resolvable and its trigger is real" {
     }
     assert count == 13 // the table's own count, proven resolvable
 }
+
+test "room_conditions reads the tags a room's template declares" {
+    let vault = room_conditions("room.root_vault")
+    assert vault.len() == 2
+    assert vault[0] == "spore bed" && vault[1] == "damp moss"
+    let sanctum = room_conditions("room.cantor_sanctum")
+    assert sanctum.len() == 3
+    let junction = room_conditions("room.junction")
+    assert junction.len() == 0 // passage carries no conditions
+    assert room_conditions("room.unknown").len() == 0
+}
+
+test "room_answer fires the room's signature reaction" {
+    let pack = new_pack() // carries oil, no emberroot
+    // The narthex's glyph wall answers the kept dark.
+    let glyph = room_answer("room.narthex", "spell.shadow_ward", pack)
+    assert glyph.len() == 1 && glyph[0].id == "reaction.shadow_glyph"
+    // The cantor's deep water takes the word but does not freeze.
+    let deep = room_answer("room.cantor_sanctum", "spell.rime_ward", pack)
+    assert deep.len() == 1 && deep[0].id == "reaction.rime_deepwater"
+    // The combat cell's burrower is interrupted mid-pounce.
+    let pounce = room_answer("room.combat_cell", "mod.chain", pack)
+    assert pounce.len() == 1 && pounce[0].id == "reaction.chain_burrower"
+    // The shrine's lit lantern draws the moths.
+    let moths = room_answer("room.shrine", "spell.spore_aura", pack)
+    assert moths.len() == 1 && moths[0].id == "reaction.aura_lantern" && moths[0].surprise
+    // A junction answers nothing.
+    assert room_answer("room.junction", "status.burn", pack).len() == 0
+}
+
+test "room_answer joins the room and the courier's pack" {
+    // Burn in the root vault: the spore bed bursts AND the kept emberroot
+    // pops — one room, one pack, one stimulus, two answers in table order.
+    let pack = new_pack()
+    let _ = add(mut pack, "item.emberroot", 1)
+    let fired = room_answer("room.root_vault", "status.burn", pack)
+    assert fired.len() == 2
+    assert fired[0].id == "reaction.burn_sporebed" // the room's answer
+    assert fired[1].id == "reaction.burn_emberroot" // the pack's answer
+    assert surprised(fired)
+}

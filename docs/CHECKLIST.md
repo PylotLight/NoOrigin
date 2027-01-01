@@ -20,7 +20,7 @@ repo `game/` packages are hard-linked into its `games/` — re-run
 ```sh
 tools/sync_engine.sh                                          # mirror game/ into the engine workspace
 cd "$BONES_ENGINE" && BLOOD_TOOLCHAIN=0.0.28 blood check games/content games/motion games/no_origin games/sim
-cd "$BONES_ENGINE" && BLOOD_TOOLCHAIN=0.0.28 blood test games/content games/motion games/sim
+cd "$BONES_ENGINE" && BLOOD_TOOLCHAIN=0.0.28 blood test games/content games/motion games/sim games/no_origin
 cd game/content && BLOOD_TOOLCHAIN=0.0.28 blood check && BLOOD_TOOLCHAIN=0.0.28 blood test && BLOOD_TOOLCHAIN=0.0.28 blood lint
 ```
 
@@ -31,7 +31,7 @@ A root-level `blood test` (no scope) also sweeps the engine's own ~3800 tests;
 on this machine the pinned checkout lacks two fixture dirs (`grafts/`,
 `games/start_third/`), so `graft` and `kit` server tests fail with IoError
 there — pre-existing, unrelated to `games/*`. The scoped line above is the
-baseline: content + sim + motion = 37/37.
+baseline: content + motion + sim + no_origin = 57/57.
 
 ---
 
@@ -97,7 +97,7 @@ baseline: content + sim + motion = 37/37.
 - [x] Reaction sim for REACTIONS (trigger × state → result) against the pack and room state: `game/sim/react.blood` — `react(trigger, present)` resolves the table once as a global rule; `pack_conditions` derives the courier's contribution (carried oil, kept emberroot); `surprised` feeds the journal's "again?" shelf; 6 tests incl. full-table resolvability (all 13 rows fire on their own condition); engine 43/43.
 - [x] Journal + spellbook **generation**: `game/sim/journal.blood` — `spell_page(spell)` reads the grammar (essence × form × modifier), the grimoire word/meaning, the recipe's reagents/station/uses and the cast cost straight from the tables; `spellbook(pack)` draws the inscribed pages; `journal_entries` files learned knowledge under the field track; `journal_track` headers all four codex voices. The court's inscribe notice now speaks in the generated voice. 6 tests (incl. every-spell-page-complete); engine 49/49. The *screens* (`ui.Shown`) are next.
 - [x] Seeded loot stream per room (`LootTable.stream`: guaranteed pity + weighted picks, merged, stack-bounded) + `route_for_seed` + 1000-seed route/stream/connectivity test (P01).
-- [ ] Room template scene stubs (`.scene` files per template role) for L01.
+- [x] Room template scene stubs for the slice rooms (L01): four `.scene` files (narthex, combat_cell, root_vault, cantor_sanctum), each placing its conditions as tagged entities. Content `ROOM_CONDITIONS` (room → condition phrases, all in the REACTIONS vocabulary, with a coverage test); sim `room_conditions`/`room_answer` (the whole loop: trigger × room × pack). The parser validates the stubs — `Ground.open` clean, a spawn present, every tag declared. Fixed four models that used finish names (`wood`/`cloth`) as materials; court.scene benefits. Engine 57/57.
 - [ ] Balance pass: damage formula with armor, focus/stamina economy, lantern drain per depth tier.
 - [x] Bloodshot cinematics branch: attempted locally — fast on this Mac (3–7 s/frame at 1280×720/192 spp); six sample renders archived in `docs/renders/`.
 - [ ] Art bible v0 → v1: palette locked, No Origin `.mat` recipes authored (see ART_BIBLE.md).
@@ -105,12 +105,12 @@ baseline: content + sim + motion = 37/37.
 ## Next actions (ordered)
 
 1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera.
-2. **both:** room template scene stubs for the slice rooms (L01) — each stub declares its room's condition tags so `sim.react` has rooms to answer. The resolver, the pack and the journal are all data-side ready; rooms are what make them bite.
-3. **content branch:** journal + spellbook *screens* (`ui.Shown`) from the generated pages — generation landed (`spell_page`/`spellbook`/`journal_entries`); the court's inscribe notice already speaks in the spellbook's voice.
-4. **content branch:** FX/SFX donor pass from `library/effects` + original recipes (F01).
-5. **content branch:** balance pass — damage formula with armor, focus/stamina economy, lantern drain per depth tier.
+2. **content branch:** journal + spellbook *screens* (`ui.Shown`) from the generated pages — generation landed (`spell_page`/`spellbook`/`journal_entries`); the screens make them readable in play.
+3. **both:** wire the four slice rooms into a playable crypt walk (crypt graph → `Level.open` each scene), so `room_answer` fires in the rooms and not only in court. The stubs are staged and parse clean; this is what makes them bite.
+4. **content branch:** balance pass — damage formula with armor, focus/stamina economy, lantern drain per depth tier.
+5. **content branch:** FX/SFX donor pass from `library/effects` + original recipes (F01); art-bible `.mat` recipes.
 
-*(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring `e75e566`; reaction resolver `cf26c47`; journal/spellbook generation; Bloodshot attempt + renders `ad4ede2`.)*
+*(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring `e75e566`; reaction resolver `cf26c47`; journal/spellbook generation `9896694`; room-template stubs + `ROOM_CONDITIONS`; Bloodshot attempt + renders `ad4ede2`.)*
 
 ## Known risks
 

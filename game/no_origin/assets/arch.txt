@@ -3,6 +3,6 @@ foot: box (1.13,0.33,1.1) at=(0,0.165,0) mat=darkstone bevel=0.055
 repeat i 7
   block: box (0.84,0.45,0.86) at=(0,0.56+0.46*i,0) mat=stone color=#70677a bevel=0.046 tint=rand(0.75,1.18)
 cap: box (1.18,0.27,1.16) at=(0,3.68,0) mat=stone color=#a79794 bevel=0.04
-banner: box (0.59,1.76,0.045) at=(0,2.55,0.46) mat=cloth color=#8c3433
+banner: box (0.59,1.76,0.045) at=(0,2.55,0.46) mat=fabric color=#8c3433
 sigil: box (0.24,0.24,0.02) at=(0,2.7,0.49) rot=(0,0,45) mat=gold
 line: box (0.033,1,0.02) at=(0,2.7,0.49) mat=gold

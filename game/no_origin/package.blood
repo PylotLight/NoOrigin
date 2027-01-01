@@ -2,6 +2,7 @@ Package {
     name: "no_origin"
     entry: "no_origin.main"
     caps: [.Scheduler]
+    test_caps: [.Fs]
     deps: [
         Dep { name: "motion" }
         Dep { name: "content" }

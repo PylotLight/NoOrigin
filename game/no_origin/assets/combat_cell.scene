@@ -1,0 +1,25 @@
+scene combat_cell min=-6,-2,-6 max=6,8,6
+
+entity air
+  sun azimuth=128 height=24 power=1.2 color=#a9c6d6
+  sky zenith=#22303a horizon=#41606c ground=#26332c fog=0.034 exposure=0.9
+
+entity ground
+  terrain size=16 relief=0 scale=16 flat=11 seed=37 color=#3c4a45 second=#2b3833
+  material say=stone
+
+entity start at=0,0.14,4.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 14 around 0,0 radius 5.4 on ground facing in
+
+entity pillar at=-2.4,0.14,-1.0
+  model file=lintel.txt
+
+entity web at=2.2,0.9,-2.4 tags=dry_web
+  model file=lintel.txt
+
+entity burrower at=-1.6,0.14,-3.0 tags=burrower_mid-pounce
+  model file=dummy.txt

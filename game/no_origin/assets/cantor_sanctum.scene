@@ -1,0 +1,28 @@
+scene cantor_sanctum min=-8,-2,-8 max=8,10,8
+
+entity air
+  sun azimuth=128 height=20 power=1.0 color=#8fb8c8
+  sky zenith=#1c2a33 horizon=#3a5a63 ground=#223029 fog=0.05 exposure=0.94
+
+entity ground
+  terrain size=22 relief=0 scale=22 flat=15 seed=47 color=#33454a second=#26363a
+  material say=stone
+
+entity start at=0,0.14,6.0 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 18 around 0,0 radius 7.4 on ground facing in
+
+entity deepwater at=-3.0,0.14,-2.0 tags=deep_water
+  model file=paving.txt
+
+entity openwater at=3.0,0.14,-2.0 tags=open_water
+  model file=paving.txt
+
+entity frozenground at=0.0,0.14,-4.6 tags=frozen_ground
+  model file=paving.txt
+
+entity cantor at=0.0,0.14,-6.0 tags=cantor
+  model file=dummy.txt

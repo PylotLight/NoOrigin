@@ -1,0 +1,66 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Validation for the room condition tags (roadmap L01): the vocabulary sim
+// reacts over is authored, grounded, complete, and it names real templates.
+// ---------------------------------------------------------------------------
+
+priv fn room_has(room: str, condition: str) -> bool {
+    for rc in ROOM_CONDITIONS {
+        if rc.room != room { continue }
+        for i in 0..rc.condition_count {
+            if rc.conditions[i] == condition { return true }
+        }
+    }
+    false
+}
+
+test "every room condition row names a real template and a real reaction condition" {
+    let templates: u32 = 0
+    for t in ROOM_TEMPLATES { templates += 1 }
+    assert ROOM_CONDITIONS.len() == templates // one row per template, no orphans
+    for rc in ROOM_CONDITIONS {
+        let known: bool = false
+        for t in ROOM_TEMPLATES { if t.id == rc.room { known = true } }
+        assert known
+        assert rc.condition_count <= 3
+        for i in 0..rc.condition_count {
+            let hosted: bool = false
+            for r in REACTIONS { if r.condition == rc.conditions[i] { hosted = true } }
+            assert hosted // the condition is one the reaction table answers
+        }
+    }
+}
+
+test "every reaction condition has a home — a room or the courier's pack" {
+    // Coverage: no condition is orphaned. Rooms host the terrain, fixture and
+    // creature states; the two carried conditions belong to the pack, not a
+    // room (sim.pack_conditions maps them).
+    for r in REACTIONS {
+        let home: bool = false
+        for rc in ROOM_CONDITIONS {
+            for i in 0..rc.condition_count {
+                if rc.conditions[i] == r.condition { home = true }
+            }
+        }
+        if r.condition == "lantern oil carried loose" { home = true }
+        if r.condition == "dropped emberroot" { home = true }
+        assert home
+    }
+}
+
+test "each slice room presents the condition its signature reaction needs" {
+    // The grounding check: the rooms the vertical slice requires each carry
+    // what makes their signature interaction fire, and passage carries none.
+    assert room_has("room.narthex", "glyph wall")
+    assert room_has("room.narthex", "wet ground") // the Rime it teaches
+    assert room_has("room.combat_cell", "dry web")
+    assert room_has("room.combat_cell", "burrower mid-pounce")
+    assert room_has("room.root_vault", "spore bed")
+    assert room_has("room.root_vault", "damp moss")
+    assert room_has("room.cantor_sanctum", "deep water")
+    assert room_has("room.cantor_sanctum", "frozen ground")
+    assert room_has("room.shrine", "lit lantern")
+    assert !room_has("room.junction", "spore bed") // passage carries nothing
+    assert !room_has("room.treasure_hollow", "glyph wall") // prize is not reaction
+}

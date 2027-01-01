@@ -52,3 +52,29 @@ pub fn surprised(reactions: Vec<content.ReactionDef>) -> bool {
     }
     false
 }
+
+// The conditions a room presents: the condition tags its template declares,
+// read from the content table. A room that carries none presents none. This
+// is what gives `react` rooms to answer (roadmap L01).
+pub fn room_conditions(room_id: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    for rc in content.ROOM_CONDITIONS {
+        if rc.room != room_id { continue }
+        for i in 0..rc.condition_count {
+            out.push(rc.conditions[i].clone())
+        }
+    }
+    out
+}
+
+// The room's answer to a stimulus: `react` over the room's conditions joined
+// with the courier's carried conditions. The systemic loop whole — a trigger,
+// a room and a pack — in the one call a scene makes.
+pub fn room_answer(room_id: str, trigger: str, pack: Pack) -> Vec<content.ReactionDef> {
+    let present = room_conditions(room_id)
+    let carried = pack_conditions(pack)
+    for c in carried {
+        present.push(c.clone())
+    }
+    react(trigger, present)
+}

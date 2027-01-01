@@ -83,6 +83,31 @@ pub const ROOM_TEMPLATES: [RoomTemplateDef; 7] = [
     RoomTemplateDef { id: "room.cantor_sanctum", region_id: "region.underchapel", role: .Guardian, sockets: 2, enemy_slots: 1, resource_slots: 2, size: 16.0, cutaway: true, slice: true, about: "The drowned sanctum where the cantor conducts the water. The run's boss and its resolution." },
 ]
 
+// The condition tags each room presents — the vocabulary `sim.react` answers
+// (roadmap L01). A room declares the terrain, fixture and creature states it
+// carries; a stimulus fires where its condition is met. Grounded in each
+// template's `about`: the narthex's glyph wall and damp floor, the combat
+// cell's dry web and burrowers, the root vault's spore beds and moss, the
+// cantor's water. A junction and a vestry carry none — they are passage and
+// prize, not reaction. Two conditions belong to the courier's pack rather
+// than a room (carried oil, kept emberroot); `sim.pack_conditions` carries
+// those, and the scene stubs in `games/no_origin/assets` declare these tags.
+pub struct RoomConditions {
+    pub room: str // room template id
+    pub conditions: [str; 3] // condition tags, exactly the REACTIONS vocabulary
+    pub condition_count: u32
+}
+
+pub const ROOM_CONDITIONS: [RoomConditions; 7] = [
+    RoomConditions { room: "room.narthex", conditions: ["glyph wall", "wet ground", ""], condition_count: 2 },
+    RoomConditions { room: "room.combat_cell", conditions: ["dry web", "burrower mid-pounce", ""], condition_count: 2 },
+    RoomConditions { room: "room.root_vault", conditions: ["spore bed", "damp moss", ""], condition_count: 2 },
+    RoomConditions { room: "room.cantor_sanctum", conditions: ["deep water", "open water", "frozen ground"], condition_count: 3 },
+    RoomConditions { room: "room.junction", conditions: ["", "", ""], condition_count: 0 },
+    RoomConditions { room: "room.treasure_hollow", conditions: ["", "", ""], condition_count: 0 },
+    RoomConditions { room: "room.shrine", conditions: ["lit lantern", "lit ward", ""], condition_count: 2 },
+]
+
 // The authored crypt graph for one run (M2/M3 contract). The generator may
 // swap room templates behind these edges, never rewire them:
 // entrance -> combat/learning -> junction -> (gather | treasure) -> shrine
