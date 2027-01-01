@@ -1,0 +1,231 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The courier's pack and the run's transactions (roadmap L02/S01/S02).
+//
+// Rules from the inventory research (RND.md §7, run 3):
+//   - slot-based limits for an action game, one legible constraint;
+//   - merge into existing stacks first; caps communicated by ItemDef.stack;
+//   - pickup is partial and never silent: `add` returns what was accepted;
+//   - crafting and casting are atomic: reagents or costs checked together,
+//     spent together, or nothing happens;
+//   - capacity is distribution, not count: two half-full stacks hold more
+//     of their item than one full stack, and a new type needs a free slot;
+//   - the village is the stash: hearth, forge and the ward are where the
+//     pack is spent, so carrying everything "just in case" stays a choice.
+// ---------------------------------------------------------------------------
+
+pub struct Slot {
+    pub item: str
+    pub count: u32
+}
+
+pub struct Pack {
+    pub slots: [Slot; 12]
+    pub slot_count: u32
+    pub known: [str; 12] // spells inscribed through crafting; the grimoire's run-local copy
+    pub known_count: u32
+    pub equipped: [str; 4] // spell slots 1-4
+    pub knowledge: [str; 4] // learned properties (observation, not clicks)
+    pub knowledge_count: u32
+    pub beats_done: [str; 4] // completed quest beats
+    pub beat_count: u32
+    pub ward_stage: u32
+    pub lantern: u32 // expedition light charge; depth tiers drain it
+    pub supplies: u32 // shared expedition stock
+}
+
+// The empty pack: twelve empty slots. Written out because Slot holds text,
+// and text never copies into a repeat expression.
+pub const EMPTY_SLOTS: [Slot; 12] = [
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+    Slot { item: "", count: 0 },
+]
+
+// What the courier carries into the first expedition.
+pub fn new_pack() -> Pack {
+    let pack: Pack = Pack {
+        slots: EMPTY_SLOTS,
+        slot_count: 0,
+        known: ["", "", "", "", "", "", "", "", "", "", "", ""],
+        known_count: 0,
+        equipped: ["", "", "", ""],
+        knowledge: ["", "", "", ""],
+        knowledge_count: 0,
+        beats_done: ["", "", "", ""],
+        beat_count: 0,
+        ward_stage: 0,
+        lantern: 100,
+        supplies: 12,
+    }
+    for k in content.STARTING_KIT {
+        let _ = add(mut pack, k.item, k.count)
+    }
+    pack
+}
+
+priv fn stack_of(item: str) -> u32 {
+    for it in content.ITEMS {
+        if it.id == item { return it.stack }
+    }
+    0
+}
+
+pub fn count_of(pack: Pack, item: str) -> u32 {
+    let total: u32 = 0
+    for i in 0..pack.slot_count {
+        if pack.slots[i].item == item { total += pack.slots[i].count }
+    }
+    total
+}
+
+// Gather and pickup: merge into existing stacks first, then open slots.
+// Returns how many units were accepted — the remainder stays in the world,
+// and nothing is ever lost silently. 0 when nothing fits.
+pub fn add(mut pack: Pack, item: str, n: u32) -> u32 {
+    let stack = stack_of(item)
+    if stack == 0 { return 0 }
+    let left = n
+    for i in 0..pack.slot_count {
+        if left == 0 { break }
+        if pack.slots[i].item == item && pack.slots[i].count < stack {
+            let room = stack - pack.slots[i].count
+            let put = std.num.min(room, left)
+            pack.slots[i].count += put
+            left -= put
+        }
+    }
+    while left > 0 && pack.slot_count < 12 {
+        let put = std.num.min(stack, left)
+        pack.slots[pack.slot_count] = Slot { item: item.clone(), count: put }
+        pack.slot_count += 1
+        left -= put
+    }
+    n - left
+}
+
+// Spend n units exactly, or nothing at all. Compacts empty slots away.
+pub fn take_exact(mut pack: Pack, item: str, n: u32) -> bool {
+    if count_of(pack, item) < n { return false }
+    let left = n
+    for i in 0..pack.slot_count {
+        if left == 0 { break }
+        if pack.slots[i].item == item {
+            let t = std.num.min(pack.slots[i].count, left)
+            pack.slots[i].count -= t
+            left -= t
+        }
+    }
+    let w: u32 = 0
+    for i in 0..pack.slot_count {
+        if pack.slots[i].count > 0 {
+            pack.slots[w] = Slot { item: pack.slots[i].item.clone(), count: pack.slots[i].count }
+            w += 1
+        }
+    }
+    pack.slot_count = w
+    true
+}
+
+pub fn learn(mut pack: Pack, id: str) -> bool {
+    let valid: bool = false
+    for k in content.KNOWLEDGE { if k.id == id { valid = true } }
+    if !valid { return false }
+    for i in 0..pack.knowledge_count {
+        if pack.knowledge[i] == id { return true }
+    }
+    if pack.knowledge_count >= 4 { return false }
+    pack.knowledge[pack.knowledge_count] = id.clone()
+    pack.knowledge_count += 1
+    true
+}
+
+pub fn complete_beat(mut pack: Pack, id: str) -> bool {
+    let valid: bool = false
+    for b in content.QUEST_BEATS { if b.id == id { valid = true } }
+    if !valid { return false }
+    for i in 0..pack.beat_count {
+        if pack.beats_done[i] == id { return true }
+    }
+    if pack.beat_count >= 4 { return false }
+    pack.beats_done[pack.beat_count] = id.clone()
+    pack.beat_count += 1
+    true
+}
+
+// Inscribe a blueprint: all reagents checked together, spent together; the
+// spell joins the known list once. False leaves the pack untouched.
+pub fn craft(mut pack: Pack, recipe: str) -> bool {
+    let r = content.RecipeDef { id: "", spell: "", station: "", reagents: ["", "", ""], amounts: [0, 0, 0], reagent_count: 0, discovery: "", uses: ["", ""], about: "" }
+    let found: bool = false
+    for x in content.RECIPES { if x.id == recipe { r = x.clone(); found = true } }
+    if !found { return false }
+    for i in 0..r.reagent_count {
+        if count_of(pack, r.reagents[i]) < r.amounts[i] { return false }
+    }
+    for i in 0..r.reagent_count {
+        let _ = take_exact(mut pack, r.reagents[i], r.amounts[i])
+    }
+    for i in 0..pack.known_count {
+        if pack.known[i] == r.spell { return true }
+    }
+    if pack.known_count >= 12 { return true }
+    pack.known[pack.known_count] = r.spell.clone()
+    pack.known_count += 1
+    true
+}
+
+pub fn cast_ok(pack: Pack, spell: str) -> bool {
+    for s in content.SPELLS {
+        if s.id == spell { return count_of(pack, s.cast_item) >= s.cast_amount }
+    }
+    false
+}
+
+pub fn spend_cast(mut pack: Pack, spell: str) -> bool {
+    for s in content.SPELLS {
+        if s.id != spell { continue }
+        if count_of(pack, s.cast_item) < s.cast_amount { return false }
+        return take_exact(mut pack, s.cast_item, s.cast_amount)
+    }
+    false
+}
+
+pub fn equip(mut pack: Pack, slot: u32, spell: str) -> bool {
+    if slot > 3 { return false }
+    let known: bool = false
+    for i in 0..pack.known_count {
+        if pack.known[i] == spell { known = true }
+    }
+    if !known { return false }
+    pack.equipped[slot] = spell.clone()
+    true
+}
+
+// The ward is maintenance: recompute which stage the village has earned
+// from knowledge, beats and carried quest items. Returns the new stage.
+priv fn resolved(pack: Pack, id: str) -> bool {
+    if id.len() == 0 { return true }
+    for i in 0..pack.knowledge_count { if pack.knowledge[i] == id { return true } }
+    for i in 0..pack.beat_count { if pack.beats_done[i] == id { return true } }
+    count_of(pack, id) > 0
+}
+
+pub fn ward_refresh(mut pack: Pack) -> u32 {
+    let stage: u32 = 0
+    for w in content.WARD_STAGES {
+        if resolved(pack, w.unlocked_by) { stage = w.stage }
+    }
+    pack.ward_stage = stage
+    stage
+}

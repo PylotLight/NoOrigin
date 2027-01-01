@@ -19,7 +19,7 @@ if [ ! -d "$ENGINE/games" ]; then
     exit 1
 fi
 
-for pkg in motion no_origin content; do
+for pkg in motion no_origin content sim; do
     [ -d "$REPO/game/$pkg" ] || continue
     mkdir -p "$ENGINE/games/$pkg"
     # Hard-link every file (repo wins); subdirectories included.
@@ -36,7 +36,7 @@ from pathlib import Path
 p = Path(sys.argv[1])
 s = p.read_text()
 changed = False
-for pkg in ("content", "motion", "no_origin"):
+for pkg in ("content", "motion", "no_origin", "sim"):
     member = f'"games/{pkg}"'
     if member not in s:
         # Insert alphabetically among the games/* members.

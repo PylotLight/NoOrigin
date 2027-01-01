@@ -185,7 +185,15 @@ No random crits, no 40 affixes.
 ## 4. Inventory and resources
 
 - **12 slots, capped stacks** (materials 9, consumables 5, tools/equipment/
-  quest 1). The renderer never changes inventory; transactions do.
+  quest 1). The renderer never changes inventory; transactions do. The
+  `sim` pack (`game/sim/pack.blood`) is where those transactions live:
+  gather merges into existing stacks first and `add` returns what was
+  accepted — the remainder stays in the world, never lost silently;
+  crafting and casting are atomic (reagents or costs checked together,
+  spent together, or nothing happens); capacity is distribution, not count
+  (two half-full stacks hold more of their item than one full one). The
+  village is the stash: hearth, forge and the ward are where the pack is
+  spent, so carrying everything "just in case" stays a choice, not a tax.
 - **Five bars:** health 100 (rest/hearth), focus 40 (slow; spore aura speeds
   it), stamina 100 (dodge/sprint), **lantern** 100 (supply — lantern oil),
   **supplies** 12 (hearth). Light and supplies are one shared expedition

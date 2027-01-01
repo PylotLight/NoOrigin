@@ -86,7 +86,8 @@ Blood version); the homebrew `blood` binary is newer and refuses the pin.
 - [x] **v2:** 3 route variants (ledger / flooded / bloom), connectivity-tested.
 - [x] **v2:** Hollow Courier (other-delver channel); docs: RND, STORY, WORLD, PRESENTATION.
 - [x] Wire `no_origin` to depend on `content` (package dep + first consumer): the court scene now reads `content.GRIMOIRE` — G cycles four pages of Holding words and meanings in the caption. Data path proven end to end.
-- [ ] Sim transactions: gather → inventory, craft → spell slots, ward stage changes; reaction sim for REACTIONS.
+- [x] Sim transactions (L02 core): `game/sim` package — pack state (slots/known/equipped/knowledge/beats/ward/lantern/supplies), gather `add` (merge-first, partial, never silent), atomic `take_exact`/`craft`/`spend_cast`, `equip`, `ward_refresh` recomputed from knowledge+beats+shards; 7 tests; engine 37/37.
+- [ ] Reaction sim for REACTIONS (trigger × state → result) against the pack and room state.
 - [ ] Journal entries generated from KNOWLEDGE/CODEX_TRACKS; spellbook from SPELLS/RECIPES/GRIMOIRE.
 - [x] Seeded loot stream per room (`LootTable.stream`: guaranteed pity + weighted picks, merged, stack-bounded) + `route_for_seed` + 1000-seed route/stream/connectivity test (P01).
 - [ ] Room template scene stubs (`.scene` files per template role) for L01.

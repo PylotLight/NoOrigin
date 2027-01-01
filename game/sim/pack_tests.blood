@@ -1,0 +1,122 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The pack's contract: the starting kit, merge-first stacks with a legible
+// remainder, atomic craft and cast, and a ward that is recomputed from what
+// the courier knows, finishes and carries. Every rule here came from a
+// failure mode named in the inventory research (RND.md §7, run 3).
+// ---------------------------------------------------------------------------
+
+test "the starting pack is the starting kit, and nothing else" {
+    let pack = new_pack()
+    assert pack.slot_count == 3
+    assert count_of(pack, "item.courier_staff") == 1
+    assert count_of(pack, "item.lantern_oil") == 2
+    assert count_of(pack, "item.courier_patch") == 1
+    assert pack.lantern == 100 && pack.supplies == 12 && pack.ward_stage == 0
+    assert pack.known_count == 0 && pack.knowledge_count == 0 && pack.beat_count == 0
+}
+
+test "gather merges stacks first, caps each stack, and never loses silently" {
+    let pack = new_pack()
+    // merge into an existing stack: oil is at 2 of 5
+    let got = add(mut pack, "item.lantern_oil", 2)
+    assert got == 2 && count_of(pack, "item.lantern_oil") == 4
+    // over one stack's cap: the remainder opens a second stack, stated out loud
+    let got2 = add(mut pack, "item.lantern_oil", 4)
+    assert got2 == 4 && count_of(pack, "item.lantern_oil") == 8 && pack.slot_count == 4
+    // a new type opens a slot
+    let got3 = add(mut pack, "item.emberroot", 9)
+    assert got3 == 9 && pack.slot_count == 5
+    // unknown items are refused, not stored
+    assert add(mut pack, "item.nothing", 3) == 0
+}
+
+test "capacity is distribution, not count: stacks keep room, new types need slots" {
+    let pack = new_pack()
+    // two half-full stacks of the same item hold more of it than one full
+    let _ = add(mut pack, "item.damp_moss", 4)
+    let _ = add(mut pack, "item.damp_moss", 5)
+    assert count_of(pack, "item.damp_moss") == 9 && pack.slot_count == 4
+    // a full stack keeps its room nowhere: five more open a second stack
+    let got = add(mut pack, "item.damp_moss", 5)
+    assert got == 5 && pack.slot_count == 5
+    // distinct types need slots; with twelve full a new type is refused
+    let names: [str; 8] = ["item.emberroot", "item.rimecap", "item.spore_puff", "item.dry_web", "item.chapel_stone", "item.drowned_bell", "item.warmed_broth", "item.courier_patch"]
+    for i in 0..8u64 {
+        let _ = add(mut pack, names[i], 1)
+    }
+    assert pack.slot_count == 12
+    let _ = add(mut pack, "item.emberroot", 9) // fills that stack to its cap
+    assert count_of(pack, "item.emberroot") == 9
+    assert add(mut pack, "item.glyph_seal", 1) == 0 // no free slot for a new type
+}
+
+test "take_exact is atomic and compacts" {
+    let pack = new_pack()
+    let _ = add(mut pack, "item.emberroot", 3)
+    assert !take_exact(mut pack, "item.emberroot", 4)
+    assert count_of(pack, "item.emberroot") == 3
+    assert take_exact(mut pack, "item.emberroot", 3)
+    assert count_of(pack, "item.emberroot") == 0 && pack.slot_count == 3
+}
+
+test "craft spends reagents atomically and inscribes once" {
+    let pack = new_pack()
+    // Cinder Bolt needs one emberroot: not there yet
+    assert !craft(mut pack, "recipe.cinder_bolt")
+    assert pack.known_count == 0
+    let _ = add(mut pack, "item.emberroot", 1)
+    assert craft(mut pack, "recipe.cinder_bolt")
+    assert pack.known_count == 1 && pack.known[0] == "spell.cinder_bolt"
+    assert count_of(pack, "item.emberroot") == 0
+    // a second inscription of the same spell spends again, lists once
+    let _ = add(mut pack, "item.emberroot", 1)
+    assert craft(mut pack, "recipe.cinder_bolt")
+    assert pack.known_count == 1
+    // the wall word needs rimecaps and the STAY rune: partial reagents refuse
+    let _ = add(mut pack, "item.rimecap", 2)
+    assert !craft(mut pack, "recipe.rime_ward_linger")
+    assert count_of(pack, "item.rimecap") == 2
+    let _ = add(mut pack, "item.fragment_stay", 1)
+    assert craft(mut pack, "recipe.rime_ward_linger")
+    assert pack.known_count == 2
+}
+
+test "cast costs and spell slots are checked before anything moves" {
+    let pack = new_pack()
+    assert !cast_ok(pack, "spell.cinder_bolt")
+    let _ = add(mut pack, "item.emberroot", 2)
+    assert cast_ok(pack, "spell.cinder_bolt")
+    assert spend_cast(mut pack, "spell.cinder_bolt")
+    assert count_of(pack, "item.emberroot") == 1
+    assert spend_cast(mut pack, "spell.cinder_bolt")
+    assert count_of(pack, "item.emberroot") == 0
+    assert !spend_cast(mut pack, "spell.cinder_bolt")
+    // equipping: slot bounds, known spells only
+    let _ = add(mut pack, "item.emberroot", 1)
+    assert craft(mut pack, "recipe.cinder_bolt")
+    assert !equip(mut pack, 4, "spell.cinder_bolt")
+    assert !equip(mut pack, 0, "spell.rime_ward")
+    assert equip(mut pack, 0, "spell.cinder_bolt")
+    assert pack.equipped[0] == "spell.cinder_bolt"
+    assert pack.equipped[3].len() == 0
+}
+
+test "the ward is recomputed from knowledge, beats and carried shards" {
+    let pack = new_pack()
+    assert ward_refresh(mut pack) == 0
+    assert learn(mut pack, "knowledge.cinder")
+    assert ward_refresh(mut pack) == 1
+    // stage two wants the beat; the shard alone is not enough yet
+    let _ = add(mut pack, "item.ward_shard", 1)
+    assert ward_refresh(mut pack) == 1
+    assert complete_beat(mut pack, "beat.quiet_arch")
+    assert ward_refresh(mut pack) == 2
+    assert complete_beat(mut pack, "beat.drowned_choir")
+    assert ward_refresh(mut pack) == 3
+    // unknown ids are refused, and beats do not repeat
+    assert !learn(mut pack, "knowledge.tidings")
+    assert complete_beat(mut pack, "beat.quiet_arch")
+    assert pack.beat_count == 2
+}
