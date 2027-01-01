@@ -1,0 +1,4 @@
+model lintel
+cross: box (9.15,0.4,1) at=(0,4,0) mat=darkstone color=#564957 bevel=0.05
+repeat i 13
+  stone: box (0.69,0.26,1.15) at=((i-6)*0.71,4.32,0) mat=stone color=#857484 bevel=0.03 tint=rand(0.8,1.17)

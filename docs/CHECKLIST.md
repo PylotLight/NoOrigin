@@ -85,7 +85,7 @@ Blood version); the homebrew `blood` binary is newer and refuses the pin.
 - [x] **v2:** five-mouths economy (8 materials × spell/food/fuel/forge/ward) + 6 forge blueprints.
 - [x] **v2:** 3 route variants (ledger / flooded / bloom), connectivity-tested.
 - [x] **v2:** Hollow Courier (other-delver channel); docs: RND, STORY, WORLD, PRESENTATION.
-- [ ] Wire `no_origin` to depend on `content` (package dep + first consumer, e.g. spell slots or a debug table dump).
+- [x] Wire `no_origin` to depend on `content` (package dep + first consumer): the court scene now reads `content.GRIMOIRE` — G cycles four pages of Holding words and meanings in the caption. Data path proven end to end.
 - [ ] Sim transactions: gather → inventory, craft → spell slots, ward stage changes; reaction sim for REACTIONS.
 - [ ] Journal entries generated from KNOWLEDGE/CODEX_TRACKS; spellbook from SPELLS/RECIPES/GRIMOIRE.
 - [ ] Seeded loot stream per room (room seed → rolls) + 1000-seed connectivity test (P01).

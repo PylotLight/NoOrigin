@@ -1,0 +1,7 @@
+model wall ground=yes
+repeat k 2
+  repeat i 4
+    block: box (0.82,0.33,0.46) at=((i-1.5)*0.84,0.17+0.34*k,0) mat=stone color=#555061 bevel=0.038 tint=rand(0.84,1.13)
+cap: box (3.34,0.13,0.56) at=(0,0.74,0) mat=stone color=#8d8290 bevel=0.024
+repeat i 7
+  leaves: ball (0.24,0.14,0.2) at=(rand(-1.48,-0.6),rand(0.44,0.82),0.2) mat=moss color=#757b43 tint=rand(0.65,1.2)

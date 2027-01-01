@@ -1,0 +1,7 @@
+model ward_staff
+shaft: cylinder 0.028 1.17 at=(0,0.19,0) mat=wood color=#492d23
+grip: cylinder 0.035 0.27 mat=rope color=#301d23
+ring i 4 r=0.073
+  claw: cylinder 0.014 0.18 at=(0,0.84,0) mat=gold
+collar: cylinder 0.075 0.07 at=(0,0.74,0) mat=gold
+stone: ball (0.063,0.125,0.063) at=(0,0.88,0) mat=glow color=#ffb743 glow=2

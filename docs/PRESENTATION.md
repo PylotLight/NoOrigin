@@ -153,11 +153,11 @@ no arbitration.
 
 | Layer | State |
 |---|---|
-| Content data | **Live:** 17 zones, 21 place cards, 4 essences × 4 forms × 3 modifiers, 12 spells, 12 recipes, 15 actions, 8 statuses, 13 reactions, grimoire + 5 fragments + 3 depth tiers, 29 items, 8 material-use rows, 6 forge recipes, 8 loot tables, 3 route variants, 4 characters, 4 enemies, 2 regions, 7 room templates, crypt graph. |
+| Content data | **Live:** 17 zones, 21 place cards, 4 essences × 4 forms × 3 modifiers, 12 spells, 12 recipes, 16 actions, 8 statuses, 13 reactions, grimoire + 5 fragments + 3 depth tiers, 29 items, 8 material-use rows, 6 forge recipes, 8 loot tables, 3 route variants, 4 characters, 4 enemies, 2 regions, 7 room templates, crypt graph. |
 | Validation | **25 tests green** (`blood check`/`test`/`lint` 0 findings) + motion's 3; engine workspace 28/28. Ids, references, graph connectivity, loot determinism, fractal discipline, cast costs, variant connectivity. |
 | Docs | STORY · WORLD · CONTENT (+v2 addendum) · RND · ART_BIBLE · CHECKLIST · OVERNIGHT. |
 | Feel lab (astra) | Court scene, strike timeline, cloak toggle, 8-heading motion tests — on `main`, untracked. |
-| Not yet | Sim wiring (no_origin consumes content), scenes per room template, VFX/SFX, HUD/journal UI, physical-Mac capture (E02). |
+| Not yet | Sim wiring beyond the grimoire caption (transactions, spell slots, journal screens), scenes per room template, VFX/SFX, HUD, physical-Mac capture (E02). |
 
 ## 8. Decisions for the morning
 

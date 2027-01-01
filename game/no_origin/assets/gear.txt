@@ -1,0 +1,1 @@
+night mantle slot=back = cloak color=#303046 trim=#ce9460 low=0.54 flare=0.18

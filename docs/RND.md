@@ -172,7 +172,38 @@ leave:
 Maren), full character creator (the Courier is designed; variants later),
 extraction-as-shaft (our exit is the pilgrim stair and the lantern).
 
-## 7. Research log (append per run)
+## 8. Game feel and readability (added 2 Jan, check-in run 1)
+
+Survey + practitioner rules (arxiv "Designing Game Feel"; Swink's *Game Feel*
+principles; GDKeys/Cobo telegraph guides; the impact-feedback study):
+
+- **Response fuses with cause under ~100 ms**; protect the ~240 ms correction
+  loop — hit-stop that eats input is a control bug, not juice. Ours: the
+  action timeline commits at press; the buffer survives recovery (motion's
+  6-tick buffer is exactly this rule).
+- **Hit-stop 2–6 frames, scaled to strength, input buffered through it.**
+  Ours: roadmap's local impact freeze (1–2 frames normal, 3–5 heavy) —
+  candidate for an `hitstop: u32` field on ActionDef later.
+- **Every telegraph is unique per attack and hints its follow-up**; the
+  ground shape matches the hit's size; a clock/fill shows *when*; bigger
+  hit, longer warning; dark edges keep it readable on any ground; colour
+  never alone (shape carries it). Ours: one `telegraph` id per ActionDef,
+  shape + pose, colourblind-safe by rule.
+- **Preparation → confirmation → recovery**: each effect answers one
+  question; decorative particles never apply damage (roadmap already: "no
+  VFX should determine exact hit result").
+- **Feedback is information first**; scale it to importance; quiet stretches
+  are part of the design; effects must not hide the threat, and every heavy
+  effect has a time limit and a reduce-motion setting (flash ≤ 3/s).
+- **Layer channels that agree**: animation + particles + sound + camera
+  saying the same thing about mass and material; two agreeing channels beat
+  one strong one (muted audio must still work).
+
+Applied: none of this is new data — it is the acceptance language for F01
+and U02, and the reason ActionDef carries `telegraph`, iframe windows and
+integer timelines instead of magic delays in animation code.
+
+## 9. Research log (append per run)
 
 Each overnight run adds one entry: topic → takeaway → what it changed or
 validated. Keep entries short; the point is iteration, not bibliography.
@@ -181,6 +212,7 @@ validated. Keep entries short; the point is iteration, not bibliography.
 |---|---|---|---|
 | 2 Jan, P0 | anti-slop, language magic, systemic design, secondary belief, progressive fantasy, Fathom set | see §§1–6 | premise, grammar v2, place-card rules, cast costs, codex tracks |
 | 2 Jan, P0b | Bloodshot cinematics on this Mac (the branch attempt) | MetalRT path tracing renders the Weeping Gate and the village at 1280×720/192 spp in 3–7 s/frame; the branch's 219 s for four frames was Linux CPU. Cinematics are viable overnight here; the research's top defect (no authored anime lighting) is the next art gate, not the renderer. | PRESENTATION §10; six sample renders in `docs/renders/`; vendored Bloodshot fixed to the v0.1.2 pin |
+| 2 Jan, run 1 | game feel and readability rules | §8: 100 ms fusion, 240 ms correction loop, hit-stop budgets, unique hinting telegraphs, information-first feedback, agreeing channels. | Acceptance language for F01/U02; validates ActionDef's telegraph + timeline fields; PRESENTATION action count fixed (16, was 15) |
 
 - NousResearch autonovel `ANTI-SLOP.md` / `voice.md` (banned-word tiers, smell
   test); bookh.io "AI clichés in fiction: a search-and-cut revision pass";

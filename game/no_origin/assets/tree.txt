@@ -1,0 +1,4 @@
+model ash ground=yes
+trunk: cylinder 0.33 4.8 at=(0,2.4,0) sides=8 mat=wood color=#49333a
+repeat i 9
+  crown: ball (1.4,1.22,1.45) at=(rand(-1.45,1.45),rand(3.2,5.4),rand(-1.3,1.3)) noise=(0.16,0.22,i) mat=moss color=#9c5432 tint=rand(0.58,1.24)

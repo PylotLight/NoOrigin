@@ -1,0 +1,38 @@
+scene court min=-28,-6,-28 max=28,22,28
+
+entity air
+  sun azimuth=128 height=36 power=2.2 color=#ffdfb4
+  sky zenith=#344362 horizon=#778ba7 ground=#383144 fog=0.012 exposure=0.95
+entity hill
+  terrain size=120 relief=9 scale=18 flat=14 seed=19 color=#364c46 second=#263d46
+  material say=grass
+entity terrace
+  model file=paving.txt
+entity start at=0,0.14,1.6 yaw=-135
+  spawn who=player
+entity dummy at=0,0.14,-0.85
+  model file=dummy.txt
+entity stock tags=stock
+  model file=staff.txt
+
+entity rim
+  model file=wall.txt
+  place ring of 16 around 0,0 radius 8.5 on ground facing in
+entity ruin at=-4,0.14,-4
+  model file=arch.txt
+entity second at=4,0.14,-4
+  model file=arch.txt
+entity beam at=0,0.14,-4 tags=ghost
+  model file=lintel.txt
+prefab beacon
+  entity stone
+    model file=lamp.txt
+    light point power=36 range=5.5 color=#ff9c40 offset=0,1.42,0
+    script name=flicker amount=0.09
+end
+entity west of=beacon at=-3.6,0.14,1
+entity east of=beacon at=3.6,0.14,1
+entity inner of=beacon at=0,0.14,-6.7
+entity autumn
+  model file=tree.txt
+  place ring of 19 around 0,0 radius 13.8 turn 8 on ground scale 0.65..1.3

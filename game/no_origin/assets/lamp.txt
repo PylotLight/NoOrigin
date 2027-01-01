@@ -1,0 +1,7 @@
+model beacon ground=yes
+foot: box (0.8,0.22,0.8) at=(0,0.11,0) mat=stone color=#827581 bevel=0.044
+post: cylinder 0.31 0.86 at=(0,0.64,0) sides=8 mat=darkstone color=#524c59
+cap: box (0.77,0.16,0.77) at=(0,1.13,0) mat=stone color=#928889 bevel=0.043
+bowl: cylinder 0.31 0.13 at=(0,1.28,0) mat=gold sides=8
+fire: ball (0.19,0.26,0.19) at=(0,1.49,0) mat=glow glow=4 color=#ffac31
+spark: pyramid 0.21 0.4 at=(0,1.72,0) rot=(0,25,-15) mat=glow glow=3 color=#ff8519

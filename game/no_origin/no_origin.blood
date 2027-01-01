@@ -1,0 +1,167 @@
+namespace no_origin
+
+// The lower body stays with Kit's collision-driven Walker. The right hand
+// carries a short ward staff, leaving the lantern arm clear of the sweep.
+const SWEEP: str = """
+    0 idle hand_r grip 1
+    0.083 spine turn_r 32 lean 4 arm_r up 70 back 26 elbow_r bend 54 hand_r grip 1 arm_l forward 22
+    0.133 snap spine turn_l 16 lean 13 arm_r up 68 forward 77 elbow_r bend 8 hand_r grip 1 arm_l back 18
+    0.200 spine turn_l 38 lean 10 arm_r up 39 forward 84 in 32 elbow_r bend 26 hand_r grip 1
+    0.367 idle hand_r grip 1
+"""
+
+pub struct Game {
+    k: kit.Kit
+    court: kit.Level
+    hero: kit.Hero
+    strike: motion.Strike = motion.Strike {}
+    cloak: bool = false
+    hits: u32 = 0
+    flash: u32 = 0
+    grimoire: u32 = 0
+    grimoire_seen: bool = false
+}
+
+pub fn init() -> Game needs { rhi.Host, plat.Plat } {
+    let k = kit.Kit.open(kit.KitDesc {
+        title: "No Origin", tagline: "Ward court", assets: "games/no_origin/assets"
+        camera: "iso yaw 45 pitch -32 wide 8.6 follow 0.14 lead 0.12 lead_max 0.6"
+        sky: false, mouse_look: false
+    })
+    k.bind("run", "Run", app.KEY_LSHIFT, kit.PAD_A)
+    k.bind("strike", "Strike", app.KEY_J, kit.PAD_X)
+    k.bind("cloak", "Change cloak", app.KEY_C, kit.PAD_Y)
+    k.bind("grimoire", "Grimoire", app.KEY_G, kit.PAD_B)
+    k.ready()
+    let court = kit.Level.open(k, "court")
+    let looks = cast.Options {
+        height: 1.68, without: ["hair", "scarf", "cloak", "hat", "lantern"]
+        extra: """
+            hair style=bob color=#f5e8da
+            scarf color=#cc3731 size=1.2 ends=0.52
+            lantern hand=l color=gold glow=#ffbf58
+        """
+    }
+    let hero = kit.Hero.cast(mut k, mut court.world, "courier", looks, math.Vec3.ZERO, 0.0)
+    hero.body.d.accel = 30.0
+    hero.look.behind = .Outline
+    hero.look.hold(1.0, 1.0)
+    hero.learn("sweep", SWEEP)
+    Game { k, court, hero }
+}
+
+fn Game.reset(mut g: Game) {
+    g.court.reset()
+    g.hero.spawn(mut g.court, "player")
+    g.strike = motion.Strike {}
+    g.hits = 0
+    g.flash = 0
+    g.grimoire = 0
+    g.grimoire_seen = false
+}
+
+fn ground(v: math.Vec3) -> motion.Direction { motion.Direction { x: v.x, z: v.z } }
+fn world(d: motion.Direction) -> math.Vec3 { math.Vec3.new(d.x, 0.0, d.z) }
+
+// The first consumer of the content package: three Holding words per page,
+// read straight from the grimoire table. G cycles pages; this is the data
+// path proven end to end — content tables in, game caption out.
+fn grimoire_caption(page: u32) -> str {
+    let n = content.GRIMOIRE.len()
+    let first: u64 = page.to_u64() * 3
+    let out: str = "GRIMOIRE  "
+    let j: u64 = 0
+    while j < 3 && first + j < n {
+        let e = content.GRIMOIRE[first + j]
+        out.push("${e.word} — ${e.meaning}   ")
+        j += 1
+    }
+    out
+}
+
+fn Game.point(mut g: Game) {
+    let (eye, ray) = g.k.pointer()
+    let feet = g.hero.body.pos
+    if ray.y >= -0.001 { return }
+    let to = eye.add(ray.scale((feet.y - eye.y) / ray.y)).sub(feet)
+    g.strike.press(ground(if to.length() > 0.12 { to } else { seq.heading(g.hero.yaw, 0.0) }))
+}
+
+fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    if g.k.ticks == 1 { g.reset() }
+    if g.k.actions.pressed("cloak") {
+        g.cloak = !g.cloak
+        if g.cloak { let _ = g.hero.equip(mut g.k, "night mantle") }
+        else { let _ = g.hero.unequip(mut g.k, "back") }
+    }
+    if g.k.actions.pressed("grimoire") {
+        g.grimoire_seen = true
+        g.grimoire = (g.grimoire + 1) % 4
+    }
+    let go = ground(g.k.move_world()).limited()
+    if g.k.actions.pressed("strike") {
+        g.strike.press(if world(go).length() > 0.1 { go } else { ground(seq.heading(g.hero.yaw, 0.0)) })
+    }
+    let start = g.strike.advance()
+    if start { g.hero.yaw = seq.yaw_of(world(g.strike.facing)) }
+    g.hero.run = g.strike.speed(g.k.actions.held("run"))
+    g.hero.step(mut g.court.world, world(go), true, false, !g.strike.locked())
+    if start { g.hero.act("sweep") }
+    let feet = g.hero.body.pos
+    g.court.step(mut g.k, feet)
+    if g.flash > 0 { g.flash -= 1 }
+    if g.court.find("dummy") is .Some(target) {
+        g.k.agent.marker("staff", target)
+        if g.strike.age >= motion.WINDUP && g.strike.age < motion.WINDUP + motion.ACTIVE {
+            let up = math.Vec3.new(0.0, 0.8, 0.0)
+            let wall = g.court.hides("dummy", feet.add(up), target.add(up))
+            if g.strike.contact(ground(target.sub(feet)), wall) {
+                g.hits += 1
+                g.flash = 9
+            }
+        }
+    }
+    g.k.agent.goal("staff", g.hits > 0)
+}
+
+pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    if !g.k.begin() { return }
+    if g.court.follow(mut g.k) { g.reset() }
+    // Capture clicks once per frame, even if this picture has no physics tick.
+    if !g.k.playing() { g.strike.clear_input() }
+    else if g.court.ready && g.k.clicked() { g.point() }
+    if g.court.ready { while g.k.tick() { g.step() } }
+    g.hero.film(mut g.k, g.court.world)
+    if !g.k.drawing() { return }
+    g.court.draw(mut g.k)
+    g.hero.draw(mut g.k)
+    if g.court.model("staff.txt") is .Some(m) { g.k.batch.push(m, g.hero.grip(g.k.alpha())) }
+    let lamp = g.hero.at(g.k.alpha()).add(math.Vec3.new(0.0, 0.85, 0.0))
+    g.k.light(gfx.Light { pos: lamp, color: math.Vec3.new(5.5, 2.3, 0.55), range: 2.5, shadow: false })
+    if g.flash > 0 { if g.court.find("dummy") is .Some(p) {
+        g.k.light(gfx.Light { pos: p.add(math.Vec3.Y), color: math.Vec3.new(2.0, 1.0, 0.25).scale(g.flash.to_f32()), range: 3.0, shadow: false })
+    } }
+    if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
+    else if g.k.playing() && g.k.ticks < 420 { g.k.caption("WASD  Walk     Shift  Run     J / Click  Strike     C  Cloak     G  Grimoire") }
+    g.k.show()
+}
+
+pub fn main() -> u8 {
+    provide { rhi.Host, plat.Plat, std.tasks.PoolTasks } {
+        let g = init()
+        let saves: Vec<Game> = []
+        while !g.k.app.quit {
+            frame(mut g)
+            if agent.rewind(g.k.agent.wish(), mut g, mut saves) is .Some(now) { g.k.keep(now.k) }
+        }
+        0
+    }
+}
+@export("bones_start") pub fn web_start() -> u64 { provide { rhi.Host, plat.Plat } { std.hot.box_new(init()) } }
+@export("bones_frame") pub fn web_frame(h: u64) {
+    provide { rhi.Host, plat.Plat, par.Web } {
+        let g: Game = std.hot.box_take(h)
+        frame(mut g)
+        std.hot.box_put(h, move g)
+    }
+}
