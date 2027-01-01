@@ -1,0 +1,1525 @@
+{
+  "cues": 251,
+  "unique_sha256": 251,
+  "categories": {
+    "movement": 54,
+    "combat": 66,
+    "magic": 57,
+    "world": 43,
+    "ui": 24,
+    "ambience": 7
+  },
+  "event_types": 89,
+  "sample_rate": 48000,
+  "worst_estimated_true_peak_dbtp_4x": -3.99,
+  "loop_seams": "every WAV endpoint equal within one PCM16 LSB",
+  "clips": [
+    {
+      "path": "movement/footstep_stone_tile_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.64,
+      "duration_ms": 371,
+      "rms_dbfs": -34.12
+    },
+    {
+      "path": "movement/footstep_stone_tile_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 346,
+      "rms_dbfs": -34.57
+    },
+    {
+      "path": "movement/footstep_stone_tile_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.49,
+      "duration_ms": 259,
+      "rms_dbfs": -33.64
+    },
+    {
+      "path": "movement/run_stone_tile_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.65,
+      "duration_ms": 400,
+      "rms_dbfs": -30.99
+    },
+    {
+      "path": "movement/run_stone_tile_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.99,
+      "duration_ms": 375,
+      "rms_dbfs": -31.34
+    },
+    {
+      "path": "movement/run_stone_tile_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.5,
+      "duration_ms": 280,
+      "rms_dbfs": -30.37
+    },
+    {
+      "path": "movement/footstep_grass_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.63,
+      "duration_ms": 398,
+      "rms_dbfs": -34.19
+    },
+    {
+      "path": "movement/footstep_grass_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 379,
+      "rms_dbfs": -38.55
+    },
+    {
+      "path": "movement/footstep_grass_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.19,
+      "duration_ms": 420,
+      "rms_dbfs": -32.84
+    },
+    {
+      "path": "movement/run_grass_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.55,
+      "duration_ms": 400,
+      "rms_dbfs": -31.49
+    },
+    {
+      "path": "movement/run_grass_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.97,
+      "duration_ms": 400,
+      "rms_dbfs": -35.4
+    },
+    {
+      "path": "movement/run_grass_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.25,
+      "duration_ms": 400,
+      "rms_dbfs": -29.66
+    },
+    {
+      "path": "movement/footstep_gravel_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.64,
+      "duration_ms": 398,
+      "rms_dbfs": -35.8
+    },
+    {
+      "path": "movement/footstep_gravel_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.92,
+      "duration_ms": 410,
+      "rms_dbfs": -34.97
+    },
+    {
+      "path": "movement/footstep_gravel_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.33,
+      "duration_ms": 407,
+      "rms_dbfs": -35.21
+    },
+    {
+      "path": "movement/run_gravel_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.65,
+      "duration_ms": 400,
+      "rms_dbfs": -32.35
+    },
+    {
+      "path": "movement/run_gravel_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.93,
+      "duration_ms": 400,
+      "rms_dbfs": -31.39
+    },
+    {
+      "path": "movement/run_gravel_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.47,
+      "duration_ms": 400,
+      "rms_dbfs": -31.86
+    },
+    {
+      "path": "movement/footstep_wood_floor_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.64,
+      "duration_ms": 331,
+      "rms_dbfs": -33.72
+    },
+    {
+      "path": "movement/footstep_wood_floor_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 290,
+      "rms_dbfs": -32.1
+    },
+    {
+      "path": "movement/footstep_wood_floor_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.49,
+      "duration_ms": 274,
+      "rms_dbfs": -32.64
+    },
+    {
+      "path": "movement/run_wood_floor_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.65,
+      "duration_ms": 359,
+      "rms_dbfs": -30.71
+    },
+    {
+      "path": "movement/run_wood_floor_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.99,
+      "duration_ms": 314,
+      "rms_dbfs": -28.66
+    },
+    {
+      "path": "movement/run_wood_floor_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.5,
+      "duration_ms": 297,
+      "rms_dbfs": -29.17
+    },
+    {
+      "path": "movement/footstep_mud_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.58,
+      "duration_ms": 453,
+      "rms_dbfs": -35.77
+    },
+    {
+      "path": "movement/footstep_mud_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 424,
+      "rms_dbfs": -34.44
+    },
+    {
+      "path": "movement/footstep_mud_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.37,
+      "duration_ms": 471,
+      "rms_dbfs": -31.98
+    },
+    {
+      "path": "movement/footstep_puddle_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.53,
+      "duration_ms": 455,
+      "rms_dbfs": -31.81
+    },
+    {
+      "path": "movement/footstep_puddle_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.93,
+      "duration_ms": 420,
+      "rms_dbfs": -34.28
+    },
+    {
+      "path": "movement/footstep_puddle_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.43,
+      "duration_ms": 451,
+      "rms_dbfs": -34.87
+    },
+    {
+      "path": "movement/run_puddle_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.59,
+      "duration_ms": 400,
+      "rms_dbfs": -27.9
+    },
+    {
+      "path": "movement/run_puddle_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.92,
+      "duration_ms": 400,
+      "rms_dbfs": -31.0
+    },
+    {
+      "path": "movement/run_puddle_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.5,
+      "duration_ms": 400,
+      "rms_dbfs": -31.47
+    },
+    {
+      "path": "movement/footstep_metal_grate_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.63,
+      "duration_ms": 399,
+      "rms_dbfs": -33.6
+    },
+    {
+      "path": "movement/footstep_metal_grate_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 419,
+      "rms_dbfs": -33.33
+    },
+    {
+      "path": "movement/footstep_metal_grate_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.49,
+      "duration_ms": 391,
+      "rms_dbfs": -33.61
+    },
+    {
+      "path": "movement/footstep_snow_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.6,
+      "duration_ms": 417,
+      "rms_dbfs": -36.49
+    },
+    {
+      "path": "movement/footstep_snow_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 430,
+      "rms_dbfs": -34.78
+    },
+    {
+      "path": "movement/footstep_snow_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.47,
+      "duration_ms": 438,
+      "rms_dbfs": -36.48
+    },
+    {
+      "path": "movement/dodge_01.wav",
+      "estimated_true_peak_dbtp_4x": -9.14,
+      "duration_ms": 444,
+      "rms_dbfs": -24.91
+    },
+    {
+      "path": "movement/dodge_02.wav",
+      "estimated_true_peak_dbtp_4x": -8.47,
+      "duration_ms": 454,
+      "rms_dbfs": -25.22
+    },
+    {
+      "path": "movement/dodge_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.85,
+      "duration_ms": 451,
+      "rms_dbfs": -23.66
+    },
+    {
+      "path": "movement/land_light_01.wav",
+      "estimated_true_peak_dbtp_4x": -11.64,
+      "duration_ms": 474,
+      "rms_dbfs": -30.48
+    },
+    {
+      "path": "movement/land_light_02.wav",
+      "estimated_true_peak_dbtp_4x": -10.99,
+      "duration_ms": 486,
+      "rms_dbfs": -31.2
+    },
+    {
+      "path": "movement/land_light_03.wav",
+      "estimated_true_peak_dbtp_4x": -10.49,
+      "duration_ms": 452,
+      "rms_dbfs": -31.14
+    },
+    {
+      "path": "movement/land_heavy_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.14,
+      "duration_ms": 769,
+      "rms_dbfs": -25.47
+    },
+    {
+      "path": "movement/land_heavy_02.wav",
+      "estimated_true_peak_dbtp_4x": -6.49,
+      "duration_ms": 763,
+      "rms_dbfs": -24.37
+    },
+    {
+      "path": "movement/land_heavy_03.wav",
+      "estimated_true_peak_dbtp_4x": -5.99,
+      "duration_ms": 784,
+      "rms_dbfs": -25.38
+    },
+    {
+      "path": "movement/cloth_turn_01.wav",
+      "estimated_true_peak_dbtp_4x": -19.61,
+      "duration_ms": 373,
+      "rms_dbfs": -32.63
+    },
+    {
+      "path": "movement/cloth_turn_02.wav",
+      "estimated_true_peak_dbtp_4x": -18.98,
+      "duration_ms": 383,
+      "rms_dbfs": -33.13
+    },
+    {
+      "path": "movement/cloth_turn_03.wav",
+      "estimated_true_peak_dbtp_4x": -18.5,
+      "duration_ms": 357,
+      "rms_dbfs": -32.01
+    },
+    {
+      "path": "movement/gear_shift_01.wav",
+      "estimated_true_peak_dbtp_4x": -18.64,
+      "duration_ms": 529,
+      "rms_dbfs": -34.48
+    },
+    {
+      "path": "movement/gear_shift_02.wav",
+      "estimated_true_peak_dbtp_4x": -17.99,
+      "duration_ms": 525,
+      "rms_dbfs": -34.35
+    },
+    {
+      "path": "movement/gear_shift_03.wav",
+      "estimated_true_peak_dbtp_4x": -17.45,
+      "duration_ms": 540,
+      "rms_dbfs": -32.74
+    },
+    {
+      "path": "combat/staff_swing_light_01.wav",
+      "estimated_true_peak_dbtp_4x": -9.63,
+      "duration_ms": 337,
+      "rms_dbfs": -24.74
+    },
+    {
+      "path": "combat/staff_swing_light_02.wav",
+      "estimated_true_peak_dbtp_4x": -8.92,
+      "duration_ms": 341,
+      "rms_dbfs": -25.21
+    },
+    {
+      "path": "combat/staff_swing_light_03.wav",
+      "estimated_true_peak_dbtp_4x": -8.49,
+      "duration_ms": 347,
+      "rms_dbfs": -23.08
+    },
+    {
+      "path": "combat/staff_swing_heavy_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.64,
+      "duration_ms": 474,
+      "rms_dbfs": -24.73
+    },
+    {
+      "path": "combat/staff_swing_heavy_02.wav",
+      "estimated_true_peak_dbtp_4x": -6.97,
+      "duration_ms": 488,
+      "rms_dbfs": -24.55
+    },
+    {
+      "path": "combat/staff_swing_heavy_03.wav",
+      "estimated_true_peak_dbtp_4x": -6.49,
+      "duration_ms": 491,
+      "rms_dbfs": -23.92
+    },
+    {
+      "path": "combat/blade_swing_light_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.46,
+      "duration_ms": 244,
+      "rms_dbfs": -26.7
+    },
+    {
+      "path": "combat/blade_swing_light_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.78,
+      "duration_ms": 243,
+      "rms_dbfs": -27.89
+    },
+    {
+      "path": "combat/blade_swing_light_03.wav",
+      "estimated_true_peak_dbtp_4x": -6.91,
+      "duration_ms": 251,
+      "rms_dbfs": -24.2
+    },
+    {
+      "path": "combat/blade_swing_heavy_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.63,
+      "duration_ms": 469,
+      "rms_dbfs": -25.94
+    },
+    {
+      "path": "combat/blade_swing_heavy_02.wav",
+      "estimated_true_peak_dbtp_4x": -6.96,
+      "duration_ms": 482,
+      "rms_dbfs": -24.8
+    },
+    {
+      "path": "combat/blade_swing_heavy_03.wav",
+      "estimated_true_peak_dbtp_4x": -6.49,
+      "duration_ms": 486,
+      "rms_dbfs": -24.55
+    },
+    {
+      "path": "combat/strike_flesh_light_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.14,
+      "duration_ms": 291,
+      "rms_dbfs": -26.36
+    },
+    {
+      "path": "combat/strike_flesh_light_02.wav",
+      "estimated_true_peak_dbtp_4x": -6.49,
+      "duration_ms": 300,
+      "rms_dbfs": -24.36
+    },
+    {
+      "path": "combat/strike_flesh_light_03.wav",
+      "estimated_true_peak_dbtp_4x": -5.99,
+      "duration_ms": 308,
+      "rms_dbfs": -23.69
+    },
+    {
+      "path": "combat/strike_flesh_heavy_01.wav",
+      "estimated_true_peak_dbtp_4x": -5.14,
+      "duration_ms": 354,
+      "rms_dbfs": -22.26
+    },
+    {
+      "path": "combat/strike_flesh_heavy_02.wav",
+      "estimated_true_peak_dbtp_4x": -4.49,
+      "duration_ms": 364,
+      "rms_dbfs": -20.43
+    },
+    {
+      "path": "combat/strike_flesh_heavy_03.wav",
+      "estimated_true_peak_dbtp_4x": -3.99,
+      "duration_ms": 374,
+      "rms_dbfs": -20.03
+    },
+    {
+      "path": "combat/strike_bone_01.wav",
+      "estimated_true_peak_dbtp_4x": -6.14,
+      "duration_ms": 434,
+      "rms_dbfs": -26.45
+    },
+    {
+      "path": "combat/strike_bone_02.wav",
+      "estimated_true_peak_dbtp_4x": -5.49,
+      "duration_ms": 370,
+      "rms_dbfs": -26.93
+    },
+    {
+      "path": "combat/strike_bone_03.wav",
+      "estimated_true_peak_dbtp_4x": -4.99,
+      "duration_ms": 371,
+      "rms_dbfs": -24.84
+    },
+    {
+      "path": "combat/strike_armor_01.wav",
+      "estimated_true_peak_dbtp_4x": -5.78,
+      "duration_ms": 552,
+      "rms_dbfs": -27.69
+    },
+    {
+      "path": "combat/strike_armor_02.wav",
+      "estimated_true_peak_dbtp_4x": -4.69,
+      "duration_ms": 548,
+      "rms_dbfs": -27.67
+    },
+    {
+      "path": "combat/strike_armor_03.wav",
+      "estimated_true_peak_dbtp_4x": -4.99,
+      "duration_ms": 563,
+      "rms_dbfs": -26.52
+    },
+    {
+      "path": "combat/strike_stone_01.wav",
+      "estimated_true_peak_dbtp_4x": -6.64,
+      "duration_ms": 364,
+      "rms_dbfs": -27.21
+    },
+    {
+      "path": "combat/strike_stone_02.wav",
+      "estimated_true_peak_dbtp_4x": -5.98,
+      "duration_ms": 385,
+      "rms_dbfs": -24.9
+    },
+    {
+      "path": "combat/strike_stone_03.wav",
+      "estimated_true_peak_dbtp_4x": -5.4,
+      "duration_ms": 372,
+      "rms_dbfs": -24.57
+    },
+    {
+      "path": "combat/strike_wood_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.64,
+      "duration_ms": 254,
+      "rms_dbfs": -23.97
+    },
+    {
+      "path": "combat/strike_wood_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.0,
+      "duration_ms": 200,
+      "rms_dbfs": -24.25
+    },
+    {
+      "path": "combat/strike_wood_03.wav",
+      "estimated_true_peak_dbtp_4x": -6.49,
+      "duration_ms": 193,
+      "rms_dbfs": -20.2
+    },
+    {
+      "path": "combat/parry_01.wav",
+      "estimated_true_peak_dbtp_4x": -5.66,
+      "duration_ms": 372,
+      "rms_dbfs": -27.5
+    },
+    {
+      "path": "combat/parry_02.wav",
+      "estimated_true_peak_dbtp_4x": -5.27,
+      "duration_ms": 383,
+      "rms_dbfs": -27.21
+    },
+    {
+      "path": "combat/parry_03.wav",
+      "estimated_true_peak_dbtp_4x": -4.6,
+      "duration_ms": 393,
+      "rms_dbfs": -25.11
+    },
+    {
+      "path": "combat/shield_block_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.64,
+      "duration_ms": 474,
+      "rms_dbfs": -26.06
+    },
+    {
+      "path": "combat/shield_block_02.wav",
+      "estimated_true_peak_dbtp_4x": -6.99,
+      "duration_ms": 487,
+      "rms_dbfs": -25.36
+    },
+    {
+      "path": "combat/shield_block_03.wav",
+      "estimated_true_peak_dbtp_4x": -6.49,
+      "duration_ms": 501,
+      "rms_dbfs": -25.28
+    },
+    {
+      "path": "combat/guard_break_01.wav",
+      "estimated_true_peak_dbtp_4x": -5.13,
+      "duration_ms": 483,
+      "rms_dbfs": -24.67
+    },
+    {
+      "path": "combat/guard_break_02.wav",
+      "estimated_true_peak_dbtp_4x": -4.31,
+      "duration_ms": 509,
+      "rms_dbfs": -24.23
+    },
+    {
+      "path": "combat/guard_break_03.wav",
+      "estimated_true_peak_dbtp_4x": -3.99,
+      "duration_ms": 492,
+      "rms_dbfs": -23.83
+    },
+    {
+      "path": "combat/bow_release_01.wav",
+      "estimated_true_peak_dbtp_4x": -9.64,
+      "duration_ms": 301,
+      "rms_dbfs": -21.62
+    },
+    {
+      "path": "combat/bow_release_02.wav",
+      "estimated_true_peak_dbtp_4x": -8.96,
+      "duration_ms": 292,
+      "rms_dbfs": -21.06
+    },
+    {
+      "path": "combat/bow_release_03.wav",
+      "estimated_true_peak_dbtp_4x": -8.48,
+      "duration_ms": 284,
+      "rms_dbfs": -20.61
+    },
+    {
+      "path": "combat/arrow_impact_01.wav",
+      "estimated_true_peak_dbtp_4x": -9.64,
+      "duration_ms": 307,
+      "rms_dbfs": -29.1
+    },
+    {
+      "path": "combat/arrow_impact_02.wav",
+      "estimated_true_peak_dbtp_4x": -8.99,
+      "duration_ms": 313,
+      "rms_dbfs": -27.35
+    },
+    {
+      "path": "combat/arrow_impact_03.wav",
+      "estimated_true_peak_dbtp_4x": -8.38,
+      "duration_ms": 305,
+      "rms_dbfs": -27.47
+    },
+    {
+      "path": "combat/weapon_draw_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.59,
+      "duration_ms": 510,
+      "rms_dbfs": -23.46
+    },
+    {
+      "path": "combat/weapon_draw_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.87,
+      "duration_ms": 571,
+      "rms_dbfs": -22.86
+    },
+    {
+      "path": "combat/weapon_draw_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.22,
+      "duration_ms": 548,
+      "rms_dbfs": -22.22
+    },
+    {
+      "path": "combat/weapon_sheathe_01.wav",
+      "estimated_true_peak_dbtp_4x": -13.59,
+      "duration_ms": 439,
+      "rms_dbfs": -30.49
+    },
+    {
+      "path": "combat/weapon_sheathe_02.wav",
+      "estimated_true_peak_dbtp_4x": -12.91,
+      "duration_ms": 451,
+      "rms_dbfs": -29.53
+    },
+    {
+      "path": "combat/weapon_sheathe_03.wav",
+      "estimated_true_peak_dbtp_4x": -12.34,
+      "duration_ms": 424,
+      "rms_dbfs": -27.81
+    },
+    {
+      "path": "combat/enemy_windup_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.62,
+      "duration_ms": 650,
+      "rms_dbfs": -31.05
+    },
+    {
+      "path": "combat/enemy_windup_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.99,
+      "duration_ms": 650,
+      "rms_dbfs": -29.93
+    },
+    {
+      "path": "combat/enemy_windup_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.43,
+      "duration_ms": 650,
+      "rms_dbfs": -31.48
+    },
+    {
+      "path": "combat/enemy_pounce_01.wav",
+      "estimated_true_peak_dbtp_4x": -9.64,
+      "duration_ms": 377,
+      "rms_dbfs": -26.74
+    },
+    {
+      "path": "combat/enemy_pounce_02.wav",
+      "estimated_true_peak_dbtp_4x": -8.99,
+      "duration_ms": 388,
+      "rms_dbfs": -25.5
+    },
+    {
+      "path": "combat/enemy_pounce_03.wav",
+      "estimated_true_peak_dbtp_4x": -8.43,
+      "duration_ms": 391,
+      "rms_dbfs": -25.28
+    },
+    {
+      "path": "combat/enemy_death_01.wav",
+      "estimated_true_peak_dbtp_4x": -6.64,
+      "duration_ms": 757,
+      "rms_dbfs": -22.52
+    },
+    {
+      "path": "combat/enemy_death_02.wav",
+      "estimated_true_peak_dbtp_4x": -5.99,
+      "duration_ms": 751,
+      "rms_dbfs": -22.71
+    },
+    {
+      "path": "combat/enemy_death_03.wav",
+      "estimated_true_peak_dbtp_4x": -5.49,
+      "duration_ms": 770,
+      "rms_dbfs": -22.17
+    },
+    {
+      "path": "combat/player_hurt_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.64,
+      "duration_ms": 340,
+      "rms_dbfs": -28.07
+    },
+    {
+      "path": "combat/player_hurt_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.99,
+      "duration_ms": 316,
+      "rms_dbfs": -25.64
+    },
+    {
+      "path": "combat/player_hurt_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.49,
+      "duration_ms": 349,
+      "rms_dbfs": -25.45
+    },
+    {
+      "path": "combat/creature_warning_01.wav",
+      "estimated_true_peak_dbtp_4x": -9.64,
+      "duration_ms": 1150,
+      "rms_dbfs": -22.53
+    },
+    {
+      "path": "combat/creature_warning_02.wav",
+      "estimated_true_peak_dbtp_4x": -8.98,
+      "duration_ms": 1150,
+      "rms_dbfs": -20.67
+    },
+    {
+      "path": "combat/creature_warning_03.wav",
+      "estimated_true_peak_dbtp_4x": -8.49,
+      "duration_ms": 1150,
+      "rms_dbfs": -21.0
+    },
+    {
+      "path": "magic/cinder_charge_01.wav",
+      "estimated_true_peak_dbtp_4x": -11.64,
+      "duration_ms": 460,
+      "rms_dbfs": -29.77
+    },
+    {
+      "path": "magic/cinder_charge_02.wav",
+      "estimated_true_peak_dbtp_4x": -10.96,
+      "duration_ms": 460,
+      "rms_dbfs": -28.21
+    },
+    {
+      "path": "magic/cinder_charge_03.wav",
+      "estimated_true_peak_dbtp_4x": -10.49,
+      "duration_ms": 460,
+      "rms_dbfs": -30.05
+    },
+    {
+      "path": "magic/cinder_release_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.14,
+      "duration_ms": 602,
+      "rms_dbfs": -20.19
+    },
+    {
+      "path": "magic/cinder_release_02.wav",
+      "estimated_true_peak_dbtp_4x": -6.48,
+      "duration_ms": 616,
+      "rms_dbfs": -18.88
+    },
+    {
+      "path": "magic/cinder_release_03.wav",
+      "estimated_true_peak_dbtp_4x": -5.99,
+      "duration_ms": 634,
+      "rms_dbfs": -19.97
+    },
+    {
+      "path": "magic/cinder_impact_01.wav",
+      "estimated_true_peak_dbtp_4x": -5.64,
+      "duration_ms": 680,
+      "rms_dbfs": -17.43
+    },
+    {
+      "path": "magic/cinder_impact_02.wav",
+      "estimated_true_peak_dbtp_4x": -4.99,
+      "duration_ms": 698,
+      "rms_dbfs": -15.73
+    },
+    {
+      "path": "magic/cinder_impact_03.wav",
+      "estimated_true_peak_dbtp_4x": -4.49,
+      "duration_ms": 719,
+      "rms_dbfs": -16.54
+    },
+    {
+      "path": "magic/cinder_ward_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.64,
+      "duration_ms": 915,
+      "rms_dbfs": -20.56
+    },
+    {
+      "path": "magic/cinder_ward_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.98,
+      "duration_ms": 938,
+      "rms_dbfs": -18.57
+    },
+    {
+      "path": "magic/cinder_ward_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.49,
+      "duration_ms": 968,
+      "rms_dbfs": -19.47
+    },
+    {
+      "path": "magic/frost_charge_01.wav",
+      "estimated_true_peak_dbtp_4x": -11.58,
+      "duration_ms": 536,
+      "rms_dbfs": -29.48
+    },
+    {
+      "path": "magic/frost_charge_02.wav",
+      "estimated_true_peak_dbtp_4x": -10.96,
+      "duration_ms": 478,
+      "rms_dbfs": -27.35
+    },
+    {
+      "path": "magic/frost_charge_03.wav",
+      "estimated_true_peak_dbtp_4x": -10.41,
+      "duration_ms": 479,
+      "rms_dbfs": -28.48
+    },
+    {
+      "path": "magic/frost_release_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.15,
+      "duration_ms": 496,
+      "rms_dbfs": -26.01
+    },
+    {
+      "path": "magic/frost_release_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.49,
+      "duration_ms": 429,
+      "rms_dbfs": -23.95
+    },
+    {
+      "path": "magic/frost_release_03.wav",
+      "estimated_true_peak_dbtp_4x": -6.87,
+      "duration_ms": 429,
+      "rms_dbfs": -22.74
+    },
+    {
+      "path": "magic/frost_impact_01.wav",
+      "estimated_true_peak_dbtp_4x": -5.82,
+      "duration_ms": 556,
+      "rms_dbfs": -27.03
+    },
+    {
+      "path": "magic/frost_impact_02.wav",
+      "estimated_true_peak_dbtp_4x": -5.58,
+      "duration_ms": 473,
+      "rms_dbfs": -27.56
+    },
+    {
+      "path": "magic/frost_impact_03.wav",
+      "estimated_true_peak_dbtp_4x": -4.69,
+      "duration_ms": 473,
+      "rms_dbfs": -26.72
+    },
+    {
+      "path": "magic/frost_ward_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.1,
+      "duration_ms": 743,
+      "rms_dbfs": -26.68
+    },
+    {
+      "path": "magic/frost_ward_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.14,
+      "duration_ms": 631,
+      "rms_dbfs": -27.09
+    },
+    {
+      "path": "magic/frost_ward_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.0,
+      "duration_ms": 632,
+      "rms_dbfs": -26.59
+    },
+    {
+      "path": "magic/spore_charge_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.64,
+      "duration_ms": 580,
+      "rms_dbfs": -25.21
+    },
+    {
+      "path": "magic/spore_charge_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.99,
+      "duration_ms": 580,
+      "rms_dbfs": -24.99
+    },
+    {
+      "path": "magic/spore_charge_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.4,
+      "duration_ms": 580,
+      "rms_dbfs": -24.0
+    },
+    {
+      "path": "magic/spore_release_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.64,
+      "duration_ms": 591,
+      "rms_dbfs": -24.53
+    },
+    {
+      "path": "magic/spore_release_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.99,
+      "duration_ms": 611,
+      "rms_dbfs": -25.53
+    },
+    {
+      "path": "magic/spore_release_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.49,
+      "duration_ms": 618,
+      "rms_dbfs": -23.14
+    },
+    {
+      "path": "magic/spore_impact_01.wav",
+      "estimated_true_peak_dbtp_4x": -9.64,
+      "duration_ms": 388,
+      "rms_dbfs": -24.8
+    },
+    {
+      "path": "magic/spore_impact_02.wav",
+      "estimated_true_peak_dbtp_4x": -8.99,
+      "duration_ms": 411,
+      "rms_dbfs": -23.43
+    },
+    {
+      "path": "magic/spore_impact_03.wav",
+      "estimated_true_peak_dbtp_4x": -8.48,
+      "duration_ms": 412,
+      "rms_dbfs": -21.93
+    },
+    {
+      "path": "magic/spore_aura_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.64,
+      "duration_ms": 899,
+      "rms_dbfs": -29.21
+    },
+    {
+      "path": "magic/spore_aura_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.99,
+      "duration_ms": 923,
+      "rms_dbfs": -28.71
+    },
+    {
+      "path": "magic/spore_aura_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.47,
+      "duration_ms": 946,
+      "rms_dbfs": -27.57
+    },
+    {
+      "path": "magic/shadow_charge_01.wav",
+      "estimated_true_peak_dbtp_4x": -10.64,
+      "duration_ms": 484,
+      "rms_dbfs": -23.74
+    },
+    {
+      "path": "magic/shadow_charge_02.wav",
+      "estimated_true_peak_dbtp_4x": -9.99,
+      "duration_ms": 479,
+      "rms_dbfs": -23.96
+    },
+    {
+      "path": "magic/shadow_charge_03.wav",
+      "estimated_true_peak_dbtp_4x": -9.49,
+      "duration_ms": 490,
+      "rms_dbfs": -23.71
+    },
+    {
+      "path": "magic/shadow_release_01.wav",
+      "estimated_true_peak_dbtp_4x": -7.64,
+      "duration_ms": 710,
+      "rms_dbfs": -23.08
+    },
+    {
+      "path": "magic/shadow_release_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.0,
+      "duration_ms": 730,
+      "rms_dbfs": -22.51
+    },
+    {
+      "path": "magic/shadow_release_03.wav",
+      "estimated_true_peak_dbtp_4x": -6.49,
+      "duration_ms": 748,
+      "rms_dbfs": -21.71
+    },
+    {
+      "path": "magic/shadow_impact_01.wav",
+      "estimated_true_peak_dbtp_4x": -6.14,
+      "duration_ms": 889,
+      "rms_dbfs": -18.48
+    },
+    {
+      "path": "magic/shadow_impact_02.wav",
+      "estimated_true_peak_dbtp_4x": -5.49,
+      "duration_ms": 914,
+      "rms_dbfs": -18.3
+    },
+    {
+      "path": "magic/shadow_impact_03.wav",
+      "estimated_true_peak_dbtp_4x": -4.99,
+      "duration_ms": 942,
+      "rms_dbfs": -18.65
+    },
+    {
+      "path": "magic/spell_fizzle_01.wav",
+      "estimated_true_peak_dbtp_4x": -13.53,
+      "duration_ms": 400,
+      "rms_dbfs": -33.64
+    },
+    {
+      "path": "magic/spell_fizzle_02.wav",
+      "estimated_true_peak_dbtp_4x": -12.94,
+      "duration_ms": 400,
+      "rms_dbfs": -33.39
+    },
+    {
+      "path": "magic/spell_fizzle_03.wav",
+      "estimated_true_peak_dbtp_4x": -12.13,
+      "duration_ms": 400,
+      "rms_dbfs": -29.62
+    },
+    {
+      "path": "magic/spell_learn_01.wav",
+      "estimated_true_peak_dbtp_4x": -11.63,
+      "duration_ms": 448,
+      "rms_dbfs": -34.22
+    },
+    {
+      "path": "magic/spell_learn_02.wav",
+      "estimated_true_peak_dbtp_4x": -10.99,
+      "duration_ms": 482,
+      "rms_dbfs": -33.1
+    },
+    {
+      "path": "magic/spell_learn_03.wav",
+      "estimated_true_peak_dbtp_4x": -10.49,
+      "duration_ms": 481,
+      "rms_dbfs": -32.84
+    },
+    {
+      "path": "magic/ward_break_01.wav",
+      "estimated_true_peak_dbtp_4x": -6.64,
+      "duration_ms": 477,
+      "rms_dbfs": -24.96
+    },
+    {
+      "path": "magic/ward_break_02.wav",
+      "estimated_true_peak_dbtp_4x": -5.75,
+      "duration_ms": 507,
+      "rms_dbfs": -23.98
+    },
+    {
+      "path": "magic/ward_break_03.wav",
+      "estimated_true_peak_dbtp_4x": -5.49,
+      "duration_ms": 488,
+      "rms_dbfs": -23.03
+    },
+    {
+      "path": "magic/heal_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.65,
+      "duration_ms": 617,
+      "rms_dbfs": -32.13
+    },
+    {
+      "path": "magic/heal_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.99,
+      "duration_ms": 632,
+      "rms_dbfs": -31.64
+    },
+    {
+      "path": "magic/heal_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.45,
+      "duration_ms": 651,
+      "rms_dbfs": -31.22
+    },
+    {
+      "path": "world/gather_herb_01.wav",
+      "estimated_true_peak_dbtp_4x": -13.64,
+      "duration_ms": 276,
+      "rms_dbfs": -26.49
+    },
+    {
+      "path": "world/gather_herb_02.wav",
+      "estimated_true_peak_dbtp_4x": -12.96,
+      "duration_ms": 292,
+      "rms_dbfs": -26.51
+    },
+    {
+      "path": "world/gather_herb_03.wav",
+      "estimated_true_peak_dbtp_4x": -12.32,
+      "duration_ms": 293,
+      "rms_dbfs": -25.22
+    },
+    {
+      "path": "world/gather_ore_01.wav",
+      "estimated_true_peak_dbtp_4x": -10.61,
+      "duration_ms": 362,
+      "rms_dbfs": -29.36
+    },
+    {
+      "path": "world/gather_ore_02.wav",
+      "estimated_true_peak_dbtp_4x": -9.99,
+      "duration_ms": 382,
+      "rms_dbfs": -27.14
+    },
+    {
+      "path": "world/gather_ore_03.wav",
+      "estimated_true_peak_dbtp_4x": -9.48,
+      "duration_ms": 369,
+      "rms_dbfs": -27.05
+    },
+    {
+      "path": "world/pickup_item_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.61,
+      "duration_ms": 248,
+      "rms_dbfs": -35.36
+    },
+    {
+      "path": "world/pickup_item_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.92,
+      "duration_ms": 263,
+      "rms_dbfs": -35.7
+    },
+    {
+      "path": "world/pickup_item_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.43,
+      "duration_ms": 263,
+      "rms_dbfs": -34.8
+    },
+    {
+      "path": "world/loot_chest_01.wav",
+      "estimated_true_peak_dbtp_4x": -11.64,
+      "duration_ms": 712,
+      "rms_dbfs": -28.27
+    },
+    {
+      "path": "world/loot_chest_02.wav",
+      "estimated_true_peak_dbtp_4x": -10.99,
+      "duration_ms": 738,
+      "rms_dbfs": -27.53
+    },
+    {
+      "path": "world/loot_chest_03.wav",
+      "estimated_true_peak_dbtp_4x": -10.49,
+      "duration_ms": 748,
+      "rms_dbfs": -27.14
+    },
+    {
+      "path": "world/door_open_wood_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.62,
+      "duration_ms": 783,
+      "rms_dbfs": -24.58
+    },
+    {
+      "path": "world/door_open_wood_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.99,
+      "duration_ms": 816,
+      "rms_dbfs": -24.15
+    },
+    {
+      "path": "world/door_open_wood_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.5,
+      "duration_ms": 830,
+      "rms_dbfs": -23.22
+    },
+    {
+      "path": "world/door_close_01.wav",
+      "estimated_true_peak_dbtp_4x": -10.64,
+      "duration_ms": 420,
+      "rms_dbfs": -29.37
+    },
+    {
+      "path": "world/door_close_02.wav",
+      "estimated_true_peak_dbtp_4x": -9.99,
+      "duration_ms": 437,
+      "rms_dbfs": -27.74
+    },
+    {
+      "path": "world/door_close_03.wav",
+      "estimated_true_peak_dbtp_4x": -9.46,
+      "duration_ms": 384,
+      "rms_dbfs": -26.83
+    },
+    {
+      "path": "world/gate_stone_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.64,
+      "duration_ms": 1146,
+      "rms_dbfs": -20.15
+    },
+    {
+      "path": "world/gate_stone_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.99,
+      "duration_ms": 1181,
+      "rms_dbfs": -20.94
+    },
+    {
+      "path": "world/gate_stone_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.49,
+      "duration_ms": 1220,
+      "rms_dbfs": -20.11
+    },
+    {
+      "path": "world/craft_hammer_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.64,
+      "duration_ms": 546,
+      "rms_dbfs": -25.97
+    },
+    {
+      "path": "world/craft_hammer_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.99,
+      "duration_ms": 563,
+      "rms_dbfs": -24.95
+    },
+    {
+      "path": "world/craft_hammer_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.33,
+      "duration_ms": 579,
+      "rms_dbfs": -22.61
+    },
+    {
+      "path": "world/craft_complete_01.wav",
+      "estimated_true_peak_dbtp_4x": -11.64,
+      "duration_ms": 274,
+      "rms_dbfs": -29.63
+    },
+    {
+      "path": "world/craft_complete_02.wav",
+      "estimated_true_peak_dbtp_4x": -10.98,
+      "duration_ms": 277,
+      "rms_dbfs": -28.67
+    },
+    {
+      "path": "world/craft_complete_03.wav",
+      "estimated_true_peak_dbtp_4x": -10.44,
+      "duration_ms": 316,
+      "rms_dbfs": -29.35
+    },
+    {
+      "path": "world/potion_drink_01.wav",
+      "estimated_true_peak_dbtp_4x": -14.65,
+      "duration_ms": 413,
+      "rms_dbfs": -37.51
+    },
+    {
+      "path": "world/potion_drink_02.wav",
+      "estimated_true_peak_dbtp_4x": -13.99,
+      "duration_ms": 385,
+      "rms_dbfs": -35.42
+    },
+    {
+      "path": "world/potion_drink_03.wav",
+      "estimated_true_peak_dbtp_4x": -13.5,
+      "duration_ms": 387,
+      "rms_dbfs": -34.19
+    },
+    {
+      "path": "world/torch_light_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.65,
+      "duration_ms": 496,
+      "rms_dbfs": -27.41
+    },
+    {
+      "path": "world/torch_light_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.98,
+      "duration_ms": 511,
+      "rms_dbfs": -28.34
+    },
+    {
+      "path": "world/torch_light_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.49,
+      "duration_ms": 526,
+      "rms_dbfs": -26.9
+    },
+    {
+      "path": "world/break_crate_01.wav",
+      "estimated_true_peak_dbtp_4x": -8.55,
+      "duration_ms": 267,
+      "rms_dbfs": -25.58
+    },
+    {
+      "path": "world/break_crate_02.wav",
+      "estimated_true_peak_dbtp_4x": -7.92,
+      "duration_ms": 283,
+      "rms_dbfs": -24.91
+    },
+    {
+      "path": "world/break_crate_03.wav",
+      "estimated_true_peak_dbtp_4x": -7.32,
+      "duration_ms": 264,
+      "rms_dbfs": -24.71
+    },
+    {
+      "path": "world/water_drip_01.wav",
+      "estimated_true_peak_dbtp_4x": -18.62,
+      "duration_ms": 143,
+      "rms_dbfs": -35.1
+    },
+    {
+      "path": "world/water_drip_02.wav",
+      "estimated_true_peak_dbtp_4x": -17.99,
+      "duration_ms": 124,
+      "rms_dbfs": -33.08
+    },
+    {
+      "path": "world/water_drip_03.wav",
+      "estimated_true_peak_dbtp_4x": -17.48,
+      "duration_ms": 137,
+      "rms_dbfs": -33.67
+    },
+    {
+      "path": "world/owl_call_01.wav",
+      "estimated_true_peak_dbtp_4x": -18.64,
+      "duration_ms": 3692,
+      "rms_dbfs": -27.6
+    },
+    {
+      "path": "world/owl_call_02.wav",
+      "estimated_true_peak_dbtp_4x": -17.99,
+      "duration_ms": 3810,
+      "rms_dbfs": -27.17
+    },
+    {
+      "path": "world/crow_call_01.wav",
+      "estimated_true_peak_dbtp_4x": -17.64,
+      "duration_ms": 2713,
+      "rms_dbfs": -29.81
+    },
+    {
+      "path": "world/crow_call_02.wav",
+      "estimated_true_peak_dbtp_4x": -16.99,
+      "duration_ms": 2801,
+      "rms_dbfs": -28.67
+    },
+    {
+      "path": "ui/select_01.wav",
+      "estimated_true_peak_dbtp_4x": -18.63,
+      "duration_ms": 86,
+      "rms_dbfs": -32.35
+    },
+    {
+      "path": "ui/select_02.wav",
+      "estimated_true_peak_dbtp_4x": -17.99,
+      "duration_ms": 87,
+      "rms_dbfs": -32.04
+    },
+    {
+      "path": "ui/select_03.wav",
+      "estimated_true_peak_dbtp_4x": -17.46,
+      "duration_ms": 89,
+      "rms_dbfs": -31.87
+    },
+    {
+      "path": "ui/confirm_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.64,
+      "duration_ms": 109,
+      "rms_dbfs": -32.48
+    },
+    {
+      "path": "ui/confirm_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 116,
+      "rms_dbfs": -31.74
+    },
+    {
+      "path": "ui/confirm_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.49,
+      "duration_ms": 113,
+      "rms_dbfs": -31.01
+    },
+    {
+      "path": "ui/cancel_01.wav",
+      "estimated_true_peak_dbtp_4x": -17.64,
+      "duration_ms": 176,
+      "rms_dbfs": -32.51
+    },
+    {
+      "path": "ui/cancel_02.wav",
+      "estimated_true_peak_dbtp_4x": -17.0,
+      "duration_ms": 184,
+      "rms_dbfs": -31.23
+    },
+    {
+      "path": "ui/cancel_03.wav",
+      "estimated_true_peak_dbtp_4x": -16.49,
+      "duration_ms": 182,
+      "rms_dbfs": -30.74
+    },
+    {
+      "path": "ui/invalid_01.wav",
+      "estimated_true_peak_dbtp_4x": -16.64,
+      "duration_ms": 250,
+      "rms_dbfs": -33.86
+    },
+    {
+      "path": "ui/invalid_02.wav",
+      "estimated_true_peak_dbtp_4x": -16.0,
+      "duration_ms": 250,
+      "rms_dbfs": -34.88
+    },
+    {
+      "path": "ui/invalid_03.wav",
+      "estimated_true_peak_dbtp_4x": -15.49,
+      "duration_ms": 250,
+      "rms_dbfs": -32.85
+    },
+    {
+      "path": "ui/journal_open_01.wav",
+      "estimated_true_peak_dbtp_4x": -16.59,
+      "duration_ms": 446,
+      "rms_dbfs": -40.08
+    },
+    {
+      "path": "ui/journal_open_02.wav",
+      "estimated_true_peak_dbtp_4x": -15.95,
+      "duration_ms": 482,
+      "rms_dbfs": -35.51
+    },
+    {
+      "path": "ui/journal_open_03.wav",
+      "estimated_true_peak_dbtp_4x": -15.49,
+      "duration_ms": 481,
+      "rms_dbfs": -37.73
+    },
+    {
+      "path": "ui/inventory_move_01.wav",
+      "estimated_true_peak_dbtp_4x": -17.64,
+      "duration_ms": 250,
+      "rms_dbfs": -38.6
+    },
+    {
+      "path": "ui/inventory_move_02.wav",
+      "estimated_true_peak_dbtp_4x": -17.0,
+      "duration_ms": 250,
+      "rms_dbfs": -38.01
+    },
+    {
+      "path": "ui/inventory_move_03.wav",
+      "estimated_true_peak_dbtp_4x": -16.49,
+      "duration_ms": 250,
+      "rms_dbfs": -37.0
+    },
+    {
+      "path": "ui/equip_spell_01.wav",
+      "estimated_true_peak_dbtp_4x": -15.64,
+      "duration_ms": 142,
+      "rms_dbfs": -34.37
+    },
+    {
+      "path": "ui/equip_spell_02.wav",
+      "estimated_true_peak_dbtp_4x": -14.99,
+      "duration_ms": 145,
+      "rms_dbfs": -33.75
+    },
+    {
+      "path": "ui/equip_spell_03.wav",
+      "estimated_true_peak_dbtp_4x": -14.47,
+      "duration_ms": 176,
+      "rms_dbfs": -34.33
+    },
+    {
+      "path": "ui/quest_complete_01.wav",
+      "estimated_true_peak_dbtp_4x": -12.63,
+      "duration_ms": 434,
+      "rms_dbfs": -29.44
+    },
+    {
+      "path": "ui/quest_complete_02.wav",
+      "estimated_true_peak_dbtp_4x": -11.98,
+      "duration_ms": 445,
+      "rms_dbfs": -29.83
+    },
+    {
+      "path": "ui/quest_complete_03.wav",
+      "estimated_true_peak_dbtp_4x": -11.48,
+      "duration_ms": 463,
+      "rms_dbfs": -28.59
+    },
+    {
+      "path": "ambience/village_breeze_01.wav",
+      "estimated_true_peak_dbtp_4x": -20.18,
+      "duration_ms": 7900,
+      "rms_dbfs": -32.02
+    },
+    {
+      "path": "ambience/crypt_draft_01.wav",
+      "estimated_true_peak_dbtp_4x": -19.55,
+      "duration_ms": 7900,
+      "rms_dbfs": -32.02
+    },
+    {
+      "path": "ambience/hearth_01.wav",
+      "estimated_true_peak_dbtp_4x": -11.34,
+      "duration_ms": 7900,
+      "rms_dbfs": -34.06
+    },
+    {
+      "path": "ambience/torch_01.wav",
+      "estimated_true_peak_dbtp_4x": -13.32,
+      "duration_ms": 7900,
+      "rms_dbfs": -34.01
+    },
+    {
+      "path": "ambience/stream_01.wav",
+      "estimated_true_peak_dbtp_4x": -19.44,
+      "duration_ms": 9900,
+      "rms_dbfs": -32.02
+    },
+    {
+      "path": "ambience/night_insects_01.wav",
+      "estimated_true_peak_dbtp_4x": -18.86,
+      "duration_ms": 9900,
+      "rms_dbfs": -32.02
+    },
+    {
+      "path": "ambience/rain_01.wav",
+      "estimated_true_peak_dbtp_4x": -18.19,
+      "duration_ms": 9900,
+      "rms_dbfs": -32.02
+    }
+  ],
+  "note": "4x resampling estimate, not certified loudness measurement; subjective listening pending"
+}
