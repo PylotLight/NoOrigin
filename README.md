@@ -1,5 +1,12 @@
-# Ember Debt
-A playable, original browser-first dark fantasy tactics / crafting prototype. Temporary project name; isolated from the previous Godot game or lore.
+# No Origin
+
+**A cel-shaded 2.5D dark-fantasy survival/action RPG, in development.** Explore dangerous ruins, learn the properties of magic, create spells and return to a village that changes with your discoveries.
+
+[Production roadmap and technical design](docs/ROADMAP.md) — engine migration, movement, animation, combat, rendering, VFX, spellcraft, procedural generation, tests and jam milestones.
+
+## Current playable prototype (legacy)
+
+The current build is the original Ember Debt proof of concept, a browser-first tactical/crafting test with discrete steps. It confirms the core Blood/WASM rules and browser presentation; it is **not** representative of the planned real-time game or art direction. No Origin is the project name going forward. This is a new project, isolated from the previous Godot game or lore.
 
 ## Play
 Open `web/index.html` directly in a modern browser. It embeds the verified Blood WASM and the original hero atlas; no server, account, network, or installation required. On supported Mac browsers, the renderer indicator in the desktop header reads **WebGPU · ink & grade**. If unavailable or device is lost, the game retains Canvas2D. To force Canvas2D: append `?renderer=canvas`.
@@ -34,8 +41,9 @@ The actual rules compile freestanding to WebAssembly with `blood build ember.ste
 - `tests/core.mjs` – executes the actual compiled WASM, checks two seeded complete quests, collision, missing interactions, out-of-range, defeat and reset; saves deterministic keyboard replays. `tests/browser.mjs` drives real Chromium keyboard input from these replays and captures screenshots.
 
 ## Engine decision and what next
-This portable Blood WASM core + browser adapter is the qualified first implementation, not a promise that other engines cannot work. Bones v0.10.0 pins Blood 0.0.26 and requires newer LLVM >=20 for its supported WebGPU build scripts; its browser starter is a strong longer-term candidate, but its export was not independently qualified in the earlier research. b2d is also viable but WebGL2/JSPI browser platform, rather than WebGPU. Official blood-web 0.0.30 was reviewed, but its general UI protocol wasn't needed in this small zero-import WASM model, and is not shipped here. Current browser renderer is deliberately minimal to make game-specific testing cheap and rehostable.
 
-Next: separate typed content tables, per-room seeded generation with connectivity verification, sprite/mesh asset manifest, a genuine geometry-rendering WebGPU pipeline (vertex/buffer batches, light/shadow shader, material palette), pathfinding, movement/action queue, animation cleanup, LOS, inventory + recipe data, local saves, richer objectives, dynamic procedural room transitions. Keep rules renderer-independent and only migrate the visual adapter to an engine once its Mac and WASM qualification passes.
+The existing prototype remains a portable Blood 0.0.30 WASM + Canvas2D/WebGPU post-processing test. The next production candidate is [Bones 0.11.0](https://github.com/spacemandev-git/bones-games-engine/releases/tag/v0.11.0), pinned to Blood 0.0.28. The official roguelike starter has been exported and played in a headless Chromium WebGPU test, but No Origin's production 3D scene, character/material integration and physical Mac hardware are still unqualified. Keep the legacy demo playable while the separate production build is implemented.
 
-No deployed service, no accounts, no external repo. Original prototype code and assets created for the project; no third-party runtime assets or framework code bundled. The upstream Blood compiler is an external build tool (MIT, see its own notices); project license choice remains with owner.
+Start with a continuous movement and camera/character/material test on one authored scene, then one telegraphed fight and a complete village–crypt–village loop. Do not scale procedural generation before the game feels and looks right. See [docs/ROADMAP.md](docs/ROADMAP.md) for acceptance gates, subsystem design and agent-ready tasks.
+
+No deployed service, no accounts. Original prototype code and assets created for the project; no third-party runtime assets or framework code bundled in the current prototype. The repository has GPL-3.0 licensing; Blood and Bones are external MIT-licensed upstream tools/dependencies with their own notices. Review all third-party content licenses before integration.
