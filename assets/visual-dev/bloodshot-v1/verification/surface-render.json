@@ -1,0 +1,38 @@
+{
+  "meshes": 73,
+  "vertices": 918776,
+  "triangles": 344074,
+  "open_ns": 244573063,
+  "elapsed_ns": 218745138576,
+  "pictures": [
+    {
+      "frame": 0,
+      "t_ns": 0,
+      "read_ns": 52320140233,
+      "png_ns": 385052
+    },
+    {
+      "frame": 60,
+      "t_ns": 1000000000,
+      "read_ns": 52778829361,
+      "png_ns": 309748
+    },
+    {
+      "frame": 120,
+      "t_ns": 2000000000,
+      "read_ns": 71269006483,
+      "png_ns": 239070
+    },
+    {
+      "frame": 180,
+      "t_ns": 3000000000,
+      "read_ns": 42124599718,
+      "png_ns": 5573369
+    }
+  ],
+  "renderer": "Bloodshot v0.1.2; native Linux CPU path trace; software Vulkan host",
+  "samples_per_pixel": 112,
+  "denoise_passes": 5,
+  "width": 768,
+  "height": 432
+}

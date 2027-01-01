@@ -1,0 +1,405 @@
+/// No Origin — The Weeping Gate. Original procedural character and ancient sanctuary storyboard.
+namespace bloodshot.noorigin_dungeon
+priv fn v(x:f32,y:f32,z:f32)->bloodshot.V3 { bloodshot.v3(x,y,z) }
+priv fn at(x:f32,y:f32,z:f32)->bloodshot.Transform3D {bloodshot.Transform3D.at(v(x,y,z))}
+priv fn p(r:f32,y:f32)->bloodshot.Profile3D {bloodshot.profile3d(r,y)}
+priv fn sn(a:f32)->f32 {std.f32.sin(a)}
+priv fn cs(a:f32)->f32 {std.f32.cos(a)}
+priv fn tri(mut m:bloodshot.Mesh3D,a:bloodshot.V3,b:bloodshot.V3,c:bloodshot.V3) {
+    let n=b.sub(a).cross(c.sub(a)).unit()
+    let ix=m.positions.len()
+    m.vertex(a,n,0.0,0.0)
+    m.vertex(b,n,1.0,0.0)
+    m.vertex(c,n,0.5,1.0)
+    m.triangle(ix,ix+1,ix+2)
+}
+priv fn quad(mut m:bloodshot.Mesh3D,a:bloodshot.V3,b:bloodshot.V3,c:bloodshot.V3,d:bloodshot.V3) {
+    m.push_quad([a,b,c,d],bloodshot.UV3D {u:0.0,v:0.0},bloodshot.UV3D {u:1.0,v:1.0})
+}
+@derive(Copy)
+priv struct Ring {y:f32,x:f32,z:f32,rx:f32,rz:f32}
+priv fn r(y:f32,x:f32,z:f32,rx:f32,rz:f32)->Ring {Ring {y,x,z,rx,rz}}
+priv fn rp(q:Ring,a:f32,fold:f32)->bloodshot.V3 {
+    let k=1.0+fold*cs(a*7.0+q.y*3.0)
+    v(q.x+q.rx*cs(a)*k,q.y,q.z+q.rz*sn(a)*k)
+}
+priv fn loft(mut m:bloodshot.Mesh3D,rs:[Ring],n:u64,fold:f32) {
+    for j in 0..(rs.len-1) {
+        for i in 0..n {
+            let a=i.to_f32()*6.2831853/n.to_f32()
+            let b=(i+1).to_f32()*6.2831853/n.to_f32()
+            quad(mut m,rp(rs[j],a,fold),rp(rs[j+1],a,fold),rp(rs[j+1],b,fold),rp(rs[j],b,fold))
+        }
+    }
+    let lo=rs[0]
+    let hi=rs[rs.len-1]
+    for i in 0..n {
+        let a=i.to_f32()*6.2831853/n.to_f32()
+        let b=(i+1).to_f32()*6.2831853/n.to_f32()
+        tri(mut m,v(lo.x,lo.y,lo.z),rp(lo,a,fold),rp(lo,b,fold))
+        tri(mut m,v(hi.x,hi.y,hi.z),rp(hi,b,fold),rp(hi,a,fold))
+    }
+}
+priv fn tube(mut m:bloodshot.Mesh3D,a:bloodshot.V3,b:bloodshot.V3,r0:f32,r1:f32,n:u64) {
+    m.push_tube(a,b,bloodshot.TubeOptions {r0,r1,segments:n})
+}
+priv fn coat()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    // Anatomically tapered shoulder-to-waist silhouette; asymmetrical posed sleeves.
+    loft(mut m,[r(1.37,0.0,0.0,0.245,0.162),r(1.52,0.0,0.0,0.248,0.173),r(1.78,0.0,-0.02,0.232,0.147),r(2.04,0.0,-0.02,0.315,0.190),r(2.23,0.0,-0.01,0.365,0.175),r(2.35,0.0,0.0,0.171,0.115)],24,0.027)
+    // Tailored long coat, flared open at the front. Scalloped shape follows pleated folds.
+    for i in 0..28 {
+        let a=-0.20+i.to_f32()*3.56/28.0
+        let b=-0.20+(i+1).to_f32()*3.56/28.0
+        let q0=r(1.48,0.0,0.015,0.26,0.18)
+        let q1=r(1.15,-0.02,0.045,0.30,0.22)
+        let q2=r(0.73,-0.055,0.08,0.36,0.27)
+        let q3=r(0.51,-0.06,0.11,0.38,0.29)
+        quad(mut m,rp(q0,a,0.028),rp(q1,a,0.045),rp(q1,b,0.045),rp(q0,b,0.028))
+        quad(mut m,rp(q1,a,0.045),rp(q2,a,0.072),rp(q2,b,0.072),rp(q1,b,0.045))
+        quad(mut m,rp(q2,a,0.072),rp(q3,a,0.09),rp(q3,b,0.09),rp(q2,b,0.072))
+        // Reverse the fabric for a visible inner lining.
+        quad(mut m,rp(q0,b,0.028),rp(q1,b,0.045),rp(q1,a,0.045),rp(q0,a,0.028))
+        quad(mut m,rp(q1,b,0.045),rp(q2,b,0.072),rp(q2,a,0.072),rp(q1,a,0.045))
+        quad(mut m,rp(q2,b,0.072),rp(q3,b,0.09),rp(q3,a,0.09),rp(q2,a,0.072))
+    }
+    // Right arm, neutral dropped elbow; left arm bent and extended for lantern.
+    tube(mut m,v(0.29,2.19,0.0),v(0.41,1.91,0.015),0.135,0.108,24)
+    tube(mut m,v(0.41,1.91,0.015),v(0.43,1.56,-0.055),0.112,0.082,16)
+    tube(mut m,v(-0.28,2.20,0.0),v(-0.43,1.91,-0.08),0.135,0.112,24)
+    tube(mut m,v(-0.43,1.91,-0.08),v(-0.72,1.90,-0.16),0.11,0.085,16)
+    // Raised stiff collar.
+    for i in 0..20 {
+        let a=i.to_f32()*6.2831853/20.0
+        let b=(i+1).to_f32()*6.2831853/20.0
+        let q0=r(2.31,0.0,0.0,0.19,0.15)
+        let q1=r(2.46,0.0,0.012,0.168,0.129)
+        quad(mut m,rp(q0,a,0.0),rp(q1,a,0.0),rp(q1,b,0.0),rp(q0,b,0.0))
+    }
+    m
+}
+priv fn trousers()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    loft(mut m,[r(0.28,-0.13,0.015,0.105,0.105),r(0.49,-0.145,-0.01,0.12,0.115),r(0.83,-0.15,-0.035,0.13,0.121),r(1.00,-0.154,-0.03,0.125,0.13),r(1.45,-0.12,0.0,0.155,0.142)],14,0.04)
+    loft(mut m,[r(0.28,0.165,0.095,0.109,0.108),r(0.53,0.148,0.066,0.115,0.112),r(0.83,0.132,0.04,0.137,0.121),r(1.00,0.123,0.01,0.13,0.13),r(1.45,0.115,0.0,0.153,0.142)],14,0.045)
+    m
+}
+priv fn boots()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..2 {
+        let x=if i==0 {-0.14} else {0.165}
+        let z=if i==0 {-0.02} else {0.09}
+        loft(mut m,[r(0.035,x,z-0.035,0.112,0.19),r(0.075,x,z-0.06,0.12,0.205),r(0.16,x,z-0.04,0.112,0.18),r(0.23,x,z,0.092,0.11),r(0.48,x,z,0.111,0.108),r(0.55,x,z,0.118,0.113)],16,0.015)
+        for j in 0..3 {
+            let y=0.22+j.to_f32()*0.09
+            tube(mut m,v(x-0.077,y,z+0.11),v(x+0.077,y+0.015,z+0.11),0.009,0.009,6)
+        }
+    }
+    // Face accent mesh: iris, pupil/lid grooves, thin closed mouth.
+    for side in 0..2 {
+        let x=if side==0 {-0.061} else {0.071}
+        tri(mut m,v(x-0.016,2.754,-0.164),v(x+0.016,2.754,-0.164),v(x,2.766,-0.169))
+        tri(mut m,v(x+0.016,2.754,-0.164),v(x-0.016,2.754,-0.164),v(x,2.739,-0.167))
+        tube(mut m,v(x-0.046,2.754,-0.142),v(x+0.004,2.770,-0.161),0.004,0.004,6)
+        tube(mut m,v(x+0.004,2.770,-0.161),v(x+0.043,2.755,-0.142),0.004,0.003,6)
+        tube(mut m,v(x-0.033,2.786,-0.144),v(x+0.037,2.790,-0.139),0.005,0.005,6)
+    }
+    tube(mut m,v(-0.026,2.624,-0.161),v(0.0,2.627,-0.167),0.0035,0.0035,5)
+    tube(mut m,v(0.0,2.627,-0.167),v(0.025,2.625,-0.161),0.0035,0.0035,5)
+    // Fingerless leather gloves shaped around closed fists.
+    loft(mut m,[r(1.40,0.445,-0.055,0.057,0.067),r(1.47,0.44,-0.055,0.075,0.070),r(1.56,0.43,-0.055,0.075,0.072)],12,0.0)
+    loft(mut m,[r(1.82,-0.765,-0.16,0.065,0.068),r(1.90,-0.755,-0.16,0.08,0.075),r(1.98,-0.727,-0.16,0.073,0.07)],12,0.0)
+    m
+}
+priv fn skin()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    // Head loft has chin/jaw, cheek, temple and forehead rather than a sphere.
+    loft(mut m,[r(2.36,0.0,0.0,0.085,0.092),r(2.52,0.0,0.003,0.093,0.102),r(2.55,0.0,-0.035,0.108,0.112),r(2.64,0.0,-0.015,0.135,0.137),r(2.76,0.0,-0.004,0.157,0.148),r(2.89,0.0,0.006,0.148,0.143),r(2.99,0.0,0.012,0.105,0.102),r(3.025,0.0,0.016,0.020,0.025)],24,0.01)
+    // Ears, small nose plane in profile (front is -Z).
+    tube(mut m,v(-0.128,2.68,0.008),v(-0.158,2.77,0.016),0.034,0.028,12)
+    tube(mut m,v(0.128,2.68,0.008),v(0.158,2.77,0.016),0.034,0.028,12)
+    tri(mut m,v(-0.022,2.79,-0.135),v(0.0,2.70,-0.185),v(0.026,2.70,-0.137))
+    tri(mut m,v(0.026,2.79,-0.135),v(-0.026,2.70,-0.137),v(0.0,2.70,-0.185))
+    tri(mut m,v(0.026,2.70,-0.137),v(0.0,2.70,-0.185),v(-0.026,2.70,-0.137))
+    m
+}
+priv fn hair()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    // Swept hair cap plus separate angular ribbons/locks; no spherical helmet.
+    loft(mut m,[r(2.82,0.0,0.055,0.151,0.095),r(2.88,0.0,0.029,0.176,0.150),r(2.92,0.0,0.017,0.164,0.155),r(3.01,0.0,0.02,0.124,0.122),r(3.065,-0.018,0.018,0.045,0.045)],24,0.035)
+    for i in 0..13 {
+        let a=-0.02+i.to_f32()*3.12/12.0
+        let ca=cs(a)
+        let sa=sn(a)
+        let top=v(ca*0.09,2.986,0.045+sa*0.09)
+        let mid=v(ca*0.196-0.018,2.865,0.028+sa*0.190)
+        let tip=v(ca*0.152-0.055,2.53+(i%4).to_f32()*0.044,0.027+sa*0.176)
+        let side=v(-sa*0.048,0.0,ca*0.048)
+        let mid2=mid.add(side)
+        let mid3=mid.sub(side)
+        tri(mut m,top,mid2,tip)
+        tri(mut m,tip,mid3,top)
+        tri(mut m,top,mid3,mid2)
+        tri(mut m,tip,mid2,mid3)
+    }
+    // Almond eyes: ivory eye surface follows the head curvature, visible from front.
+    for side in 0..2 {
+        let x=if side==0 {-0.066} else {0.066}
+        tri(mut m,v(x-0.044,2.752,-0.141),v(x+0.041,2.755,-0.141),v(x,2.768,-0.161))
+        tri(mut m,v(x+0.041,2.755,-0.141),v(x-0.044,2.752,-0.141),v(x,2.738,-0.158))
+    }
+    // Side swept fringe locks visible in profile.
+    tri(mut m,v(0.0,3.035,-0.05),v(-0.16,2.89,-0.12),v(-0.095,2.68,-0.14))
+    tri(mut m,v(0.0,3.035,-0.05),v(0.07,2.91,-0.167),v(-0.095,2.68,-0.14))
+    tri(mut m,v(0.04,3.02,-0.08),v(0.155,2.87,-0.08),v(0.10,2.75,-0.15))
+    m
+}
+priv fn scarf()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    loft(mut m,[r(2.31,0.0,0.0,0.217,0.176),r(2.36,0.0,0.0,0.228,0.182),r(2.41,0.0,0.015,0.203,0.170),r(2.46,0.0,0.01,0.193,0.158),r(2.49,0.0,0.0,0.168,0.145)],24,0.025)
+    // Broad asymmetric cloth tails: ridge and fold, 2-sided surfaces.
+    let a=v(0.05,2.385,0.167)
+    let b=v(0.17,2.36,0.18)
+    let c=v(0.39,2.28,0.26)
+    let d=v(0.51,2.31,0.34)
+    let e=v(0.65,2.12,0.44)
+    let f=v(0.83,2.17,0.46)
+    let g=v(0.94,2.00,0.43)
+    let h=v(1.02,2.05,0.48)
+    quad(mut m,a,b,d,c)
+    quad(mut m,c,d,f,e)
+    quad(mut m,e,f,h,g)
+    quad(mut m,b,a,c,d)
+    quad(mut m,d,c,e,f)
+    quad(mut m,f,e,g,h)
+    loft(mut m,[r(2.30,0.09,0.165,0.055,0.04),r(2.37,0.09,0.175,0.075,0.044),r(2.43,0.09,0.165,0.053,0.040)],12,0.07)
+    m
+}
+priv fn details()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    // Coat seams, belt, decorative clasps and stitched shoulder yoke.
+    for i in 0..20 {
+        let a=i.to_f32()*6.2831853/20.0
+        let b=(i+1).to_f32()*6.2831853/20.0
+        let q0=r(1.51,0.0,0.0,0.255,0.181)
+        let q1=r(1.57,0.0,0.0,0.255,0.181)
+        quad(mut m,rp(q0,a,0.0),rp(q1,a,0.0),rp(q1,b,0.0),rp(q0,b,0.0))
+    }
+    m.push_beveled_box(v(0.19,0.23,0.103),0.025,2,at(0.19,1.43,0.19).yaw(0.25))
+    m.push_beveled_box(v(0.19,0.044,0.110),0.012,2,at(0.19,1.53,0.19).yaw(0.25))
+    tube(mut m,v(-0.27,2.20,0.09),v(0.20,1.56,0.19),0.025,0.025,6)
+    tube(mut m,v(0.0,2.27,0.18),v(0.0,1.61,0.159),0.009,0.009,6)
+    tube(mut m,v(-0.31,2.19,0.084),v(-0.10,2.10,0.189),0.008,0.008,6)
+    tube(mut m,v(0.31,2.19,0.084),v(0.10,2.10,0.189),0.008,0.008,6)
+    for i in 0..5 {
+        let y=1.66+i.to_f32()*0.10
+        tube(mut m,v(-0.022,y,0.165),v(0.022,y,0.165),0.006,0.006,5)
+    }
+    m
+}
+priv fn lamp()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let x=-0.77
+    let y=1.47
+    let z=-0.16
+    let base=bloodshot.Mesh3D.lathe_profile([p(0.0,0.0),p(0.125,0.0),p(0.141,0.035),p(0.125,0.07),p(0.0,0.07)],bloodshot.LatheOptions {segments:8u32})
+    let roof=bloodshot.Mesh3D.lathe_profile([p(0.0,0.30),p(0.13,0.30),p(0.14,0.34),p(0.07,0.41),p(0.03,0.44),p(0.0,0.44)],bloodshot.LatheOptions {segments:8u32})
+    m.push_mesh(base,at(x,y-0.12,z))
+    m.push_mesh(roof,at(x,y-0.12,z))
+    for i in 0..8 {
+        let a=i.to_f32()*6.2831853/8.0
+        tube(mut m,v(x+0.119*cs(a),y-0.06,z+0.119*sn(a)),v(x+0.119*cs(a),y+0.18,z+0.119*sn(a)),0.013,0.01,6)
+    }
+    for i in 0..18 {
+        let a=i.to_f32()*6.2831853/18.0
+        let b=(i+1).to_f32()*6.2831853/18.0
+        tube(mut m,v(x+0.075*cs(a),y+0.34+0.08*sn(a),z),v(x+0.075*cs(b),y+0.34+0.08*sn(b),z),0.015,0.015,6)
+    }
+    m
+}
+priv fn amber()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    loft(mut m,[r(1.43,-0.77,-0.16,0.065,0.065),r(1.50,-0.77,-0.16,0.071,0.071),r(1.63,-0.77,-0.16,0.032,0.032),r(1.69,-0.77,-0.16,0.005,0.005)],8,0.0)
+    m
+}
+priv fn hallway()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    // Multi-depth pointed gothic arch portals: each voussoir is a separate bevelled stone.
+    for zix in 0..4 {
+        let z=if zix==3 {2.7} else {-4.8-zix.to_f32()*4.2}
+        let wide=2.42
+        for side in 0..2 {
+            let x=(if side==0 {-1.0} else {1.0})*wide
+            for row in 0..7 {
+                let y=0.2+row.to_f32()*0.55
+                m.push_beveled_box(v(0.78,0.53,1.1),0.045,2,at(x,y,z))
+            }
+            m.push_beveled_box(v(1.2,0.22,1.5),0.04,2,at(x,0.15,z))
+            m.push_beveled_box(v(1.03,0.25,1.35),0.033,2,at(x,3.81,z))
+            // Pillaster front bevels and fluted columns.
+            let shaft=bloodshot.Mesh3D.lathe_profile([p(0.0,0.23),p(0.24,0.23),p(0.24,0.39),p(0.17,0.60),p(0.17,3.48),p(0.26,3.65),p(0.27,3.8),p(0.0,3.8)],bloodshot.LatheOptions {segments:16u32})
+            m.push_mesh(shaft,at(x-0.36*(if side==0 {-1.0} else {1.0}),0.0,z+0.53))
+        }
+        for i in 0..16 {
+            let a=(i.to_f32()+0.5)*std.f32.PI/16.0
+            let x=wide*cs(a)
+            let y=3.62+2.42*sn(a)
+            let xf=at(x,y,z).rotated_about(v(0.0,0.0,1.0),a-std.f32.PI*0.5)
+            m.push_beveled_box(v(0.48,0.82,1.12),0.04,2,xf)
+        }
+    }
+    // Recessed side masonry, varied depth creates authentic parallax and shadow pockets.
+    for side in 0..2 {
+        let x=if side==0 {-3.15} else {3.15}
+        for row in 0..9 {
+            for col in 0..20 {
+                let y=0.25+row.to_f32()*0.62
+                let z=6.0-col.to_f32()*1.08-(row%2).to_f32()*0.53
+                let shift=0.025*sn(row.to_f32()*3.0+col.to_f32())
+                m.push_beveled_box(v(0.56,0.595,1.047),0.045,2,at(x+shift,y,z))
+            }
+        }
+    }
+    m
+}
+priv fn floor()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for row in 0..24 {
+        for col in 0..7 {
+            let x=-3.14+col.to_f32()*1.04
+            let z=6.25-row.to_f32()*0.92-(col%2).to_f32()*0.23
+            let y=-0.075+0.018*sn(row.to_f32()*5.7+col.to_f32()*3.3)
+            let xf=at(x,y,z).yaw(0.018*sn(col.to_f32()+row.to_f32()*1.3))
+            m.push_beveled_box(v(1.01,0.14,0.89),0.035,2,xf)
+        }
+    }
+    for i in 0..4 {
+        let z=-3.48-i.to_f32()*0.37
+        m.push_beveled_box(v(4.7-i.to_f32()*0.12,0.12,0.36),0.025,2,at(0.0,0.07+i.to_f32()*0.12,z))
+    }
+    m
+}
+priv fn gate()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    // Tall old metal gate with pointed divisions and lattices.
+    for i in 0..9 {
+        let x=-2.10+i.to_f32()*0.525
+        let h=4.0+1.5*(1.0-(x/2.25).abs())
+        tube(mut m,v(x,0.08,-13.7),v(x,h,-13.7),0.055,0.055,8)
+        tube(mut m,v(x,h,-13.7),v(x,h+0.20,-13.7),0.076,0.0,6)
+    }
+    for y in [0.48f32,2.45,3.62] {
+        tube(mut m,v(-2.13,y,-13.7),v(2.13,y,-13.7),0.06,0.06,8)
+    }
+    for i in 0..8 {
+        let x=-2.10+i.to_f32()*0.525
+        tube(mut m,v(x,0.55,-13.67),v(x+0.525,2.45,-13.67),0.017,0.017,6)
+        tube(mut m,v(x+0.525,0.55,-13.65),v(x,2.45,-13.65),0.017,0.017,6)
+    }
+    m
+}
+priv fn relic()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..12 {
+        let a=i.to_f32()*std.f32.PI/6.0
+        let b=(i+1).to_f32()*std.f32.PI/6.0
+        let x1=1.15*cs(a)
+        let y1=2.75+1.15*sn(a)
+        let x2=1.15*cs(b)
+        let y2=2.75+1.15*sn(b)
+        tube(mut m,v(x1,y1,-13.50),v(x2,y2,-13.50),0.027,0.027,6)
+        tube(mut m,v(x1,y1,-13.49),v(0.83*cs(a+0.15),2.75+0.83*sn(a+0.15),-13.49),0.02,0.02,6)
+    }
+    m
+}
+@derive(Copy)
+pub struct Rig {
+    coat:bloodshot.MeshId, trousers:bloodshot.MeshId, boots:bloodshot.MeshId, skin:bloodshot.MeshId, hair:bloodshot.MeshId, scarf:bloodshot.MeshId, detail:bloodshot.MeshId, lamp:bloodshot.MeshId, amber:bloodshot.MeshId,
+    hall:bloodshot.MeshId, floor:bloodshot.MeshId, gate:bloodshot.MeshId, relic:bloodshot.MeshId, stone:bloodshot.MeshId, card:bloodshot.MeshId
+}
+priv fn camera(t:f32)->bloodshot.Camera3D {
+    if t<3.0 {
+        // Full-body over-the-shoulder establishing shot. Hero left of leading lines.
+        let u=t/3.0
+        bloodshot.Camera3D.photograph(v(1.3-0.15*u,2.40+0.05*u,5.45-0.35*u),v(-0.10,1.95,-3.40),8.0,0.43,0.55,10.0)
+    } else if t<6.0 {
+        // Closer rear three-quarter view, focus held on the scarf/hair/lantern silhouette.
+        let u=(t-3.0)/3.0
+        let eye=v(1.70-0.3*u,2.40,3.2-0.2*u)
+        let aim=v(-0.74,1.83,-0.32)
+        bloodshot.Camera3D.photograph(eye,aim,eye.sub(aim).length(),0.38,0.55,9.0)
+    } else {
+        // Face and lamp portrait, framed from a slight front-left three-quarter angle.
+        let eye=v(-2.10,2.68,-3.35)
+        let aim=v(-1.03,2.12,-0.23)
+        bloodshot.Camera3D.photograph(eye,aim,eye.sub(aim).length(),0.38,0.55,8.5)
+    }
+}
+impl bloodshot.Painter for Rig {
+    fn draw(rig:Rig,sample:bloodshot.Sample,mut stage:bloodshot.Stage,mut view:ui.View<bloodshot.PreviewMsg>) {
+        let root=view.open_stack("Weeping gate",ui.Box {w:ui.Sizing.Fill,h:ui.Sizing.Fill})
+        let t=bloodshot.secs(sample.t_ns)
+        stage.scene3d.begin_shutter(camera(t),camera(t+stage.shutter_s),bloodshot.Trace3D {
+            spp:96u32,bounces:5u32,sample_key:.Some(213u64),denoise_passes:5u32,coverage_filter:0.76,filter_glossy:1.0,firefly_limit:6.0
+            environment:v(0.009,0.017,0.028),exposure:1.22
+            fog:bloodshot.Fog {density:0.022,height_falloff:0.2,base_y:0.2,start_m:2.0,max_opacity:0.6,color:v(0.035,0.075,0.105)}
+        })
+        let material=bloodshot.Material3D {albedo:v(0.048,0.065,0.079),roughness:0.81,grain:.Standard,texture_strength:0.38,texture_scale:5.5}
+        stage.scene3d.instance(rig.hall,at(0.0,0.0,0.0),material.clone())
+        stage.scene3d.instance(rig.floor,at(0.0,0.0,0.0),bloodshot.Material3D {albedo:v(0.068,0.091,0.104),roughness:0.76,texture_strength:0.2,texture_scale:5.0})
+        stage.scene3d.instance(rig.gate,at(0.0,0.0,0.0),bloodshot.Material3D {albedo:v(0.065,0.09,0.1),metallic:0.70,roughness:0.45})
+        stage.scene3d.instance(rig.relic,at(0.0,0.0,0.0),bloodshot.Material3D {albedo:v(0.13,0.36,0.40),emission:v(0.12,1.15,1.38),roughness:0.42})
+        for i in 0..22 {
+            let a=i.to_f32()*2.39996
+            let x=cs(a)*(2.32+0.24*sn(a*3.0))
+            let z=-0.8-i.to_f32()*0.52
+            let sz=0.09+(i%5).to_f32()*0.048
+            stage.scene3d.instance(rig.stone,at(x,0.05,z).yaw(a).scaled(sz,sz*0.75,sz*1.4),material.clone())
+        }
+        let actor=at(-0.85,0.04,-0.25).yaw(-0.12)
+        stage.scene3d.instance(rig.coat,actor,bloodshot.Material3D {albedo:v(0.024,0.028,0.040),roughness:0.77,grain:.Pigment,texture_strength:0.10,texture_scale:12.0})
+        stage.scene3d.instance(rig.trousers,actor,bloodshot.Material3D {albedo:v(0.046,0.047,0.055),roughness:0.84})
+        stage.scene3d.instance(rig.boots,actor,bloodshot.Material3D {albedo:v(0.029,0.021,0.019),roughness:0.48,clearcoat:0.13})
+        stage.scene3d.instance(rig.skin,actor,bloodshot.Material3D {albedo:v(0.51,0.35,0.27),roughness:0.76,subsurface:0.0})
+        stage.scene3d.instance(rig.hair,actor,bloodshot.Material3D {albedo:v(0.76,0.81,0.80),roughness:0.61})
+        stage.scene3d.instance(rig.scarf,actor,bloodshot.Material3D {albedo:v(0.43,0.016,0.032),roughness:0.77})
+        stage.scene3d.instance(rig.detail,actor,bloodshot.Material3D {albedo:v(0.102,0.082,0.054),roughness:0.55,metallic:0.12})
+        stage.scene3d.instance(rig.lamp,actor,bloodshot.Material3D {albedo:v(0.39,0.17,0.052),metallic:0.79,roughness:0.37})
+        stage.scene3d.instance(rig.amber,actor,bloodshot.Material3D {albedo:v(0.90,0.29,0.035),emission:v(5.1,1.90,0.31),roughness:0.4})
+        let target=actor.point(v(-0.15,1.6,0.0))
+        let up=v(0.0,1.0,0.0)
+        // Cool shaft from doorway, warm motivated lamp, soft top/foreground fill.
+        stage.scene3d.area_light(rig.card,v(-0.4,3.65,-12.5),v(0.0,2.0,-2.5),up,3.3,3.7,v(120.0,260.0,340.0))
+        stage.scene3d.area_light(rig.card,v(0.0,5.4,-4.3),v(0.0,1.0,-7.5),up,3.2,3.2,v(65.0,95.0,125.0))
+        stage.scene3d.area_light(rig.card,v(2.4,4.2,2.3),target,up,2.8,2.8,v(55.0,70.0,100.0))
+        stage.scene3d.area_light(rig.card,v(-2.25,2.30,1.0),target,up,0.8,1.1,v(56.0,26.0,8.0))
+        stage.scene3d.area_light(rig.card,v(-1.85,1.65,-0.2),v(-1.0,1.0,-1.0),up,0.24,0.35,v(7.0,3.5,0.7))
+        if t>=6.0 {
+            stage.scene3d.area_light(rig.card,v(-2.0,3.2,-2.9),v(-0.85,2.60,-0.25),up,1.25,1.6,v(26.0,22.0,18.0))
+        }
+        stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {log_contrast:1.10,bloom_threshold:1.12,bloom_intensity:0.13,bloom_radius_px:22.0,halation_intensity:0.09,vignette:0.17})
+        view.end(move root)
+    }
+}
+priv fn film()->bloodshot.Scene<Rig> fails {bloodshot.Error} {
+    let g=bloodshot.Geometry3D {}
+    let rig=Rig {coat:g.add(coat()),trousers:g.add(trousers()),boots:g.add(boots()),skin:g.add(skin()),hair:g.add(hair()),scarf:g.add(scarf()),detail:g.add(details()),lamp:g.add(lamp()),amber:g.add(amber()),hall:g.add(hallway()),floor:g.add(floor()),gate:g.add(gate()),relic:g.add(relic()),stone:g.add(bloodshot.Mesh3D.icosphere(1.0,1u32)),card:g.add(bloodshot.Mesh3D.panel())}
+    let seq=bloodshot.Seq.new()
+    let _=seq.beat("Arrival")
+    seq.seek(bloodshot.ms(3000))
+    let _=seq.beat("Lantern bearer")
+    seq.seek(bloodshot.ms(6000))
+    let _=seq.beat("The wanderer")
+    seq.seek(bloodshot.ms(9000))
+    bloodshot.Scene<Rig> {title:"No Origin | The Weeping Gate",duration_ns:bloodshot.ms(9000),rig:move rig,geometry:move g,spec:bloodshot.CanvasSpec.hd1080p60(),tl:seq.compile_timeline()?,audio:[]}
+}
+pub fn main()->u8 {
+    provide {bloodshot.FilmHost} {
+        let params=try {bloodshot.FilmParams.parse(std.os.args())?} catch {e=>return cli.report(e)}
+        try {
+            params.apply_cli_overrides()?
+            let .Some(opts)=params.finish()? else {return 0u8}
+            bloodshot.run_scene_cli(film()?,opts)
+        } catch {e=>{std.sys.Stdio.eprintln("No Origin: ${e.detail}"); 1u8}}
+    }
+}

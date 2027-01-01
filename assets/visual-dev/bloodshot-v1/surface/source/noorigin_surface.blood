@@ -1,0 +1,73 @@
+/// No Origin: the refuge before descent. Original mesh, three camera setups; compared at fixed geometry.
+namespace bloodshot.noorigin_surface
+
+priv fn p(x:f32,y:f32,z:f32)->bloodshot.V3 { bloodshot.v3(x,y,z) }
+priv struct Village {
+    parts: Vec<bloodshot.GlbInstance3D>
+    lamp: bloodshot.MeshId
+}
+priv fn cam(eye:bloodshot.V3, aim:bloodshot.V3, fov:f32) -> bloodshot.Camera3D {
+    bloodshot.Camera3D { eye, target: aim, fov_y_deg: fov, focus_distance: eye.sub(aim).length() }
+}
+impl bloodshot.Painter for Village {
+    fn draw(r: Village, sample:bloodshot.Sample, mut stage:bloodshot.Stage, mut v:ui.View<bloodshot.PreviewMsg>) {
+        v.stack("Refuge",ui.Box {w:ui.Sizing.Fill,h:ui.Sizing.Fill}) { mut _v => () }
+        let t = bloodshot.secs(sample.t_ns)
+        let dusk = t>=3.0
+        let camera = if t<1.0 {
+            cam(p(12.3,11.7,14.4),p(-0.2,1.8,-3.8),44.0)
+        } else if t<2.0 {
+            cam(p(0.6,3.4,12.7),p(-0.1,2.75,-5.0),43.0)
+        } else if t<3.0 {
+            cam(p(3.0,2.3,1.2),p(-0.4,1.75,-4.35),44.0)
+        } else {
+            cam(p(0.6,3.4,12.7),p(-0.1,2.75,-5.0),43.0)
+        }
+        let bg = if dusk { p(0.035,0.058,0.10) } else { p(0.075,0.105,0.16) }
+        let sky = if dusk { p(0.05,0.09,0.17) } else { p(0.14,0.21,0.32) }
+        let mist = if dusk { p(0.09,0.14,0.24) } else { p(0.22,0.31,0.40) }
+        stage.scene3d.begin(camera,bloodshot.Trace3D {
+            spp:128u32, bounces:4u32, denoise_passes:5u32, coverage_filter:0.65
+            environment:bg, zenith:sky, exposure:if dusk {1.40} else {1.0}
+            firefly_limit:5.0, filter_glossy:0.85
+            fog:bloodshot.Fog {density:0.022, height_falloff:0.055, start_m:15.0, base_y:0.0,max_opacity:0.67,color:mist,sky_distance_m:72.0,sky_blend:0.25,variation:0.12,frequency:0.08}
+        })
+        for i in 0..r.parts.len() {
+            let inst=r.parts[i]
+            stage.scene3d.instance(inst.part.mesh,inst.world,inst.part.material)
+        }
+        let sun = if dusk { p(0.5,-1.0,0.48) } else { p(0.82,-0.72,-0.46) }
+        let power = if dusk { p(0.42,0.59,0.95) } else { p(3.8,2.45,1.35) }
+        stage.scene3d.directional(r.lamp,sun.unit(),3.0,power)
+        let practical = if dusk { p(12.0,4.8,1.4) } else { p(5.0,1.9,0.50) }
+        for pos in [p(-4.7,1.72,-1.65),p(6.45,1.72,-4.15),p(-5.53,1.72,-8.09),p(-2.04,1.82,-8.15),p(2.04,1.82,-8.15)] {
+            stage.scene3d.point_light(r.lamp,bloodshot.PointLight3D {position: pos, intensity:practical, softening2:0.12,radius:0.11})
+        }
+        stage.scene3d.point_light(r.lamp,bloodshot.PointLight3D { position:p(0.0,1.78,-3.75), intensity:p(2.8,0.15,0.075),softening2:0.25,radius:0.11})
+        stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+            log_contrast:1.20, bloom_threshold:1.0, bloom_intensity:0.075, bloom_radius_px:12.0, vignette:0.16
+        })
+    }
+}
+priv fn film()->bloodshot.Scene<Village> needs {std.sys.Fs} fails {bloodshot.Error} {
+    let g=bloodshot.Geometry3D {}
+    let parts=bloodshot.load_gltf_file(mut g,"target/noorigin_village.glb")?
+    let rig=Village {parts:move parts,lamp:g.add(bloodshot.Mesh3D.panel())}
+    let seq=bloodshot.Seq.new()
+    let _=seq.beat("Refuge from above")
+    seq.seek(bloodshot.ms(1000)); let _=seq.beat("Crossing the old bridge")
+    seq.seek(bloodshot.ms(2000)); let _=seq.beat("The ward at the gate")
+    seq.seek(bloodshot.ms(3000)); let _=seq.beat("Blue hour")
+    seq.seek(bloodshot.ms(4000))
+    bloodshot.Scene<Village> {title:"No Origin | Refuge",duration_ns:bloodshot.ms(4000),rig:move rig,geometry:move g,spec:bloodshot.CanvasSpec.hd1080p60(),tl:seq.compile_timeline()?,audio:[]}
+}
+pub fn main()->u8 {
+    provide {bloodshot.FilmHost} {
+        let params=try {bloodshot.FilmParams.parse(std.os.args())?} catch {e=>return cli.report(e)}
+        try {
+            params.apply_cli_overrides()?
+            let .Some(opts)=params.finish()? else {return 0u8}
+            bloodshot.run_scene_cli(film()?,opts)
+        } catch {e=>{std.sys.Stdio.eprintln("No Origin: ${e.detail}"); 1u8}}
+    }
+}
