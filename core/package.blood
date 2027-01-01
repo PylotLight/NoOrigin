@@ -1,0 +1,8 @@
+Package {
+ name: "ember"
+ src: "."
+ entry: "ember.step"
+ caps: []
+ test_caps: []
+ ffi: Ffi { symbols: ["start", "step", "tile", "field"] }
+}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Debt · prototype</title>
+<style>
+:root{color-scheme:dark;--ink:#e9e2d9;--muted:#a69e92;--line:#293734;--ember:#e9ad63;--bg:#0c1416;--card:#192322}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 8%,#263b38 0,#10191a 42%,#0b1113 100%);color:var(--ink);font:15px system-ui,sans-serif;min-height:100vh}
+header{max-width:1320px;margin:auto;padding:28px 24px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-family:Georgia,serif;font-size:30px;font-weight:500;letter-spacing:.09em;color:#f7e0b7}.tag{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:#a6b9ae;border:1px solid #445a50;border-radius:4px;padding:5px 8px}.lead{margin-left:auto;color:var(--muted);font-size:13px}
+main{max-width:1320px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:16px;padding:0 24px 24px}.stage{position:relative;border:1px solid #526057;background:#101c1d;border-radius:16px;overflow:hidden;box-shadow:0 26px 90px #02080c90}#gpu{position:absolute;inset:0;width:100%;height:100%;display:none}canvas{display:block;width:100%;height:auto;aspect-ratio:1000/680;touch-action:none} .hud{position:absolute;top:16px;left:16px;padding:10px 14px;background:#101b1ce6;border:1px solid #52665b;border-radius:8px;pointer-events:none}.hud small{display:block;color:#9caaa0;font-size:10px;text-transform:uppercase;letter-spacing:.2em}.hud strong{font-family:Georgia,serif;font-size:20px;font-weight:400}.toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#131d1eea;border:1px solid #706a4d;border-radius:10px;padding:10px 16px;width:max-content;max-width:94%;text-align:center;font-size:14px;color:#f2d69f;pointer-events:none;box-shadow:0 4px 20px #0008}
+aside{display:flex;flex-direction:column;gap:12px}.card{background:linear-gradient(140deg,#263332,#142020 70%);padding:16px;border:1px solid #394a43;border-radius:12px}.eyebrow{color:#a5b7a9;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}h2{margin:8px 0 8px;font:22px Georgia,serif;color:#f0dec0}p{line-height:1.5;margin:8px 0;color:var(--muted);font-size:13px} .heart{display:inline-block;font-size:22px;color:#eca36c;letter-spacing:2px}.muted{color:#53655f}.row{display:flex;align-items:center;gap:8px;margin-top:8px}.dot{height:8px;width:8px;border:1px solid #6d7d73;border-radius:50%;flex:none}.done{background:#91c4ac;border-color:#91c4ac}.row span{font-size:13px;color:#c5ccc3}.item{background:#101d1d;border:1px solid #3d5146;border-radius:8px;padding:10px;margin-top:6px;display:flex;justify-content:space-between;font-size:13px}.item b{font-weight:500;color:var(--ember)}.controls{display:flex;flex-direction:column;gap:7px;font-size:13px;color:#bbc6bc}kbd{font:12px monospace;padding:3px 7px;border-radius:4px;border:1px solid #68766e;background:#152020;color:#f2e3c9}button{border:1px solid #53665b;border-radius:7px;background:#273a34;color:#e8ded0;padding:9px 11px;cursor:pointer;font:inherit}button:hover,button:focus-visible{border-color:#f1c27e;outline:none}button:active{background:#465849} .buttons{display:flex;gap:8px;margin-top:12px}.pad{display:none;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px}.pad button{touch-action:manipulation;padding:14px}.pad .blank{visibility:hidden}.overlay{display:none;position:absolute;inset:0;place-items:center;background:#091318b0;backdrop-filter:blur(4px);padding:20px}.overlay.show{display:grid}.finish{width:min(340px,90%);text-align:center}.finish h2{font-size:38px}.finish button{margin-top:14px;background:#634731;border-color:#b38957}
+footer{font-size:11px;color:#758980;padding:0 24px 20px;max-width:1320px;margin:auto;letter-spacing:.02em}
+@media(max-width:920px){main{grid-template-columns:1fr}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:16px}.lead{margin-left:0;font-size:11px}.pad{display:grid}main{padding:0 12px 16px;gap:10px}.hud{top:7px;left:7px;padding:6px 9px}.hud strong{font-size:15px}.toast{font-size:12px;bottom:7px;padding:6px 9px}}@media(max-width:560px){aside{grid-template-columns:1fr 1fr;gap:8px}.card{padding:12px}.card:last-child{grid-column:span 2}.brand{font-size:25px}}
+</style></head>
+<body><header><div class="brand">EMBER DEBT</div><div class="tag">Prototype 01</div><div class="lead" id="renderer">Renderer · starting</div></header>
+<main><section class="stage" aria-label="Game view"><canvas id="game" width="1000" height="680" aria-label="Isometric landscape"></canvas><canvas id="gpu" width="1000" height="680" aria-hidden="true"></canvas><div class="hud"><small>Current region</small><strong id="region">Ashen Reach</strong></div><div class="toast" id="toast" role="status">Find the marked gate.</div><div class="overlay" id="overlay"><div class="card finish"><div class="eyebrow">Pilgrimage complete</div><h2 id="finish-title">The debt is paid.</h2><p id="finish-sub">You brought the Hollow’s fire back to the village.</p><button id="again">New expedition</button></div></div></section>
+<aside><section class="card"><div class="eyebrow">Pilgrim</div><h2>Wayfarer</h2><div id="hearts" role="status"></div><div class="item">Emberroot <b id="root">0 / 1</b></div><div class="item">Cinder spell <b id="spell">Unlearned</b></div></section>
+<section class="card"><div class="eyebrow">The ember debt</div><h2 id="objective">Enter the Hollow</h2><p id="description">Reach the old gate and press E beside it.</p><div class="row"><i class="dot" id="q1"></i><span>Find emberroot</span></div><div class="row"><i class="dot" id="q2"></i><span>Craft cinder spell</span></div><div class="row"><i class="dot" id="q3"></i><span>Defeat the guardian</span></div><div class="row"><i class="dot" id="q4"></i><span>Return to the village</span></div></section>
+<section class="card"><div class="eyebrow">Controls</div><h2>Explore</h2><div class="controls"><div><kbd>W A S D</kbd> or arrow keys · move</div><div><kbd>E</kbd> · interact near object</div><div><kbd>Space</kbd> · cast cinder (4 tiles)</div><div><kbd>R</kbd> · restart</div></div><p>Each movement is one tactical step. Hold to walk. Gold markers show interactable objects.</p><div class="buttons"><button data-cmd="5">Interact</button><button data-cmd="6">Cast</button></div><div class="pad"><span class="blank">.</span><button data-cmd="3">↗ W</button><span class="blank">.</span><button data-cmd="1">↖ A</button><button data-cmd="4">↙ S</button><button data-cmd="2">↘ D</button></div><div class="buttons"><button id="reset">Restart</button><button id="newseed">New seed</button></div><p id="seed"></p></section></aside>
+</main><footer>Blood 0.0.30 · native WebAssembly rules · Canvas2D geometry + optional WebGPU WGSL presentation · original procedural geometry · prototype, no network or audio</footer>
+<script>
+const WASM_BASE64="__WASM__";
+const HERO_BASE64="__HERO__";
+const SHADER=String.raw`__WGSL__`;
+async function createGpu(source, display, report){
+  if(!navigator.gpu) { report('Canvas2D · WebGPU unavailable'); return null; }
+  let device;
+  try {
+    const adapter=await navigator.gpu.requestAdapter({powerPreference:"high-performance"});
+    if(!adapter){report('Canvas2D · no WebGPU adapter');return null}
+    device=await adapter.requestDevice();
+    const context=display.getContext('webgpu'), format=navigator.gpu.getPreferredCanvasFormat();
+    context.configure({device,format,alphaMode:'opaque'});
+    const tex=device.createTexture({size:[source.width,source.height],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT});
+    const module=device.createShaderModule({label:'Ember ink-and-grade',code:SHADER});
+    const info=await module.getCompilationInfo();
+    const errors=info.messages.filter(m=>m.type==='error');
+    if(errors.length)throw new Error(errors.map(m=>m.message).join('; '));
+    const pipeline=await device.createRenderPipelineAsync({layout:'auto',vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:'fs',targets:[{format}]},primitive:{topology:'triangle-list'}});
+    const bind=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:tex.createView()},{binding:1,resource:device.createSampler({magFilter:'linear',minFilter:'linear'})}]});
+    let alive=true;
+    const downgrade=(reason)=>{alive=false;display.style.display='none';report('Canvas2D · '+reason)};
+    device.lost.then(()=>downgrade('WebGPU device lost'));
+    device.addEventListener('uncapturederror',e=>{console.error(e.error);downgrade('WebGPU validation failed')});
+    report('WebGPU · ink & grade');display.style.display='block';
+    return {
+      active:()=>alive,
+      draw(){
+        if(!alive)return;
+        try{
+          device.queue.copyExternalImageToTexture({source},{texture:tex},[source.width,source.height]);
+          const encoder=device.createCommandEncoder(), rp=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:{r:0,g:0,b:0,a:1},loadOp:'clear',storeOp:'store'}]});
+          rp.setPipeline(pipeline);rp.setBindGroup(0,bind);rp.draw(3);rp.end();device.queue.submit([encoder.finish()]);
+        }catch(e){console.error(e);downgrade('WebGPU presentation failed')}
+      }
+    };
+  }catch(e){console.warn(e);display.style.display='none';report('Canvas2D · WebGPU init failed');if(device)device.destroy();return null;}
+}
+
+(async()=>{
+const bytes=Uint8Array.from(atob(WASM_BASE64),c=>c.charCodeAt(0));
+const {instance}=await WebAssembly.instantiate(bytes,{}), G=instance.exports;
+let seed=20270102, state=G.start(),lastState=state, lastEvt=0, toastUntil=0, tweenStart=0, t=0, facing=0;
+let hero=new Image();hero.src='data:image/png;base64,'+HERO_BASE64;
+const $=id=>document.getElementById(id), c=$('game'), ctx=c.getContext('2d'), W=c.width,H=c.height;
+let gpu=null;
+const report=(status)=>{$('renderer').textContent=status;window.__emberRenderer=status};
+if(new URLSearchParams(location.search).get('renderer')==='canvas'){report('Canvas2D · forced')}else createGpu(c,$('gpu'),report).then(r=>gpu=r);
+const keys={ArrowLeft:1,a:1,ArrowRight:2,d:2,ArrowUp:3,w:3,ArrowDown:4,s:4,e:5,' ':6,r:0};
+const get=n=>G.field(state,n), tile=(x,y)=>G.tile(get(2),x,y,seed);
+const events=['','The way is blocked.','Entered the Hollow.','The brazier restores your strength.','Emberroot gathered.','Cinder spell crafted. Press Space near the guardian.','Guardian defeated. Return through the gate.','No usable object or spell in reach.','The ember debt is paid.','Returned to the village. Finish the debt.', 'The guardian is out of range.','The guardian struck you.'];
+function show(s){$('toast').textContent=s;toastUntil=performance.now()+2500}
+function apply(cmd){if(cmd>=1&&cmd<=4)facing=({1:1,2:2,3:3,4:0})[cmd];const old=state;state=G.step(state,cmd,seed);lastState=old;tweenStart=performance.now();lastEvt=get(10);if(lastEvt)show(events[lastEvt]||'');if(cmd===0){show('Find the marked gate.');lastEvt=0}update()}
+function update(){
+const scene=get(2),root=get(3),spell=get(4),dead=get(5),won=get(6),hp=get(7);
+$('region').textContent=scene?'The Hollow':'Ashen Reach';$('hearts').innerHTML='<span class="heart">'+'◆'.repeat(hp)+'<span class="muted">'+'◆'.repeat(6-hp)+'</span></span>';$('root').textContent=root?'1 / 1':'0 / 1';$('spell').textContent=spell?'Ready':'Unlearned';
+[ root,spell,dead,won ].forEach((v,i)=>$('q'+(i+1)).classList.toggle('done',!!v));
+let [title,desc]=won?['Debt paid','The settlement survives another night.']:!scene?['Enter the Hollow','Reach the marked gate, then interact.']:!root?['Gather emberroot','Seek the golden-edged plant in the upper chamber.']:!spell?['Learn cinder','Reach the glowing shrine and interact.']:!dead?['Defeat the guardian','Approach within four grid tiles and cast.']:['Return to the village','Go back to the marked exit and interact.'];
+$('objective').textContent=title;$('description').textContent=desc;$('seed').textContent='World seed '+seed;$('overlay').classList.toggle('show',!!won||hp===0);$('finish-title').textContent=won?'The debt is paid.':'The Hollow takes you.';$('finish-sub').textContent=won?'You brought the Hollow’s fire back to the village.':'Restart and craft cinder before confronting the guardian.';
+}
+function poly(points,color,stroke){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(color){ctx.fillStyle=color;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
+function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+const P=(x,y,z=0)=>[500+(x-y-2)*34,96+(x+y)*24-z];
+function diamond(x,y,color,stroke){poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],color,stroke)}
+function block(x,y,h,c1,c2,c3,pad=.02){const a=x+pad,b=y+pad,d=x+1-pad,e=y+1-pad;poly([P(a,e),P(d,e),P(d,e,h),P(a,e,h)],c2,'#0b171b');poly([P(d,b),P(d,e),P(d,e,h),P(d,b,h)],c3,'#0b171b');poly([P(a,b,h),P(d,b,h),P(d,e,h),P(a,e,h)],c1,'#101d20')}
+function spark(x,y,color,r=4){ctx.save();ctx.shadowColor=color;ctx.shadowBlur=12;ellipse(x,y,r,r,color);ctx.restore()}
+function marker(x,y,color,label){const [a,b]=P(x+.5,y+.5);const bob=Math.sin(t*3)*4;ctx.globalAlpha=.85;poly([[a,b-38+bob],[a+7,b-29+bob],[a,b-20+bob],[a-7,b-29+bob]],color);ctx.globalAlpha=1;ctx.fillStyle='#101719df';ctx.fillRect(a-54,b-60+bob,108,18);ctx.textAlign='center';ctx.font='11px system-ui';ctx.fillStyle=color;ctx.fillText(label,a,b-47+bob)}
+function tree(x,y,n){const [a,b]=P(x+.5,y+.5);ellipse(a+9,b+4,26,12,'#07161977');block(x,y,24,'#6c6250','#413b31','#292e29',.4);poly([[a,b-79],[a-29,b-38],[a-21,b-29],[a,b-14],[a+28,b-32]],'#204c43','#142e2b');poly([[a,b-79],[a,b-16],[a+28,b-32]],'#163c39');poly([[a,b-69],[a-20,b-39],[a,b-45]],'#377266')}
+function house(x,y){block(x,y,48,'#746c57','#565143','#343d37',.03);const a=P(x-.1,y-.1,49),b=P(x+1.1,y-.1,49),d=P(x+1.1,y+1.1,49),e=P(x-.1,y+1.1,49),r1=P(x+.5,y-.13,76),r2=P(x+.5,y+1.13,76);poly([a,r1,r2,e],'#72534d','#272227');poly([r1,b,d,r2],'#493535','#272227');const [wx,wy]=P(x+.55,y+1.02,25);poly([[wx-7,wy-8],[wx+8,wy],[wx+8,wy+14],[wx-7,wy+6]],'#f2af63','#463929')}
+function gate(x,y){const [a,b]=P(x+.5,y+.5);ellipse(a,b,28,14,'#08131799');poly([[a-24,b-5],[a-24,b-56],[a-12,b-76],[a+12,b-76],[a+24,b-56],[a+24,b-5]],'#6c7767','#283a35');poly([[a-13,b-4],[a-13,b-53],[a-5,b-63],[a+5,b-63],[a+13,b-53],[a+13,b-4]],'#251e1f','#d4a66d');ctx.save();ctx.globalAlpha=.6;ctx.fillStyle='#e8a24e';ctx.fillRect(a-9,b-46,18,42);ctx.restore()}
+function shrine(x,y){const [a,b]=P(x+.5,y+.5);block(x,y,16,'#777a69','#3c4942','#283833',.14);poly([[a-11,b-18],[a-9,b-43],[a,b-56],[a+10,b-43],[a+11,b-18]],'#784b5c','#bc8496');spark(a,b-39,'#f6b46b',5)}
+function plant(x,y){const [a,b]=P(x+.5,y+.5);ellipse(a,b,14,7,'#071619aa');for(let i=-1;i<=1;i++){poly([[a,b],[a+i*15-6,b-22],[a+i*12,b-31],[a+i*15+5,b-14]],i===0?'#f0b668':'#ba7647','#654a31')}spark(a,b-18,'#ffce79',3)}
+function person(x,y,enemy=false,walk=false){const [a,b]=P(x+.5,y+.5);const bob=walk?Math.sin(t*18)*1.6:Math.sin(t*3)*.65;ellipse(a+8,b+4,21,9,'#03090b93');
+if(!enemy&&hero.complete&&hero.naturalWidth===512){
+  const col=walk?[1,2,3,2][Math.floor(t*8)%4]:0, size=88;
+  ctx.drawImage(hero,col*128,facing*128,128,128,a-size/2,b-size*112/128,size,size);return;
+}
+ctx.save();ctx.translate(a,b+bob);
+poly([[-7,-9],[-3,0],[-10,2],[-12,-2]],'#3d3b43','#0d161a');poly([[7,-9],[11,-1],[8,2],[2,0]],'#242b31','#0d161a');
+if(enemy){poly([[-18,-10],[-15,-29],[-8,-38],[8,-38],[15,-29],[20,-10],[1,-4]],'#51404f','#231f28');poly([[-8,-40],[-15,-55],[-2,-49],[2,-43],[10,-49],[17,-55],[12,-39]],'#9ab7ad','#202e2e');poly([[-10,-46],[0,-52],[11,-46],[10,-35],[0,-30],[-10,-35]],'#6b8780','#182a2b');spark(-3,-42,'#ff9a62',2);spark(6,-42,'#ff9a62',2);poly([[-16,-26],[-23,-12],[-19,-10],[-8,-26]],'#c4d1bc','#465b50')}
+else{poly([[-17,-7],[-12,-31],[-7,-35],[8,-35],[16,-26],[22,-2],[1,-5]],'#394e62','#17222d');poly([[2,-34],[16,-26],[22,-2],[3,-9]],'#202c3d','#17222d');poly([[-12,-29],[-7,-34],[-1,-26],[1,-7],[-7,-11]],'#b38758','#443830');poly([[-10,-37],[-11,-48],[-3,-56],[8,-53],[12,-42],[6,-34],[-4,-34]],'#282e36','#131c20');poly([[-6,-47],[1,-51],[8,-47],[7,-39],[1,-36],[-6,-41]],'#ccb49c','#815e4d');poly([[-10,-48],[-6,-55],[5,-56],[10,-50],[2,-48],[-6,-45]],'#343b45');poly([[13,-20],[16,-23],[23,-43],[26,-42],[20,-18]],'#a78f66','#4c4036');spark(24,-45,'#ffca8a',4)}
+ctx.restore()}
+function noise(x,y){return ((x*1779+y*3141+seed*13)>>>0)%17/17}
+function render(now){t=now/1000;let sc=get(2);ctx.clearRect(0,0,W,H);
+const bg=ctx.createRadialGradient(500,330,10,500,330,650);bg.addColorStop(0,sc?'#29423e':'#385550');bg.addColorStop(.7,sc?'#132523':'#172f30');bg.addColorStop(1,'#0a1418');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+for(let i=0;i<55;i++){let x=(i*197+33+t*(i%3+1)*3)%W,y=(i*79+19-t*2+10000)%H;ellipse(x,y,1+(i%3)*.3,1.2,sc?'#8bd3a51b':'#d6e8b91d')}
+for(let y=0;y<10;y++)for(let x=0;x<14;x++){let v=tile(x,y),n=noise(x,y);let r=Math.floor(n*12);let color=sc?`rgb(${40+r},${55+r},${51+r})`:`rgb(${59+r},${82+r},${67+r})`;
+if(v===6)color='#203e45';if(v===0&&sc&&(x+y)%2===0)color='#374a45';diamond(x,y,color,sc?'#253a37':'#2b4840');if(v===6){let [a,b]=P(x+.5,y+.5);ctx.strokeStyle='#91c4c54c';ctx.beginPath();ctx.moveTo(a-12,b);ctx.lineTo(a+12,b+2);ctx.stroke()}if(v===0&&n>.7){let [a,b]=P(x+.5,y+.6);poly([[a-5,b],[a,b-2],[a+7,b+1],[a,b+2]],sc?'#50685d':'#6e8e73')}}
+const p=Math.min(1,(now-tweenStart)/125),same=G.field(lastState,2)===sc,px=get(0),py=get(1),xp=same?G.field(lastState,0)+(px-G.field(lastState,0))*p:px,yp=same?G.field(lastState,1)+(py-G.field(lastState,1))*p:py;
+const draw=[];for(let y=0;y<10;y++)for(let x=0;x<14;x++){let v=tile(x,y);if(v===1)draw.push([x+y,()=>{if(sc)block(x,y,((x+y)%4===0?47:31),'#64776f','#41534c','#2c413d');else if((x===2||x===3)&&y<=3||x===6||x===9)house(x,y);else tree(x,y,noise(x,y))}]);if(v===2)draw.push([x+y,()=>{gate(x,y);marker(x,y,'#f6d08f',sc?'Village exit':'Hollow gate')}]);if(v===3&&!get(3))draw.push([x+y,()=>{plant(x,y);marker(x,y,'#f9cd83','Emberroot')}]);if(v===4)draw.push([x+y,()=>{shrine(x,y);if(!get(4))marker(x,y,'#f9cd83','Cinder shrine')}]);if(v===5)draw.push([x+y,()=>{shrine(x,y);marker(x,y,'#f9cd83','Healing brazier')}])}
+if(sc&&!get(5))draw.push([get(8)+get(9)+.5,()=>{person(get(8),get(9),true);let [a,b]=P(get(8)+.5,get(9)+.5);ctx.textAlign='center';ctx.font='11px system-ui';ctx.fillStyle='#f1a88b';ctx.fillText('Guardian',a,b-62)}]);
+draw.push([xp+yp+.6,()=>person(xp,yp,false,p<1)]);draw.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+if(lastEvt===6&&now-tweenStart<650){const [a,b]=P(get(8)+.5,get(9)+.5),[u,v]=P(px+.5,py+.5);ctx.save();ctx.globalAlpha=1-(now-tweenStart)/650;ctx.strokeStyle='#f7bf77';ctx.shadowColor='#f18f4e';ctx.shadowBlur=17;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(u,v-30);ctx.lineTo(a,b-16);ctx.stroke();ellipse(a,b-13,25,12,'#efb45b');ctx.restore()}
+const vig=ctx.createRadialGradient(500,330,240,500,330,600);vig.addColorStop(0,'#0000');vig.addColorStop(1,'#081116b0');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+if(gpu)gpu.draw();requestAnimationFrame(render)}
+let held=new Map();window.addEventListener('keydown',e=>{let k=keys[e.key.length===1?e.key.toLowerCase():e.key];if(k===undefined)return;e.preventDefault();if(e.repeat)return;apply(k);if(k>=1&&k<=4){let timer=setInterval(()=>apply(k),145);held.set(e.key,timer)}});window.addEventListener('keyup',e=>{clearInterval(held.get(e.key));held.delete(e.key)});window.addEventListener('blur',()=>{held.forEach(clearInterval);held.clear()});document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>apply(Number(b.dataset.cmd))));$('reset').onclick=()=>apply(0);$('again').onclick=()=>apply(0);$('newseed').onclick=()=>{seed=(seed+1)>>>0;apply(0)};
+window.__emberTest={exports:G,getState:()=>state,step:apply,getSeed:()=>seed};update();requestAnimationFrame(render)
+})().catch(e=>{document.getElementById('toast').textContent='Failed to load WebAssembly: '+e.message;console.error(e)})
+</script></body></html>

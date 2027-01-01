@@ -1,0 +1,290 @@
+{
+  "atlas": "hero.png",
+  "size": [
+    512,
+    512
+  ],
+  "cell": [
+    128,
+    128
+  ],
+  "pivot": [
+    64,
+    112
+  ],
+  "directions": [
+    "south",
+    "west",
+    "east",
+    "north"
+  ],
+  "idle": [
+    0
+  ],
+  "walk": [
+    1,
+    2,
+    3,
+    2
+  ],
+  "fps": 8,
+  "frames": [
+    {
+      "row": 0,
+      "column": 0,
+      "direction": "south",
+      "frame": 0,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 0,
+      "column": 1,
+      "direction": "south",
+      "frame": 1,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 0,
+      "column": 2,
+      "direction": "south",
+      "frame": 2,
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 0,
+      "column": 3,
+      "direction": "south",
+      "frame": 3,
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 1,
+      "column": 0,
+      "direction": "west",
+      "frame": 0,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 1,
+      "column": 1,
+      "direction": "west",
+      "frame": 1,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 1,
+      "column": 2,
+      "direction": "west",
+      "frame": 2,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 1,
+      "column": 3,
+      "direction": "west",
+      "frame": 3,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 2,
+      "column": 0,
+      "direction": "east",
+      "frame": 0,
+      "rect": [
+        0,
+        256,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 2,
+      "column": 1,
+      "direction": "east",
+      "frame": 1,
+      "rect": [
+        128,
+        256,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 2,
+      "column": 2,
+      "direction": "east",
+      "frame": 2,
+      "rect": [
+        256,
+        256,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 2,
+      "column": 3,
+      "direction": "east",
+      "frame": 3,
+      "rect": [
+        384,
+        256,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 3,
+      "column": 0,
+      "direction": "north",
+      "frame": 0,
+      "rect": [
+        0,
+        384,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 3,
+      "column": 1,
+      "direction": "north",
+      "frame": 1,
+      "rect": [
+        128,
+        384,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 3,
+      "column": 2,
+      "direction": "north",
+      "frame": 2,
+      "rect": [
+        256,
+        384,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "row": 3,
+      "column": 3,
+      "direction": "north",
+      "frame": 3,
+      "rect": [
+        384,
+        384,
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        112
+      ]
+    }
+  ],
+  "provenance": "Original new AI-generated art for Ember Debt (2027-01-02 AEDT); aligned and alpha-cleaned offline. No third-party reference IP."
+}
