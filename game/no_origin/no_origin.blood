@@ -115,6 +115,7 @@ fn Game.gather(mut g: Game) {
         if e + r == 0 {
             g.notice_at("The pack is full; the stock keeps its roots.", 180)
         } else {
+            g.cue("cue.gather", at.add(math.Vec3.new(0.0, 0.6, 0.0)))
             g.notice_at("Gathered from the stock: emberroot ×${e}, rimecap ×${r}.", 200)
         }
     } else {
@@ -126,6 +127,9 @@ fn Game.inscribe(mut g: Game) {
     if sim.craft(mut g.pack, "recipe.cinder_bolt") {
         let _ = sim.learn(mut g.pack, "knowledge.cinder")
         let stage = sim.ward_refresh(mut g.pack)
+        let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
+        g.cue("cue.inscribe", at)
+        if stage > 0 { g.cue("cue.ward", at) }
         // The notice speaks in the spellbook's generated voice: the page is
         // read from the tables, so grammar, word and meaning never drift.
         let page = sim.spell_page("spell.cinder_bolt")
@@ -161,6 +165,8 @@ fn Game.cast(mut g: Game) {
     if sim.spend_cast(mut g.pack, "spell.cinder_bolt") {
         let _ = sim.spend_focus(mut g.pack, price)
         g.flash = 9
+        let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
+        g.cue("cue.cast", at)
         let heard = "ASH — what burns twice. The emberroot is spent."
         if !g.in_court {
             // The room answers: the spell's own status meets the room's
@@ -171,6 +177,9 @@ fn Game.cast(mut g: Game) {
                 let first = answers[0].clone()
                 heard = "ASH answers the room: ${first.result}"
                 if answers.len() > 1 { heard = "${heard} — and ${answers.len()} answers besides." }
+                for i in 0..answers.len() {
+                    g.cue(content.reaction_cue(answers[i].id), at)
+                }
                 if sim.surprised(answers) { heard = "${heard} The journal files it under 'again?'." }
             } else {
                 heard = "ASH — the emberroot is spent, and the room keeps its silence."
@@ -209,6 +218,8 @@ fn Game.enter_room(mut g: Game) needs { plat.Plat } {
     g.room = kit.Level.open(g.k, id[5..])
     g.hero.spawn(mut g.room, "player")
     g.watch_at = 0 // each room begins its own watch
+    let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
+    g.cue("cue.descend", at)
     g.notice_at(content.room_about(id), 260)
 }
 
@@ -218,6 +229,17 @@ fn Game.enter_room(mut g: Game) needs { plat.Plat } {
 fn Game.toggle_screen(mut g: Game, name: str) {
     if g.screens.is_open(name) { g.screens.shut(mut g.k, name) }
     else { g.screens.open(mut g.k, name) }
+}
+
+// One cue: the table's donor, played where the courier stands. The court's fx
+// entity teaches the kit every name; an unknown one says so once in the log
+// and otherwise does nothing, so a cue can be fired anywhere, any time.
+fn Game.cue(mut g: Game, name: str, at: math.Vec3) {
+    let c = content.fx_for(name)
+    if c.effect.len() == 0 { return }
+    let short = name[4..].clone() // "cue.cast" -> "cast", the name the scene teaches
+    g.k.burst(short, at)
+    if c.sound.len() > 0 { g.k.hear_at(short, at) }
 }
 
 fn ground(v: math.Vec3) -> motion.Direction { motion.Direction { x: v.x, z: v.z } }
@@ -292,8 +314,16 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.watch_at = g.watch_at + 1
         if g.watch_at >= content.DRAIN_SECONDS * 60 {
             g.watch_at = 0
+            let before = g.pack.lantern
+            let oil_before = sim.count_of(g.pack, "item.lantern_oil")
             let _ = sim.lantern_watch(mut g.pack, g.walk[g.room_at].clone())
-            if g.pack.lantern == 0 { g.notice_at("The lantern gutters out — no oil left in the pack.", 200) }
+            let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
+            if sim.count_of(g.pack, "item.lantern_oil") < oil_before {
+                g.cue("cue.lantern_refuel", at) // the oil was spent where the dark costs most
+            } else if g.pack.lantern == 0 && before > 0 {
+                g.cue("cue.lantern_dark", at)
+                g.notice_at("The lantern gutters out — no oil left in the pack.", 200)
+            }
         }
     }
     // Spatial tier of the HUD: the stock shows its marker only in reach.

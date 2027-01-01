@@ -36,3 +36,49 @@ entity inner of=beacon at=0,0.14,-6.7
 entity autumn
   model file=tree.txt
   place ring of 19 around 0,0 radius 13.8 turn 8 on ground scale 0.65..1.3
+
+// The donor pass (F01): every cue the game can fire, taught to the kit by
+// name. The recipes are content's (FX_CUES); the court is where they are
+// learned, because the court is always open. play=no: the game learns it and
+// plays it with k.burst; loop=no: the game learns it and plays it with k.hear.
+entity fx
+  effect name=cast file=spirit_fire.vfx play=no
+  sound name=cast file=spell_fire.sfx loop=no
+  effect name=gather file=pickup_glint.vfx play=no
+  sound name=gather file=gem_pickup.sfx loop=no
+  effect name=inscribe file=level_up_beam.vfx play=no
+  sound name=inscribe file=level_up.sfx loop=no
+  effect name=ward file=summoning_circle.vfx play=no
+  sound name=ward file=church_bell.sfx loop=no
+  effect name=descend file=dust_devil.vfx play=no
+  sound name=descend file=warp_in.sfx loop=no
+  effect name=lantern_dark file=campfire_out.vfx play=no
+  sound name=lantern_dark file=power_down_machine.sfx loop=no
+  effect name=lantern_refuel file=candle_flame.vfx play=no
+  sound name=lantern_refuel file=coin_pile.sfx loop=no
+  effect name=burn_sporebed file=poison_cloud.vfx play=no
+  sound name=burn_sporebed file=slime_squish.sfx loop=no
+  effect name=rime_wetground file=frost_burst.vfx play=no
+  sound name=rime_wetground file=spell_ice.sfx loop=no
+  effect name=rime_deepwater file=rising_bubbles.vfx play=no
+  sound name=rime_deepwater file=spell_ice.sfx loop=no
+  effect name=cinder_moss file=chimney_smoke.vfx play=no
+  sound name=cinder_moss file=stone_crumble.sfx loop=no
+  effect name=shadow_glyph file=teleport_flash.vfx play=no
+  sound name=shadow_glyph file=secret_found.sfx loop=no
+  effect name=chain_water file=water_fountain.vfx play=no
+  sound name=chain_water file=spell_ice.sfx loop=no
+  effect name=spread_web file=fire_slash.vfx play=no
+  sound name=spread_web file=spell_fire.sfx loop=no
+  effect name=aura_lantern file=stardust_trail.vfx play=no
+  sound name=aura_lantern file=bee_buzz.sfx loop=no
+  effect name=burn_frozen file=steam_vent.vfx play=no
+  sound name=burn_frozen file=spell_fire.sfx loop=no
+  effect name=frost_oil file=frost_burst.vfx play=no
+  sound name=frost_oil file=spell_ice.sfx loop=no
+  effect name=shadow_litward file=shield_bubble.vfx play=no
+  sound name=shadow_litward file=secret_found.sfx loop=no
+  effect name=chain_burrower file=landing_dust.vfx play=no
+  sound name=chain_burrower file=land_heavy.sfx loop=no
+  effect name=burn_emberroot file=ember_drift.vfx play=no
+  sound name=burn_emberroot file=bubble_pop.sfx loop=no

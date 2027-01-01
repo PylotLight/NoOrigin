@@ -71,3 +71,23 @@ test "the crypt walk's rooms all open, each with a spawn" {
         }
     }
 }
+
+test "the court teaches every cue, and every donor stands in the library" {
+    // The donor pass is one fractal across three files: the cue table names
+    // the donors, the court's fx entity teaches them by name, and the
+    // library holds the files. A cue the court never teaches is a miss in
+    // the log; a donor the library lacks is a broken promise.
+    provide { std.sys.Host } {
+        let court = std.sys.Fs.read_text("games/no_origin/assets/court.scene")?
+        let taught: u32 = 0
+        for c in content.FX_CUES {
+            let short = c.cue[4..] // "cue.cast" -> "cast", the name the scene teaches
+            assert court.contains("effect name=${short} file=${c.effect}.vfx")
+            assert court.contains("sound name=${short} file=${c.sound}.sfx")
+            assert (std.sys.Fs.exists("library/effects/${c.effect}.vfx") ?? false)
+            assert (std.sys.Fs.exists("library/sounds/${c.sound}.sfx") ?? false)
+            taught = taught + 1
+        }
+        assert taught == 20
+    }
+}
