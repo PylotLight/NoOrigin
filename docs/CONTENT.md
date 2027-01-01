@@ -284,6 +284,16 @@ Design rule: every essential material sits at an accessible safe position
 before the encounter it gates; the generator (P01) re-validates this over
 1000 seeds.
 
+**Streams, not rolls.** `LootTable.stream(table, seed)` turns a table into
+one room's pack: guaranteed essentials first (the room's hard pity — the
+essential is never behind a tail), then `rolls` weighted picks whose counts
+are seeded inside each entry's `[min, max]`, merged per item and stack-
+bounded. Same seed, same pack: the ledger can promise it and a replay can
+prove it. `route_for_seed(seed)` picks the expedition route the same way
+(seed % 3 over the three authored variants, tested even). The research
+behind the shape: design around the unlucky tail (P95), keep variance only
+where it is flavour, and publish the weights — they are in the field notes.
+
 ## 8. Open content work
 
 - Wire `no_origin` → `content` (first consumer: spell slots or a debug dump).

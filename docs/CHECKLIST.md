@@ -88,7 +88,7 @@ Blood version); the homebrew `blood` binary is newer and refuses the pin.
 - [x] Wire `no_origin` to depend on `content` (package dep + first consumer): the court scene now reads `content.GRIMOIRE` — G cycles four pages of Holding words and meanings in the caption. Data path proven end to end.
 - [ ] Sim transactions: gather → inventory, craft → spell slots, ward stage changes; reaction sim for REACTIONS.
 - [ ] Journal entries generated from KNOWLEDGE/CODEX_TRACKS; spellbook from SPELLS/RECIPES/GRIMOIRE.
-- [ ] Seeded loot stream per room (room seed → rolls) + 1000-seed connectivity test (P01).
+- [x] Seeded loot stream per room (`LootTable.stream`: guaranteed pity + weighted picks, merged, stack-bounded) + `route_for_seed` + 1000-seed route/stream/connectivity test (P01).
 - [ ] Room template scene stubs (`.scene` files per template role) for L01.
 - [ ] Balance pass: damage formula with armor, focus/stamina economy, lantern drain per depth tier.
 - [x] Bloodshot cinematics branch: attempted locally — fast on this Mac (3–7 s/frame at 1280×720/192 spp); six sample renders archived in `docs/renders/`.

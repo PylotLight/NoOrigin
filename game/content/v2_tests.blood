@@ -252,3 +252,64 @@ test "the hollow courier joins the cast without becoming a gate" {
     assert hollow == 1
     assert CHARACTERS.len() == 4
 }
+
+test "loot streams are deterministic, guaranteed, merged and stack-bounded" {
+    for t in LOOT_TABLES {
+        let a = t.stream(1234)
+        let b = t.stream(1234)
+        assert a.len() == b.len()
+        for i in 0..a.len() {
+            assert a[i].item == b[i].item && a[i].count == b[i].count
+        }
+        // the room's hard pity: guaranteed essentials always land
+        for g in 0..t.guaranteed_count {
+            let seen: bool = false
+            for d in a { if d.item == t.guaranteed[g] { seen = true } }
+            assert seen
+        }
+        // every drop is a real item, merged once, within one stack
+        for d in a {
+            assert has_item(d.item) && d.count >= 1 && d.count <= MAX_STACK
+            let total: u32 = 0
+            for o in a { if o.item == d.item { total += o.count } }
+            assert total == d.count
+        }
+        // variance is free flavour: strided seeds disagree somewhere
+        if t.entry_count > 1 {
+            let distinct: u32 = 0
+            let sig: Vec<str> = Vec.new()
+            for i in 0..16u64 {
+                let seed = i * 17
+                let s = t.stream(seed)
+                let line: str = ""
+                for d in s { line.push("${d.item}x${d.count};") }
+                let fresh: bool = true
+                for old in sig { if old == line { fresh = false } }
+                if fresh { sig.push(line); distinct += 1 }
+            }
+            assert distinct >= 2
+        }
+    }
+}
+
+test "one thousand seeds stay honest: routes, streams and the graph" {
+    assert reaches("room.narthex", "room.cantor_sanctum")
+    assert reaches("room.cantor_sanctum", "room.narthex")
+    for seed in 0..1000u64 {
+        let route = route_for_seed(seed)
+        let found: bool = false
+        for v in VARIANTS { if v.id == route { found = true } }
+        assert found
+        for t in LOOT_TABLES {
+            let s = t.stream(seed)
+            for d in s { assert has_item(d.item) && d.count >= 1 && d.count <= MAX_STACK }
+        }
+    }
+    // routes distribute evenly: seed % 3 over consecutive seeds
+    let counts: [u32; 3] = [0, 0, 0]
+    for seed in 0..300u64 {
+        let route = route_for_seed(seed)
+        for i in 0..3u64 { if VARIANTS[i].id == route { counts[i] += 1 } }
+    }
+    for c in counts { assert c == 100 }
+}

@@ -22,6 +22,19 @@ pub struct VariantDef {
     pub secret: str // what its careful players find
 }
 
+// Which way down this run. The seed picks the route; the ledger keeps all
+// three authored, and the journal's field notes show the player which one
+// they are on. Deterministic: seed in, route out.
+pub fn route_for_seed(seed: u64) -> str {
+    let n = VARIANTS.len()
+    let idx = seed % n
+    let out: str = ""
+    for i in 0..n {
+        if i == idx { return VARIANTS[i].id.clone() }
+    }
+    out
+}
+
 pub const VARIANTS: [VariantDef; 3] = [
     VariantDef {
         id: "way.standard"
