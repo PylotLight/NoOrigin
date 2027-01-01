@@ -1,0 +1,68 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Inventory, resources and the starting kit (roadmap section 8).
+//
+// Three bars plus two expedition risks: health, focus and stamina are the
+// combat resources; lantern charge and supplies are the shared expedition
+// risk. Small inventory: 12 slots with capped stacks. Always a valid exit
+// and a baseline attack; no starvation meter.
+// ---------------------------------------------------------------------------
+
+pub const INVENTORY_SLOTS: u32 = 12
+pub const MAX_STACK: u32 = 9
+
+pub struct ResourceDef {
+    pub id: str
+    pub name: str
+    pub max: u32
+    pub regen: str // how it comes back: "rest", "slow", "supply", "hearth", "aura"
+    pub about: str = ""
+}
+
+pub struct ItemDef {
+    pub id: str
+    pub name: str
+    pub kind: ItemKind
+    pub stack: u32 // maximum stack; 1 for tools, equipment and quest items
+    pub value: i32 // hearth trade value; 0 for pure quest items
+    pub traits: [str; 3]
+    pub trait_count: u32
+    pub about: str = ""
+}
+
+pub struct KitEntry {
+    pub item: str
+    pub count: u32
+}
+
+pub const RESOURCES: [ResourceDef; 5] = [
+    ResourceDef { id: "res.health", name: "Health", max: 100, regen: "rest", about: "Restored at the hearth, by broth, or by rest at a lit ward." },
+    ResourceDef { id: "res.focus", name: "Focus", max: 40, regen: "slow", about: "Spell resource; spent at cast commit, refunded on cancel before commit. Spore aura speeds its return." },
+    ResourceDef { id: "res.stamina", name: "Stamina", max: 100, regen: "slow", about: "Dodge and sprint spend; recovers while walking or standing." },
+    ResourceDef { id: "res.lantern", name: "Lantern", max: 100, regen: "supply", about: "Expedition light charge, replenished with lantern oil. Darkness changes discovery and risk but never softlocks a run." },
+    ResourceDef { id: "res.supplies", name: "Supplies", max: 12, regen: "hearth", about: "Food, patch and repair stock shared by the whole expedition. Spending here is the run's real budget." },
+]
+
+pub const ITEMS: [ItemDef; 13] = [
+    ItemDef { id: "item.emberroot", name: "Emberroot", kind: .Material, stack: 9, value: 2, traits: ["trait.combustible", "trait.regrowing", ""], trait_count: 2, about: "A warm root that keeps one coal's memory. Lantern fuel, warmed food, or a Cinder inscription." },
+    ItemDef { id: "item.rimecap", name: "Rimecap", kind: .Material, stack: 9, value: 2, traits: ["trait.frozen", "trait.damp", ""], trait_count: 2, about: "A cap fungus that grows only where water stood still and froze." },
+    ItemDef { id: "item.spore_puff", name: "Sporepuff", kind: .Material, stack: 9, value: 1, traits: ["trait.luminous", "trait.regrowing", ""], trait_count: 2, about: "A drifting pocket of green light. Squeak it and it ticks; harvest two and the bed grows back." },
+    ItemDef { id: "item.damp_moss", name: "Damp Moss", kind: .Material, stack: 9, value: 1, traits: ["trait.damp", "trait.regrowing", ""], trait_count: 2, about: "Heavy with chapel water; the nave keeps it wet all year." },
+    ItemDef { id: "item.dry_web", name: "Dry Web", kind: .Material, stack: 9, value: 1, traits: ["trait.combustible", "", ""], trait_count: 1, about: "Old webbing between stones. Takes cinder at a touch." },
+    ItemDef { id: "item.chapel_stone", name: "Carved Stone", kind: .Material, stack: 9, value: 2, traits: ["trait.old_magic", "trait.brittle", ""], trait_count: 2, about: "A block with a half-erased glyph. Wards are written into stone like this." },
+    ItemDef { id: "item.lantern_oil", name: "Lantern Oil", kind: .Reagent, stack: 5, value: 3, traits: ["trait.luminous", "trait.combustible", ""], trait_count: 2, about: "Rendered light-oil. The lantern drinks it; the linger inscription spends it." },
+    ItemDef { id: "item.warmed_broth", name: "Warmed Broth", kind: .Consumable, stack: 5, value: 4, traits: ["", "", ""], trait_count: 0, about: "Restores health and warms the courier from inside. Emberroot makes it; scarcity makes it a choice." },
+    ItemDef { id: "item.courier_patch", name: "Courier Patch", kind: .Consumable, stack: 5, value: 3, traits: ["", "", ""], trait_count: 0, about: "A stitched piece of the night mantle. Mends wounds on the move, badly but now." },
+    ItemDef { id: "item.ward_shard", name: "Ward Shard", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "trait.luminous", ""], trait_count: 2, about: "A splinter of the wayside arch's ward. Warm to hold; the arch wants it home." },
+    ItemDef { id: "item.glyph_seal", name: "Glyph Seal", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "", ""], trait_count: 1, about: "The cantor's seal: one name the chapel still answers to. Opens the inner gate." },
+    ItemDef { id: "item.courier_staff", name: "Courier Staff", kind: .Tool, stack: 1, value: 6, traits: ["trait.keen", "", ""], trait_count: 1, about: "The courier's ward staff. Sweeps, plants wards, and parries when it must." },
+    ItemDef { id: "item.night_mantle", name: "Night Mantle", kind: .Equipment, stack: 1, value: 8, traits: ["", "", ""], trait_count: 0, about: "A cloak against chapel damp. Already hanging in the court wardrobe; the courier may wear it." },
+]
+
+// What the courier carries into the first expedition.
+pub const STARTING_KIT: [KitEntry; 3] = [
+    KitEntry { item: "item.courier_staff", count: 1 },
+    KitEntry { item: "item.lantern_oil", count: 2 },
+    KitEntry { item: "item.courier_patch", count: 1 },
+]

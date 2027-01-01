@@ -1,0 +1,255 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The spell grammar (roadmap section 8).
+//
+//   Essence  defines the effect family (Cinder, Rime, Spore).
+//   Form     changes delivery (Bolt, Ward, Aura).
+//   Modifier changes behaviour (Linger, Spread; Chain comes later).
+//
+// Discovery (permanent knowledge of a property) is separate from crafting
+// (ingredients consumed at a station) and casting (focus/stamina spend).
+// The first recipe table is curated, not every cross-product.
+// ---------------------------------------------------------------------------
+
+pub struct TraitDef {
+    pub id: str
+    pub name: str
+    pub about: str = ""
+}
+
+pub struct EssenceDef {
+    pub id: str
+    pub element: Element
+    pub name: str
+    pub color: str // VFX/HUD token, e.g. #ff8a3d
+    pub about: str = ""
+}
+
+pub struct FormDef {
+    pub id: str
+    pub delivery: Delivery
+    pub name: str
+    pub about: str = ""
+}
+
+pub struct ModifierDef {
+    pub id: str
+    pub tweak: Tweak
+    pub name: str
+    pub about: str = ""
+}
+
+pub struct StatusDef {
+    pub id: str
+    pub kind: StatusKind
+    pub stack: u32 // stack cap
+    pub interval: u32 // ticks between status ticks; 0 is passive
+    pub duration: u32 // ticks; 0 lasts until removed
+    pub power: i32 // damage or modifier per tick
+    pub about: str = ""
+}
+
+// One move definition (roadmap section 5, "Timeline is the gameplay").
+// Integer ticks at 60 Hz; presentation derives its timing from this data.
+pub struct ActionDef {
+    pub id: str
+    pub owner: str // "hero" or an enemy id
+    pub kind: ActionKind
+    pub startup: u32 // committed windup, ticks
+    pub active: u32 // contact/release window, ticks
+    pub recovery: u32 // committed tail, ticks
+    pub reach: f32 = 0.0 // metres; travel distance for dodge
+    pub arc: f32 = 0.0 // degrees of the strike arc
+    pub damage: i32 = 0
+    pub focus: u32 = 0
+    pub stamina: u32 = 0
+    pub iframe_from: u32 = 0 // invulnerable window, ticks from action start
+    pub iframe_to: u32 = 0
+    pub status: str = "" // status applied on contact
+    pub clip: str = "" // animation clip id
+    pub telegraph: str = "" // pose/sound/deal tell id
+    pub about: str = ""
+}
+
+pub struct SpellDef {
+    pub id: str
+    pub essence: str
+    pub form: str
+    pub modifier: str = "" // "" when none
+    pub action: str
+    pub status: str = ""
+    pub duration: u32 = 0
+    pub about: str = ""
+}
+
+// A crafted blueprint: spell + station + consumed reagents + where the
+// player learns it. Every recipe needs at least two useful applications
+// (one combat, one world interaction) — validated in the tests.
+pub struct RecipeDef {
+    pub id: str
+    pub spell: str
+    pub station: str // "hearth" or "shrine"
+    pub reagents: [str; 3]
+    pub amounts: [u32; 3]
+    pub reagent_count: u32
+    pub discovery: str
+    pub uses: [str; 2]
+    pub about: str = ""
+}
+
+pub const STATIONS: [str; 2] = ["hearth", "shrine"]
+
+pub const DISCOVERY_SITES: [str; 6] = [
+    "discovery.practice_dummy",
+    "discovery.hearth_maren",
+    "discovery.glyph_narthex",
+    "discovery.pool_nave",
+    "discovery.vault_spores",
+    "discovery.shrine_crypt",
+]
+
+pub const TRAITS: [TraitDef; 8] = [
+    TraitDef { id: "trait.combustible", name: "Combustible", about: "Takes cinder at a touch: dry web, dead grass, old cloth." },
+    TraitDef { id: "trait.damp", name: "Damp", about: "Soaked through; quenches burn and carries rime." },
+    TraitDef { id: "trait.frozen", name: "Frozen", about: "Held by frost; brittle, and walkable as ice when shallow." },
+    TraitDef { id: "trait.luminous", name: "Luminous", about: "Carries its own light: spores, ward glyphs, lantern oil." },
+    TraitDef { id: "trait.brittle", name: "Brittle", about: "Cracks under heavy or frozen force." },
+    TraitDef { id: "trait.regrowing", name: "Regrowing", about: "Grows back after harvest; spore beds, moss, emberroot." },
+    TraitDef { id: "trait.keen", name: "Keen", about: "Holds an edge; remembers the shape of a strike." },
+    TraitDef { id: "trait.old_magic", name: "Old magic", about: "Written before the forgetting; glyphs and seals answer to it." },
+]
+
+pub const ESSENCES: [EssenceDef; 3] = [
+    EssenceDef { id: "essence.cinder", element: .Cinder, name: "Cinder", color: "#ff8a3d", about: "Fire that remembers: burn, ignite, thaw." },
+    EssenceDef { id: "essence.rime", element: .Rime, name: "Rime", color: "#8fd8e8", about: "Stillness that holds: slow, quench, freeze." },
+    EssenceDef { id: "essence.spore", element: .Spore, name: "Spore", color: "#a8d878", about: "Growth that returns: heal, reveal, attract." },
+]
+
+pub const FORMS: [FormDef; 3] = [
+    FormDef { id: "form.bolt", delivery: .Bolt, name: "Bolt", about: "The effect thrown; travels, lands, and stops at the first body or wall." },
+    FormDef { id: "form.ward", delivery: .Ward, name: "Ward", about: "The effect placed; holds a line or a patch of ground until answered." },
+    FormDef { id: "form.aura", delivery: .Aura, name: "Aura", about: "The effect worn; a circle that follows the courier and changes what is near." },
+]
+
+pub const MODIFIERS: [ModifierDef; 2] = [
+    ModifierDef { id: "mod.linger", tweak: .Linger, name: "Linger", about: "Lasts far longer; costs an extra catalyst at the station." },
+    ModifierDef { id: "mod.spread", tweak: .Spread, name: "Spread", about: "Covers ground instead of a point; later, with Chain." },
+]
+
+pub const STATUSES: [StatusDef; 7] = [
+    StatusDef { id: "status.burn", kind: .Burn, stack: 3, interval: 30, duration: 180, power: 2, about: "Ticks damage; thaws frozen things; lights the combustible." },
+    StatusDef { id: "status.slowed", kind: .Slowed, stack: 1, interval: 0, duration: 240, power: -30, about: "Moves and winds up slower, by this many percent." },
+    StatusDef { id: "status.stagger", kind: .Stagger, stack: 1, interval: 0, duration: 36, power: 0, about: "A brief interruption after a heavy hit; caps repeated stuns." },
+    StatusDef { id: "status.wet", kind: .Wet, stack: 1, interval: 0, duration: 600, power: 0, about: "Carries damp; quenched by rime; resists burn." },
+    StatusDef { id: "status.frozen", kind: .Frozen, stack: 1, interval: 0, duration: 300, power: 0, about: "Held still; traversable when it is shallow water." },
+    StatusDef { id: "status.lit", kind: .Lit, stack: 1, interval: 0, duration: 0, power: 0, about: "Burning or warded light; wards and glyphs read it until answered." },
+    StatusDef { id: "status.focus_spring", kind: .FocusSpring, stack: 1, interval: 60, duration: 0, power: 2, about: "Focus returns while the spore circle holds." },
+]
+
+// Hero actions. Timings are the roadmap's initial tuning sheet (section 5);
+// strike timing here must agree with game/motion's Strike constants.
+pub const HERO_ACTIONS: [ActionDef; 7] = [
+    ActionDef { id: "action.staff_strike", owner: "hero", kind: .Melee, startup: 7, active: 3, recovery: 12, reach: 1.3, arc: 90.0, damage: 10, clip: "sweep", telegraph: "tell_staff", about: "The baseline attack: a 1.3 m arc that always works, with or without materials." },
+    ActionDef { id: "action.dodge", owner: "hero", kind: .Dodge, startup: 2, active: 12, recovery: 10, reach: 2.0, stamina: 15, iframe_from: 4, iframe_to: 10, clip: "dodge", telegraph: "dust_arc", about: "A committed 2 m push; invulnerable only mid-window." },
+    ActionDef { id: "action.cinder_bolt", owner: "hero", kind: .Bolt, startup: 12, active: 1, recovery: 15, reach: 5.0, focus: 6, status: "status.burn", clip: "cast", telegraph: "charge_ring", about: "A swept missile that burns; stops at the first body or wall." },
+    ActionDef { id: "action.cinder_ward", owner: "hero", kind: .Ward, startup: 18, active: 1, recovery: 16, reach: 1.5, focus: 8, status: "status.lit", clip: "cast", telegraph: "rune_seed", about: "A 1.5 m boundary of warm light; catches dry vines and holds damp creep." },
+    ActionDef { id: "action.rime_bolt", owner: "hero", kind: .Bolt, startup: 12, active: 1, recovery: 15, reach: 5.0, focus: 6, status: "status.slowed", clip: "cast", telegraph: "charge_ring", about: "A cold lance; slows what it lands on and quenches flame." },
+    ActionDef { id: "action.rime_ward", owner: "hero", kind: .Ward, startup: 18, active: 1, recovery: 16, reach: 1.5, focus: 8, status: "status.frozen", clip: "cast", telegraph: "rune_seed", about: "Freezes marked shallow water into traversable ice, or slows a boundary." },
+    ActionDef { id: "action.spore_aura", owner: "hero", kind: .Aura, startup: 20, active: 1, recovery: 20, reach: 1.8, focus: 10, status: "status.focus_spring", clip: "cast", telegraph: "spore_burst", about: "A moving circle of calm: focus returns, visibility thins, burrowers notice." },
+]
+
+// Enemy actions. One major telegraph at a time in the first room.
+pub const ENEMY_ACTIONS: [ActionDef; 5] = [
+    ActionDef { id: "action.guardian_slash", owner: "enemy.grave_guardian", kind: .Melee, startup: 36, active: 6, recovery: 32, reach: 1.8, arc: 110.0, damage: 20, clip: "slash", telegraph: "tell_slash", about: "A 0.6 s readable windup; backstep or dodge, never trade." },
+    ActionDef { id: "action.burrower_pounce", owner: "enemy.burrower", kind: .Special, startup: 24, active: 12, recovery: 25, reach: 2.4, damage: 8, clip: "pounce", telegraph: "tell_pounce", about: "Direction telegraphed; no homing after commit; landing recovery is the window." },
+    ActionDef { id: "action.sporecaster_lob", owner: "enemy.sporecaster", kind: .Bolt, startup: 30, active: 4, recovery: 24, reach: 4.5, damage: 6, status: "status.slowed", clip: "lob", telegraph: "tell_lob", about: "A slow spore burst that clouds and slows; position beats reflex." },
+    ActionDef { id: "action.cantor_verse", owner: "enemy.drowned_cantor", kind: .Special, startup: 40, active: 8, recovery: 28, reach: 3.0, damage: 12, status: "status.slowed", clip: "verse", telegraph: "tell_verse", about: "A sung verse that slows the lane it crosses; answer it with a ward." },
+    ActionDef { id: "action.cantor_guard", owner: "enemy.drowned_cantor", kind: .Ward, startup: 30, active: 1, recovery: 24, reach: 2.0, status: "status.lit", clip: "verse", telegraph: "tell_guard", about: "The cantor holds a lit ward; break it with cinder or wait it out." },
+]
+
+// Every action id, hero first. Used by tests and by the spellbook UI.
+pub fn action_ids() -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    for a in HERO_ACTIONS { out.push(a.id.clone()) }
+    for a in ENEMY_ACTIONS { out.push(a.id.clone()) }
+    out
+}
+
+pub const SPELLS: [SpellDef; 6] = [
+    SpellDef { id: "spell.cinder_bolt", essence: "essence.cinder", form: "form.bolt", action: "action.cinder_bolt", status: "status.burn", duration: 180, about: "Ignites combustible objects and burns foes; the vertical slice's first spell." },
+    SpellDef { id: "spell.cinder_ward", essence: "essence.cinder", form: "form.ward", action: "action.cinder_ward", status: "status.lit", duration: 900, about: "A short-lived boundary that catches dry vines and warms rest." },
+    SpellDef { id: "spell.rime_bolt", essence: "essence.rime", form: "form.bolt", action: "action.rime_bolt", status: "status.slowed", duration: 240, about: "Slows its target and extinguishes flame." },
+    SpellDef { id: "spell.rime_ward", essence: "essence.rime", form: "form.ward", action: "action.rime_ward", status: "status.frozen", duration: 300, about: "Freezes marked shallow water into temporary ice, or slows a boundary." },
+    SpellDef { id: "spell.spore_aura", essence: "essence.spore", form: "form.aura", action: "action.spore_aura", status: "status.focus_spring", duration: 0, about: "Regenerates focus at the cost of visibility and creature attention." },
+    SpellDef { id: "spell.cinder_ward_linger", essence: "essence.cinder", form: "form.ward", modifier: "mod.linger", action: "action.cinder_ward", status: "status.lit", duration: 2700, about: "The same ward, inscribed to last a whole expedition; needs lantern oil." },
+]
+
+pub const RECIPES: [RecipeDef; 6] = [
+    RecipeDef {
+        id: "recipe.cinder_bolt"
+        spell: "spell.cinder_bolt"
+        station: "hearth"
+        reagents: ["item.emberroot", "", ""]
+        amounts: [1, 0, 0]
+        reagent_count: 1
+        discovery: "discovery.practice_dummy"
+        uses: ["Burn a foe, dry web or frozen latch.", "Light the practice brazier at the village edge."]
+        about: "The first inscription: one emberroot at the hearth, taught by the practice dummy."
+    },
+    RecipeDef {
+        id: "recipe.cinder_ward"
+        spell: "spell.cinder_ward"
+        station: "hearth"
+        reagents: ["item.emberroot", "item.chapel_stone", ""]
+        amounts: [1, 1, 0]
+        reagent_count: 2
+        discovery: "discovery.hearth_maren"
+        uses: ["Hold a boundary against damp creep at night.", "Warm a resting place so the lantern does not drain."]
+        about: "Maren's ward: emberroot bound into carved stone."
+    },
+    RecipeDef {
+        id: "recipe.rime_bolt"
+        spell: "spell.rime_bolt"
+        station: "hearth"
+        reagents: ["item.rimecap", "", ""]
+        amounts: [1, 0, 0]
+        reagent_count: 1
+        discovery: "discovery.glyph_narthex"
+        uses: ["Slow a creature mid-lunge and escape its recovery.", "Quench a burning web or thaw a frozen gate."]
+        about: "Read from the narthex glyph: rime is stillness, not cold alone."
+    },
+    RecipeDef {
+        id: "recipe.rime_ward"
+        spell: "spell.rime_ward"
+        station: "hearth"
+        reagents: ["item.rimecap", "item.damp_moss", ""]
+        amounts: [1, 1, 0]
+        reagent_count: 2
+        discovery: "discovery.pool_nave"
+        uses: ["Freeze a shallow marked path into walkable ice.", "Slow everything that crosses the line."]
+        about: "Learned at the flooded nave pool, where water keeps its shape."
+    },
+    RecipeDef {
+        id: "recipe.spore_aura"
+        spell: "spell.spore_aura"
+        station: "hearth"
+        reagents: ["item.spore_puff", "", ""]
+        amounts: [2, 0, 0]
+        reagent_count: 1
+        discovery: "discovery.vault_spores"
+        uses: ["Recover focus inside a moving circle between fights.", "Draw spore-light to a dark gate, or lure a burrower out."]
+        about: "Two spore puffs, harvested without taking the bed."
+    },
+    RecipeDef {
+        id: "recipe.cinder_ward_linger"
+        spell: "spell.cinder_ward_linger"
+        station: "shrine"
+        reagents: ["item.emberroot", "item.lantern_oil", ""]
+        amounts: [2, 1, 0]
+        reagent_count: 2
+        discovery: "discovery.shrine_crypt"
+        uses: ["Keep a ward lit through a whole expedition.", "Hold the inner gate open while the seal is read."]
+        about: "The crypt shrine's inscription: linger costs oil and patience."
+    },
+]

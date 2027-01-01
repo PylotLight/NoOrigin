@@ -1,0 +1,36 @@
+namespace content
+
+// No Origin content schema: the stable, typed data structures every system
+// reads. Roadmap section 8 ("Content schema and tests") and section 2's
+// event/ID contracts. IDs are stable `namespace.name` strings, never file
+// paths: `item.emberroot`, `spell.cinder_bolt`, `room.combat_cell`.
+//
+// Rules of the road (validated in content_tests.blood):
+//   - Every id is unique inside its table and carries its table's prefix.
+//   - Fixed-size arrays plus explicit counts carry collections, so tables
+//     stay const, Copy-friendly and testable; unused slots hold "" and 0.
+//   - The renderer may read anything here; only the sim may change state.
+
+pub const CONTENT_VERSION: str = "no-origin-content-v1"
+
+@derive(Copy, Eq, Show) pub enum Element { Cinder, Rime, Spore }
+
+@derive(Copy, Eq, Show) pub enum Delivery { Bolt, Ward, Aura }
+
+@derive(Copy, Eq, Show) pub enum Tweak { Linger, Spread }
+
+@derive(Copy, Eq, Show) pub enum StatusKind { Burn, Slowed, Stagger, Wet, Frozen, Lit, FocusSpring }
+
+@derive(Copy, Eq, Show) pub enum ActionKind { Melee, Bolt, Ward, Aura, Dodge, Special }
+
+@derive(Copy, Eq, Show) pub enum ItemKind { Material, Reagent, Consumable, Tool, Equipment, Quest, Treasure }
+
+@derive(Copy, Eq, Show) pub enum EnemyRole { Brute, Skirmisher, Caster, Keeper }
+
+@derive(Copy, Eq, Show) pub enum RoomRole { Entrance, Combat, Gather, Junction, Shrine, Treasure, Guardian }
+
+@derive(Copy, Eq, Show) pub enum RegionKind { Village, Crypt }
+
+// One authoritative version marker for saves and replays; bump together with
+// any breaking change below, and migrate saves by stable id.
+pub fn content_version() -> str { CONTENT_VERSION }

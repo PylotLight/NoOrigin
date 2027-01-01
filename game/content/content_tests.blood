@@ -1,0 +1,527 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Content validation (roadmap section 8: "Versioned content validation
+// rejects unknown IDs, duplicate IDs, negative costs, unsupported combos").
+// These tests are the contract every future system relies on; run them with
+// `blood test` before and after every content edit.
+// ---------------------------------------------------------------------------
+
+// ---- lookup helpers -------------------------------------------------------
+
+priv fn has_item(id: str) -> bool {
+    for it in ITEMS { if it.id == id { return true } }
+    false
+}
+
+priv fn has_action(id: str) -> bool {
+    for a in HERO_ACTIONS { if a.id == id { return true } }
+    for a in ENEMY_ACTIONS { if a.id == id { return true } }
+    false
+}
+
+priv fn has_status(id: str) -> bool {
+    for s in STATUSES { if s.id == id { return true } }
+    false
+}
+
+priv fn has_essence(id: str) -> bool {
+    for e in ESSENCES { if e.id == id { return true } }
+    false
+}
+
+priv fn has_form(id: str) -> bool {
+    for f in FORMS { if f.id == id { return true } }
+    false
+}
+
+priv fn has_modifier(id: str) -> bool {
+    for m in MODIFIERS { if m.id == id { return true } }
+    false
+}
+
+priv fn has_trait(id: str) -> bool {
+    for t in TRAITS { if t.id == id { return true } }
+    false
+}
+
+priv fn has_room(id: str) -> bool {
+    for r in ROOM_TEMPLATES { if r.id == id { return true } }
+    false
+}
+
+priv fn has_loot(id: str) -> bool {
+    for t in LOOT_TABLES { if t.id == id { return true } }
+    false
+}
+
+priv fn has_beat(id: str) -> bool {
+    for b in QUEST_BEATS { if b.id == id { return true } }
+    false
+}
+
+priv fn has_knowledge(id: str) -> bool {
+    for k in KNOWLEDGE { if k.id == id { return true } }
+    false
+}
+
+priv fn has_character(id: str) -> bool {
+    for c in CHARACTERS { if c.id == id { return true } }
+    false
+}
+
+priv fn has_station(id: str) -> bool {
+    for s in STATIONS { if s == id { return true } }
+    false
+}
+
+priv fn has_discovery(id: str) -> bool {
+    for s in DISCOVERY_SITES { if s == id { return true } }
+    false
+}
+
+priv fn all_unique(ids: Vec<str>) -> bool {
+    let seen = Set.new<str>()
+    for id in ids {
+        if !seen.insert(id.clone()) { return false }
+    }
+    true
+}
+
+// Breadth-first reachability over the authored crypt graph.
+priv fn reaches(from: str, target: str) -> bool {
+    let seen = Set.new<str>()
+    seen.insert(from.clone())
+    let queue: Vec<str> = Vec.new()
+    queue.push(from.clone())
+    let head: u64 = 0
+    while head < queue.len() {
+        let node = queue[head].clone()
+        head += 1
+        if node == target { return true }
+        for e in CRYPT_GRAPH {
+            if e.from == node && !seen.contains(e.to) {
+                seen.insert(e.to.clone())
+                queue.push(e.to.clone())
+            }
+        }
+    }
+    false
+}
+
+// ---- ids, prefixes and duplicates ----------------------------------------
+
+test "every table id is unique, prefixed and non-empty" {
+    let ids: Vec<str> = Vec.new()
+    for x in TRAITS { ids.push(x.id.clone()) }
+    assert ids.len() == 8 && all_unique(ids)
+    for x in TRAITS { assert x.id.starts_with("trait.") && x.id.len() > 6 && !x.name.is_empty() }
+
+    let ids2: Vec<str> = Vec.new()
+    for x in ESSENCES { ids2.push(x.id.clone()) }
+    for x in FORMS { ids2.push(x.id.clone()) }
+    for x in MODIFIERS { ids2.push(x.id.clone()) }
+    assert ids2.len() == 8 && all_unique(ids2)
+
+    let ids3: Vec<str> = Vec.new()
+    for x in STATUSES { ids3.push(x.id.clone()) }
+    for x in HERO_ACTIONS { ids3.push(x.id.clone()) }
+    for x in ENEMY_ACTIONS { ids3.push(x.id.clone()) }
+    for x in SPELLS { ids3.push(x.id.clone()) }
+    for x in RECIPES { ids3.push(x.id.clone()) }
+    assert all_unique(ids3)
+
+    let ids4: Vec<str> = Vec.new()
+    for x in ITEMS { ids4.push(x.id.clone()) }
+    for x in RESOURCES { ids4.push(x.id.clone()) }
+    for x in ENEMIES { ids4.push(x.id.clone()) }
+    for x in CHARACTERS { ids4.push(x.id.clone()) }
+    for x in ROOM_TEMPLATES { ids4.push(x.id.clone()) }
+    for x in LOOT_TABLES { ids4.push(x.id.clone()) }
+    for x in REGIONS { ids4.push(x.id.clone()) }
+    for x in KNOWLEDGE { ids4.push(x.id.clone()) }
+    for x in QUEST_BEATS { ids4.push(x.id.clone()) }
+    assert all_unique(ids4)
+
+    for x in ITEMS { assert x.id.starts_with("item.") && x.name.len() > 0 }
+    for x in RESOURCES { assert x.id.starts_with("res.") }
+    for x in ENEMIES { assert x.id.starts_with("enemy.") }
+    for x in CHARACTERS { assert x.id.starts_with("char.") }
+    for x in ROOM_TEMPLATES { assert x.id.starts_with("room.") }
+    for x in LOOT_TABLES { assert x.id.starts_with("loot.") }
+    for x in REGIONS { assert x.id.starts_with("region.") }
+    for x in KNOWLEDGE { assert x.id.starts_with("knowledge.") && !x.hint.is_empty() }
+    for x in QUEST_BEATS { assert x.id.starts_with("beat.") }
+    for x in TRAITS { assert has_trait(x.id) }
+    for x in ESSENCES { assert x.color.len() == 7 && x.color.starts_with("#") }
+    for x in FORMS { assert x.id.starts_with("form.") }
+    for x in MODIFIERS { assert x.id.starts_with("mod.") }
+    for x in STATUSES { assert x.id.starts_with("status.") }
+    for x in RECIPES { assert x.id.starts_with("recipe.") }
+    for x in SPELLS { assert x.id.starts_with("spell.") }
+}
+
+// ---- the spell grammar ----------------------------------------------------
+
+test "the grammar is curated: three essences, three forms, two modifiers" {
+    assert ESSENCES.len() == 3 && FORMS.len() == 3 && MODIFIERS.len() == 2
+    let cinder: u32 = 0
+    let rime: u32 = 0
+    let spore: u32 = 0
+    for s in SPELLS {
+        if s.essence == "essence.cinder" { cinder += 1 }
+        if s.essence == "essence.rime" { rime += 1 }
+        if s.essence == "essence.spore" { spore += 1 }
+        assert has_essence(s.essence) && has_form(s.form) && has_action(s.action)
+        if s.modifier.len() > 0 { assert has_modifier(s.modifier) }
+        if s.status.len() > 0 { assert has_status(s.status) }
+        if s.status.len() > 0 {
+            let st = status_of(s.status)
+            // A timed status and its spell must agree on duration; a lasting
+            // status (duration 0) lets the spell carry its own lifetime.
+            assert st.duration == 0 || st.duration == s.duration
+        }
+        if s.form == "form.aura" { assert s.modifier.len() == 0 }
+    }
+    assert cinder == 3 && rime == 2 && spore == 1 && cinder + rime + spore == SPELLS.len()
+}
+
+priv fn status_of(id: str) -> StatusDef {
+    for s in STATUSES { if s.id == id { return s.clone() } }
+    StatusDef { id: "", kind: .Burn, stack: 0, interval: 0, duration: 0, power: 0 }
+}
+
+priv fn action_of(id: str) -> ActionDef {
+    for a in HERO_ACTIONS { if a.id == id { return a.clone() } }
+    for a in ENEMY_ACTIONS { if a.id == id { return a.clone() } }
+    ActionDef { id: "", owner: "", kind: .Special, startup: 0, active: 0, recovery: 0 }
+}
+
+test "statuses are bounded and legible" {
+    for s in STATUSES {
+        assert s.stack >= 1
+        assert s.duration >= 0
+        if s.interval > 0 { assert s.power != 0 } // a ticking status must tick something
+        if s.power < 0 { assert s.kind == .Slowed }
+    }
+    let burn = status_of("status.burn")
+    assert burn.stack == 3 && burn.interval == 30 && burn.power == 2
+}
+
+test "every action has a sane timeline and a tell" {
+    // Hero strike timing must agree with game/motion's Strike constants
+    // (WINDUP 7, ACTIVE 3, recovery 12): motion is the feel-law, content
+    // is the data; if one changes, this test is where they meet.
+    let strike = action_of("action.staff_strike")
+    assert strike.startup == 7 && strike.active == 3 && strike.recovery == 12
+
+    for a in HERO_ACTIONS {
+        assert a.owner == "hero" && a.kind != .Special
+        assert a.startup >= 1 && a.active >= 1 && a.recovery >= 1
+        assert a.startup + a.active + a.recovery <= 96 // no move over 1.6 s
+        assert !a.clip.is_empty() && !a.telegraph.is_empty()
+        assert a.damage >= 0
+        match a.kind {
+            .Melee => { assert a.reach > 0.0 && a.arc > 0.0 && a.arc <= 180.0 && a.damage > 0 }
+            .Bolt => { assert a.reach > 0.0 && a.reach <= 6.0 && !a.status.is_empty() }
+            .Ward => { assert a.reach > 0.0 && a.reach <= 2.0 && !a.status.is_empty() }
+            .Aura => { assert a.reach > 0.0 && !a.status.is_empty() }
+            .Dodge => {
+                assert a.iframe_to > a.iframe_from
+                assert a.iframe_from >= a.startup
+                assert a.iframe_to <= a.startup + a.active + a.recovery
+                assert a.stamina > 0 && a.reach > 0.0 && a.reach <= 2.5
+            }
+            .Special => { assert a.reach > 0.0 }
+        }
+    }
+    for a in ENEMY_ACTIONS {
+        assert a.owner.starts_with("enemy.")
+        assert a.startup >= 1 && a.active >= 1 && a.recovery >= 1
+        assert a.startup + a.active + a.recovery <= 120
+        assert !a.clip.is_empty() && !a.telegraph.is_empty()
+        assert a.damage >= 0
+    }
+}
+
+test "spells and blueprints form one curated table with two uses each" {
+    assert SPELLS.len() == 6 && RECIPES.len() == 6
+    for r in RECIPES {
+        assert has_station(r.station) && has_discovery(r.discovery)
+        assert r.reagent_count >= 1 && r.reagent_count <= 3
+        for i in 0..3u64 {
+            if i < r.reagent_count {
+                assert !r.reagents[i].is_empty() && has_item(r.reagents[i]) && r.amounts[i] > 0
+            } else {
+                assert r.reagents[i].is_empty() && r.amounts[i] == 0
+            }
+        }
+        assert !r.uses[0].is_empty() && !r.uses[1].is_empty()
+        // Every spell is inscribed by exactly one recipe: no orphan spells.
+        let users: u32 = 0
+        for other in RECIPES { if other.spell == r.spell { users += 1 } }
+        assert users == 1
+    }
+    for s in SPELLS {
+        let users2: u32 = 0
+        for r in RECIPES { if r.spell == s.id { users2 += 1 } }
+        assert users2 == 1
+    }
+    // The vertical slice can start with just these two.
+    assert has_item("item.emberroot") && has_item("item.rimecap")
+}
+
+// ---- inventory and resources ----------------------------------------------
+
+test "items respect stacks, slots and trait rules" {
+    let total: u32 = 0
+    for it in ITEMS {
+        assert it.stack >= 1 && it.stack <= MAX_STACK
+        if it.kind == .Tool || it.kind == .Equipment || it.kind == .Quest { assert it.stack == 1 }
+        assert it.value >= 0
+        assert it.trait_count <= 3
+        for i in 0..3u64 {
+            if i < it.trait_count { assert has_trait(it.traits[i]) }
+            else { assert it.traits[i].is_empty() }
+        }
+    }
+    for k in STARTING_KIT {
+        assert has_item(k.item) && k.count > 0
+        total += k.count
+    }
+    assert total <= INVENTORY_SLOTS && INVENTORY_SLOTS == 12
+}
+
+test "the five bars exist with positive maxima and a stated recovery" {
+    assert RESOURCES.len() == 5
+    for r in RESOURCES {
+        assert r.max > 0 && !r.name.is_empty()
+        assert r.regen == "rest" || r.regen == "slow" || r.regen == "supply" || r.regen == "hearth" || r.regen == "aura"
+    }
+    let lantern = RESOURCES[3]
+    assert lantern.id == "res.lantern" && lantern.regen == "supply"
+}
+
+// ---- world, rooms and the graph -------------------------------------------
+
+test "room templates are graph-ready and the slice needs four" {
+    let slice: u32 = 0
+    for r in ROOM_TEMPLATES {
+        assert has_region(r.region_id)
+        assert r.sockets >= 1 && r.sockets <= 4
+        assert r.size >= 6.0
+        assert r.enemy_slots <= 8 && r.resource_slots <= 6
+        assert r.cutaway
+        if r.slice { slice += 1 }
+        assert !r.about.is_empty()
+    }
+    assert slice == 4 // narthex, combat_cell, root_vault, cantor_sanctum
+}
+
+priv fn has_region(id: str) -> bool {
+    for r in REGIONS { if r.id == id { return true } }
+    false
+}
+
+test "the crypt graph connects, uses real templates and returns home" {
+    assert CRYPT_GRAPH.len() == 8
+    for e in CRYPT_GRAPH {
+        assert has_room(e.from) && has_room(e.to) && e.from != e.to
+    }
+    // Every template appears in at least one edge.
+    for r in ROOM_TEMPLATES {
+        let seen: u32 = 0
+        for e in CRYPT_GRAPH { if e.from == r.id || e.to == r.id { seen += 1 } }
+        assert seen >= 1
+    }
+    // Entrance to boss, and the path back.
+    assert reaches("room.narthex", "room.cantor_sanctum")
+    assert reaches("room.cantor_sanctum", "room.narthex")
+    // The junction offers a real choice: two distinct branches off it.
+    let branches: u32 = 0
+    for e in CRYPT_GRAPH { if e.from == "room.junction" { branches += 1 } }
+    assert branches == 2
+}
+
+test "ward stages and beats tell one arc" {
+    assert WARD_STAGES.len() == 4 && QUEST_BEATS.len() == 4
+    assert WARD_STAGES[0].stage == 0 && WARD_STAGES[0].unlocked_by.is_empty()
+    for w in WARD_STAGES {
+        assert w.stage >= 0 && w.stage <= 3
+        if w.stage > 0 {
+            assert !w.unlocked_by.is_empty()
+            assert has_knowledge(w.unlocked_by) || has_beat(w.unlocked_by) || has_item(w.unlocked_by)
+        }
+        assert !w.change.is_empty()
+    }
+    let orders: Vec<u32> = Vec.new()
+    for b in QUEST_BEATS {
+        assert b.order >= 1 && b.order <= 4
+        assert has_character(b.giver) && !b.goal.is_empty() && !b.reward.is_empty()
+        orders.push(b.order)
+    }
+    for i in 0..orders.len() {
+        for j in 0..i { assert orders[i] != orders[j] }
+    }
+    // The giver actually hands out every beat.
+    for b in QUEST_BEATS {
+        let handed: u32 = 0
+        for c in CHARACTERS {
+            for i in 0..c.beat_count {
+                if c.beats[i] == b.id { handed += 1 }
+            }
+        }
+        assert handed == 1
+    }
+}
+
+// ---- characters and enemies -----------------------------------------------
+
+test "characters are placed, voiced and rigged" {
+    assert CHARACTERS.len() == 3
+    for c in CHARACTERS {
+        assert has_region(c.home)
+        assert c.rig == "courier" || c.rig == "villager_stock"
+        assert c.dialogue_count <= 3
+        for i in 0..3u64 {
+            if i < c.dialogue_count { assert !c.dialogue[i].is_empty() }
+            else { assert c.dialogue[i].is_empty() }
+        }
+        assert c.beat_count <= 4
+        for i in 0..4u64 {
+            if i < c.beat_count { assert has_beat(c.beats[i]) }
+            else { assert c.beats[i].is_empty() }
+        }
+        assert !c.about.is_empty()
+    }
+}
+
+test "enemies act, drop and telegraph" {
+    assert ENEMIES.len() == 4
+    for e in ENEMIES {
+        assert e.health > 0 && e.armor >= 0 && e.speed > 0.0 && e.speed <= 4.0 && e.sight > 0.0
+        assert e.action_count >= 1 && e.action_count <= 2
+        for i in 0..2u64 {
+            if i < e.action_count {
+                assert has_action(e.actions[i])
+                assert action_of(e.actions[i]).owner == e.id
+            } else { assert e.actions[i].is_empty() }
+        }
+        assert has_loot(e.drops)
+        assert !e.about.is_empty()
+    }
+    let cantor = ENEMIES[3]
+    assert cantor.role == .Keeper && cantor.actions[1] == "action.cantor_guard"
+}
+
+// ---- loot -------------------------------------------------------------------
+
+test "loot tables are bounded, guaranteed and deterministic" {
+    for t in LOOT_TABLES {
+        assert t.rolls >= 1 && t.rolls <= 3
+        assert t.guaranteed_count <= 2
+        for i in 0..2u64 {
+            if i < t.guaranteed_count { assert has_item(t.guaranteed[i]) }
+            else { assert t.guaranteed[i].is_empty() }
+        }
+        assert t.entry_count <= 6
+        for i in 0..6u64 {
+            let e = t.entries[i]
+            if i < t.entry_count {
+                assert !e.item.is_empty() && has_item(e.item)
+                assert e.min >= 1 && e.max >= e.min && e.weight > 0
+            } else {
+                assert e.item.is_empty() && e.weight == 0
+            }
+        }
+        // Deterministic: the same seed picks the same entry twice.
+        let seed: u64 = 12345
+        assert loot_roll(t, seed) == loot_roll(t, seed)
+        assert loot_roll(t, seed).len() == 0 || has_item(loot_roll(t, seed))
+    }
+    // Essentials a room must not hide.
+    let vault = table_of("loot.root_vault")
+    assert vault.guaranteed_count == 2
+    let cantor = table_of("loot.cantor")
+    assert cantor.guaranteed[0] == "item.glyph_seal"
+    let keeper = table_of("loot.keeper_cache")
+    assert keeper.guaranteed[0] == "item.ward_shard"
+}
+
+priv fn table_of(id: str) -> LootTable {
+    for t in LOOT_TABLES { if t.id == id { return t.clone() } }
+    LootTable {
+        id: ""
+        rolls: 0
+        guaranteed: ["", ""]
+        guaranteed_count: 0
+        entries: [
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 0
+    }
+}
+
+test "loot rolls follow weights and never pick a parked slot" {
+    let one = LootTable {
+        id: "loot.test_one"
+        rolls: 1
+        guaranteed: ["", ""]
+        guaranteed_count: 0
+        entries: [
+            LootEntry { item: "item.emberroot", min: 1, max: 1, weight: 0 },
+            LootEntry { item: "item.rimecap", min: 1, max: 1, weight: 5 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 2
+    }
+    for seed in 0..16u64 { assert loot_roll(one, seed) == "item.rimecap" }
+
+    let even = LootTable {
+        id: "loot.test_even"
+        rolls: 1
+        guaranteed: ["", ""]
+        guaranteed_count: 0
+        entries: [
+            LootEntry { item: "item.emberroot", min: 1, max: 1, weight: 1 },
+            LootEntry { item: "item.rimecap", min: 1, max: 1, weight: 1 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 2
+    }
+    let ember: u32 = 0
+    for seed in 0..64u64 { if loot_roll(even, seed) == "item.emberroot" { ember += 1 } }
+    assert ember > 8 && ember < 56 // roughly half, within a sane band
+
+    let empty = LootTable {
+        id: "loot.test_empty"
+        rolls: 1
+        guaranteed: ["", ""]
+        guaranteed_count: 0
+        entries: [
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 0
+    }
+    assert loot_roll(empty, 7).is_empty()
+}
+
+test "the content version is stamped" {
+    assert content_version() == CONTENT_VERSION && CONTENT_VERSION.len() > 0
+}
