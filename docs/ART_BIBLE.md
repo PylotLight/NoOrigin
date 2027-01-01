@@ -1,11 +1,13 @@
-# No Origin — art bible (v0)
+# No Origin — art bible (v1)
 
 **Companion to [ROADMAP.md](ROADMAP.md) §6 and [CONTENT.md](CONTENT.md).**
-Status: **v0 draft** — palette and rules locked from the court scene and the
-roadmap's visual tokens; the No Origin material recipes and contact-sheet
-captures are still to come (see the backlog at the end). Every colour below
-is either already live in `game/no_origin/assets/court.scene` / `no_origin.blood`
-or authored here as a token; nothing is copied from reference games.
+Status: **v1** — palette locked (roles below are rules, not a mood board); the
+eight No Origin material recipes are authored under
+`game/no_origin/assets/materials/`, wired into the court and the four crypt
+rooms, and compile-gated by a test (`mat.compile` on every recipe, every
+wired scene parsed). Contact-sheet captures still await E02 hardware frames.
+Every colour below is either already live in `game/no_origin/assets/` or
+authored here as a token; nothing is copied from reference games.
 
 Direction in one line: **illustrated dark fantasy** — cel shading with smooth,
 painted forms; warm sanctuary against cool dungeon; strong silhouettes that
@@ -93,20 +95,36 @@ into its own palette. Licence check before shipping any donor geometry.
 | Models: `gravestone`, `chest`, `crate`, `barrel`, `fence`, `bench`, `street_lamp`, `wall_torch`, `well`, `boulders`, `tree_stump`, `scarecrow` | clutter and prop donors | **shape donors** — re-sculpt/re-texture for silhouette |
 | Effects: `ember_drift`, `frost_burst`, `fire_ring`, `hit_impact`, `pickup_glint`, `landing_dust`, `candle_flame`, `wall_torch_fire`, `spirit_fire`, `summoning_circle`, `stone_shatter`, `wood_chips`, `snow_step`, `steam_vent` | VFX recipe donors (F01) | **recipe donors** — re-colour to essence tokens, re-time to action timelines |
 
-### No Origin material recipes to author (`.mat`, backlog)
+### No Origin material recipes (`.mat`, authored in v1)
 
 Each is a small procedural shader file in the `library/materials` style
-(`about`/height/noise/ramp lines). Author under `game/no_origin/assets/materials/`
-once the E0 asset path is settled:
+(`about`/height/noise/ramp lines), under `game/no_origin/assets/materials/`.
+The test compiles every recipe and parses every wired scene, so a bad line
+fails in the suite, not in play.
 
-- [ ] `cobble_lane.mat` — irregular worn cobbles, dirt rims, moss seams
-- [ ] `mossy_stone.mat` — crypt stone with moss accent (village↔crypt bridge)
-- [ ] `carved_glyph.mat` — chapel stone with old_magic writing (ochre, emissive-when-lit)
-- [ ] `root_wood.mat` — roots through floor, wet dark wood
-- [ ] `frozen_pool.mat` — shallow water → ice transition surface
-- [ ] `spore_bed.mat` — luminous regrowing bed, gentle pulse
-- [ ] `lantern_glass.mat` — emissive core + smooth flicker base
-- [ ] `hearth_ember.mat` — ward-stage 1+ brazier coals
+- [x] `cobble_lane.mat` — irregular worn cobbles, dirt rims, moss seams — **wired:** court terrace, narthex + combat_cell floors (the lane continues under the threshold)
+- [x] `mossy_stone.mat` — crypt stone with moss accent (village↔crypt bridge) — **wired:** root_vault floor
+- [x] `carved_glyph.mat` — chapel stone with old_magic writing (ochre, emissive-when-lit) — **wired:** narthex glyph wall
+- [x] `root_wood.mat` — roots through floor, wet dark wood — **wired:** root_vault stock seams
+- [x] `frozen_pool.mat` — shallow water → ice transition surface — **wired:** cantor sanctum floor (the water the cantor conducts)
+- [x] `spore_bed.mat` — luminous regrowing bed, gentle pulse — **wired:** root_vault spore beds
+- [x] `lantern_glass.mat` — emissive core + smooth flicker base — authored; wires to the hero's lantern on the E02 character pass
+- [x] `hearth_ember.mat` — ward-stage 1+ brazier coals — **wired:** the court beacon braziers
+
+### Material doctrine (v1)
+
+- **Wear where physics puts it:** moss grows in joints, cracks and low
+  ground (`1-height` masks); ash sits high, coals glow in the cells; ice
+  edges follow the worley seam. No random grunge.
+- **Value floor:** no dark mass falls to black — the deepest slate
+  (`#2a3440`), wet wood (`#2e2118`) and water (`#2a3a44`) all carry hue;
+  crypt shadows stay chromatic, as §1's contrast rules demand.
+- **Roughness bands per family:** ground 0.62–0.9, carved stone 0.55–0.75,
+  ice 0.25–0.55, glass 0.15 — bands, not values, so one material reads as
+  one material at every light.
+- **One recipe per family, re-tinted to palette tokens:** every colour in a
+  recipe is a token from §1 or an essence colour from the tables; a recipe
+  never introduces a hue the palette does not own.
 
 ## 4. Asset families and budgets (roadmap §6, measured goals)
 
@@ -128,7 +146,9 @@ visually incompatible even if its solo render is excellent.
 1. **G01:** day vs dark comparison of hero + stone/wood/foliage under the
    fixed camera; 2–3 band treatments; pick one (needs E02 hardware frames).
 2. **G02:** occlusion fade + roof cutaway test on the court scene.
-3. Author the eight `.mat` recipes above; re-tint the donor materials.
+3. ~~Author the eight `.mat` recipes above; re-tint the donor materials.~~
+   **Done in v1** — authored, wired and compile-gated; the donor re-tints
+   follow the contact sheets.
 4. **F01:** VFX recipe pass from effect donors, timed to `ActionDef`
    telegraph fields; original SFX per surface (cloth/stone/grass/water).
 5. Character silhouettes for Maren, Pell and the four enemies (rig variants

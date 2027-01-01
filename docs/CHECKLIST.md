@@ -31,7 +31,7 @@ A root-level `blood test` (no scope) also sweeps the engine's own ~3800 tests;
 on this machine the pinned checkout lacks two fixture dirs (`grafts/`,
 `games/start_third/`), so `graft` and `kit` server tests fail with IoError
 there — pre-existing, unrelated to `games/*`. The scoped line above is the
-baseline: content + motion + sim + no_origin = 78/78.
+baseline: content + motion + sim + no_origin = 79/79.
 
 ---
 
@@ -104,16 +104,15 @@ baseline: content + motion + sim + no_origin = 78/78.
 - [x] **FX/SFX donor pass** (F01): `game/content/fx.blood` — 20 cues (5 story beats, all 13 reactions, 2 lantern events), each naming its donor from `library/effects` + `library/sounds` and its reason, every reaction's `about` echoing its own table entry; `reaction_cue` maps reaction → cue. `court.scene`'s fx entity teaches the kit all 20 by name (the court is always open, so rooms inherit them); the court fires `cue.cast`/`gather`/`inscribe`/`ward`/`descend`, each room's answers by reaction id, and the lantern's dark/refuel transitions — an unknown cue says so once in the log and otherwise does nothing. 5 tests (cue coverage, reaction coverage, the court/library pairing); engine 78/78.
 - [ ] Balance pass: damage formula with armor, focus/stamina economy, lantern drain per depth tier.
 - [x] Bloodshot cinematics branch: attempted locally — fast on this Mac (3–7 s/frame at 1280×720/192 spp); six sample renders archived in `docs/renders/`.
-- [ ] Art bible v0 → v1: palette locked, No Origin `.mat` recipes authored (see ART_BIBLE.md).
+- [x] **Art bible v0 → v1**: palette locked as roles; the eight `.mat` recipes authored under `game/no_origin/assets/materials/` (cobble_lane, mossy_stone, carved_glyph, root_wood, frozen_pool, spore_bed, lantern_glass, hearth_ember) and wired — court terrace + beacon braziers, the threshold rooms' floors, the narthex glyph wall, the vault's spore beds and root seams, the sanctum's frozen floor. Material doctrine added: wear where physics puts it, value floor with hue in every dark, roughness bands per family, one recipe per family re-tinted to palette tokens. A test compiles every recipe (`mat.compile`) and parses every wired scene. Engine 79/79.
 
 ## Next actions (ordered)
 
 1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera.
-2. **content branch:** art bible v0 → v1 — palette locked, No Origin `.mat` recipes authored (see ART_BIBLE.md).
-3. **both:** the walk's next unlock — inscribe Rime at the narthex so its glyph wall answers (`spell.rime_bolt` × `wet ground`), and stub the junction/treasure/shrine rooms so the walk grows past the slice.
-4. **both:** the dodge — the one unwired consumer of the stamina pool (input binding + the enemy pass it punishes).
+2. **both:** the walk's next unlock — inscribe Rime at the narthex so its glyph wall answers (`spell.rime_bolt` × `wet ground`), and stub the junction/treasure/shrine rooms so the walk grows past the slice.
+3. **both:** the dodge — the one unwired consumer of the stamina pool (input binding + the enemy pass it punishes).
 
-*(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring `e75e566`; reaction resolver `cf26c47`; journal/spellbook generation `9896694`; room-template stubs + `ROOM_CONDITIONS` `00f7a4f`; journal/spellbook screens `ad5bbc6`; crypt walk; balance pass; FX/SFX donor pass; Bloodshot attempt + renders `ad4ede2`.)*
+*(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring `e75e566`; reaction resolver `cf26c47`; journal/spellbook generation `9896694`; room-template stubs + `ROOM_CONDITIONS` `00f7a4f`; journal/spellbook screens `ad5bbc6`; crypt walk; balance pass; FX/SFX donor pass; art bible v1; Bloodshot attempt + renders `ad4ede2`.)*
 
 ## Known risks
 

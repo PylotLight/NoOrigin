@@ -6,7 +6,7 @@ entity air
 
 entity ground
   terrain size=22 relief=0 scale=22 flat=15 seed=47 color=#33454a second=#26363a
-  material say=stone
+  material say=stone file=materials/frozen_pool.mat
 
 entity start at=0,0.14,6.0 yaw=180
   spawn who=player

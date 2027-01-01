@@ -1,0 +1,12 @@
+about Roots through the floor: wet dark wood, grain swollen with the vault's damp
+size = 2.5
+depth = 0.1
+fiber = scatter(18, shape=blade, length=1.6, width=0.16, layers=4, spread=0.7, vary=0.6, stack=0.4)
+grain = fbm(20, octaves=6)
+broad = fbm(5)
+wood = ramp(broad*0.5 + fiber.mask*0.5, #2e2118, #4a3222, #6b4a33)
+wet = smooth(broad, 0.5, 0.8)
+seam = fiber.mask*smooth(grain, 0.7, 0.95)
+color = mix(wood*(0.72+grain*0.5), #57c8b4*(0.7+grain*0.3), seam*0.35)
+height = fiber.mask*0.7 + grain*0.2 + broad*0.1
+rough = 0.62 - wet*0.25

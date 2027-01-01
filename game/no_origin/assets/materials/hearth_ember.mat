@@ -1,0 +1,14 @@
+about Brazier coals at ward stage one and beyond: emberroot red under a thin ash
+size = 1.5
+depth = 0.07
+c = worley(10, jitter=1)
+fine = fbm(16, octaves=5)
+broad = fbm(5)
+ash = smooth(broad*0.6 + c.f1*0.35, 0.55, 0.85)
+body = mix(#3d3835, #6d6560, fine)
+coal = smooth(c.f1*0.7 + fine*0.3, 0.45, 0.8)
+color = mix(mix(body, #8d8272, ash*0.5), #ff8a3d*(0.8+fine*0.4), coal*0.85)
+height = c.f1*0.5 + fine*0.15 - ash*0.2
+glow = coal*0.6
+emission = 0.45
+rough = 0.9 - coal*0.25

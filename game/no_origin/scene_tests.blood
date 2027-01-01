@@ -72,6 +72,27 @@ test "the crypt walk's rooms all open, each with a spawn" {
     }
 }
 
+test "the art bible's eight recipes exist, and every wired scene opens clean" {
+    // The v1 art bible is data, not prose: each recipe names its reason and
+    // paints its colour and height, and every scene that claims one parses —
+    // the picture and the bible stay one fractal.
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        for n in ["cobble_lane", "mossy_stone", "carved_glyph", "root_wood", "frozen_pool", "spore_bed", "lantern_glass", "hearth_ember"] {
+            let text = std.sys.Fs.read_text("games/no_origin/assets/materials/${n}.mat")?
+            assert text.contains("about ")
+            assert text.contains("color =")
+            assert text.contains("height =")
+            // The recipe compiles: a bad line fails here, not in play. The
+            // level would silently skip a Bad skin; the test does not.
+            let _program = mat.compile(text, [], 128)?
+        }
+        for s in ["court", "narthex", "combat_cell", "root_vault", "cantor_sanctum"] {
+            let g = kit.Ground.open("games/no_origin/assets/${s}.scene")?
+            assert std.text.join(g.problems, "\n") == ""
+        }
+    }
+}
+
 test "the court teaches every cue, and every donor stands in the library" {
     // The donor pass is one fractal across three files: the cue table names
     // the donors, the court's fx entity teaches them by name, and the

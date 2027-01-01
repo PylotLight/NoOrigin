@@ -1,0 +1,12 @@
+about Lantern glass: the kept flame's core, emissive and warm at the heart
+size = 0.5
+depth = 0.02
+core = worley(4, jitter=1)
+fine = fbm(12, octaves=4)
+glass = mix(#ffbf58, #ffe9b8, smooth(core.f1*0.5 + fine*0.3, 0.3, 0.7))
+color = glass
+height = core.f1*0.3 + fine*0.1
+glow = smooth(core.f1, 0.2, 0.8)*0.7 + fine*0.1
+emission = 0.8
+rough = 0.15
+clearcoat = 1

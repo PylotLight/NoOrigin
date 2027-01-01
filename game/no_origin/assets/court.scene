@@ -8,6 +8,7 @@ entity hill
   material say=grass
 entity terrace
   model file=paving.txt
+  material file=materials/cobble_lane.mat
 entity start at=0,0.14,1.6 yaw=-135
   spawn who=player
 entity dummy at=0,0.14,-0.85
@@ -27,6 +28,7 @@ entity beam at=0,0.14,-4 tags=ghost
 prefab beacon
   entity stone
     model file=lamp.txt
+    material file=materials/hearth_ember.mat
     light point power=36 range=5.5 color=#ff9c40 offset=0,1.42,0
     script name=flicker amount=0.09
 end
