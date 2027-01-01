@@ -5,6 +5,7 @@ Package {
     deps: [
         Dep { name: "motion" }
         Dep { name: "content" }
+        Dep { name: "sim" }
         Dep { name: "kit", caps: [.Scheduler] }
         Dep { name: "cast", caps: [.Scheduler] }
         Dep { name: "figure", caps: [.Scheduler] }

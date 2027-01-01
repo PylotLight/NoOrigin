@@ -20,6 +20,9 @@ pub struct Game {
     flash: u32 = 0
     grimoire: u32 = 0
     grimoire_seen: bool = false
+    pack: sim.Pack = sim.new_pack()
+    notice: str = ""
+    notice_ticks: u32 = 0
 }
 
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
@@ -32,6 +35,9 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("strike", "Strike", app.KEY_J, kit.PAD_X)
     k.bind("cloak", "Change cloak", app.KEY_C, kit.PAD_Y)
     k.bind("grimoire", "Grimoire", app.KEY_G, kit.PAD_B)
+    k.bind("gather", "Gather", app.KEY_E, kit.PAD_LB)
+    k.bind("inscribe", "Inscribe", app.KEY_K, kit.PAD_RB)
+    k.bind("cast", "Cast", app.KEY_L, kit.PAD_START)
     k.ready()
     let court = kit.Level.open(k, "court")
     let looks = cast.Options {
@@ -58,6 +64,70 @@ fn Game.reset(mut g: Game) {
     g.flash = 0
     g.grimoire = 0
     g.grimoire_seen = false
+    g.pack = sim.new_pack()
+    g.notice = ""
+    g.notice_ticks = 0
+}
+
+// ---- the pack reaches the picture -----------------------------------------
+// Gather, inscribe and cast are sim transactions with one frame of picture:
+// a transient notice (2–4 s by the HUD rules), a spatial marker near the
+// stock, and a ward light that brightens when the village earns a stage.
+
+fn Game.notice_at(mut g: Game, text: str, ticks: u32) {
+    g.notice = text.clone()
+    g.notice_ticks = ticks
+}
+
+fn Game.gather(mut g: Game) {
+    if g.court.find("stock") is .Some(stock) {
+        let feet = g.hero.body.pos
+        let to = stock.add(math.Vec3.new(0.0, 0.6, 0.0)).sub(feet)
+        if to.length() > 2.2 {
+            g.notice_at("The lane stock is elsewhere on the court.", 180)
+            return
+        }
+        let e = sim.add(mut g.pack, "item.emberroot", 1)
+        let r = sim.add(mut g.pack, "item.rimecap", 1)
+        if e + r == 0 {
+            g.notice_at("The pack is full; the stock keeps its roots.", 180)
+        } else {
+            g.notice_at("Gathered from the lane stock: emberroot ×${e}, rimecap ×${r}.", 200)
+        }
+    }
+}
+
+fn Game.inscribe(mut g: Game) {
+    if sim.craft(mut g.pack, "recipe.cinder_bolt") {
+        let _ = sim.learn(mut g.pack, "knowledge.cinder")
+        let stage = sim.ward_refresh(mut g.pack)
+        if stage > 0 {
+            g.notice_at("Inscribed: ASH — what burns twice. The ward warms a stage.", 240)
+        } else {
+            g.notice_at("Inscribed: ASH — what burns twice.", 240)
+        }
+    } else if sim.count_of(g.pack, "item.emberroot") == 0 {
+        g.notice_at("Need one emberroot. Gather from the lane stock (E).", 180)
+    } else {
+        g.notice_at("The recipe refuses something else.", 180)
+    }
+}
+
+fn Game.cast(mut g: Game) {
+    let known: bool = false
+    for i in 0..g.pack.known_count {
+        if g.pack.known[i] == "spell.cinder_bolt" { known = true }
+    }
+    if !known {
+        g.notice_at("Inscribe Cinder Bolt first (K).", 180)
+        return
+    }
+    if sim.spend_cast(mut g.pack, "spell.cinder_bolt") {
+        g.flash = 9
+        g.notice_at("ASH — what burns twice. The emberroot is spent.", 180)
+        return
+    }
+    g.notice_at("No emberroot left in the pack.", 180)
 }
 
 fn ground(v: math.Vec3) -> motion.Direction { motion.Direction { x: v.x, z: v.z } }
@@ -98,6 +168,9 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.grimoire_seen = true
         g.grimoire = (g.grimoire + 1) % 4
     }
+    if g.k.actions.pressed("gather") { g.gather() }
+    if g.k.actions.pressed("inscribe") { g.inscribe() }
+    if g.k.actions.pressed("cast") { g.cast() }
     let go = ground(g.k.move_world()).limited()
     if g.k.actions.pressed("strike") {
         g.strike.press(if world(go).length() > 0.1 { go } else { ground(seq.heading(g.hero.yaw, 0.0)) })
@@ -110,6 +183,12 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     let feet = g.hero.body.pos
     g.court.step(mut g.k, feet)
     if g.flash > 0 { g.flash -= 1 }
+    if g.notice_ticks > 0 { g.notice_ticks -= 1 }
+    // Spatial tier of the HUD: the stock shows its marker only in reach.
+    if g.court.find("stock") is .Some(stock) {
+        let to = stock.add(math.Vec3.new(0.0, 0.6, 0.0)).sub(feet)
+        if to.length() <= 2.2 { g.k.agent.marker("gather", stock) }
+    }
     if g.court.find("dummy") is .Some(target) {
         g.k.agent.marker("staff", target)
         if g.strike.age >= motion.WINDUP && g.strike.age < motion.WINDUP + motion.ACTIVE {
@@ -141,8 +220,17 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.flash > 0 { if g.court.find("dummy") is .Some(p) {
         g.k.light(gfx.Light { pos: p.add(math.Vec3.Y), color: math.Vec3.new(2.0, 1.0, 0.25).scale(g.flash.to_f32()), range: 3.0, shadow: false })
     } }
-    if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
-    else if g.k.playing() && g.k.ticks < 420 { g.k.caption("WASD  Walk     Shift  Run     J / Click  Strike     C  Cloak     G  Grimoire") }
+    // The ward answers the village: a warm light at the court's far end that
+    // brightens with each stage earned. Diegetic consequence, no bar.
+    if g.pack.ward_stage > 0 {
+        let warm = g.pack.ward_stage.to_f32()
+        g.k.light(gfx.Light { pos: math.Vec3.new(0.0, 1.7, -4.0), color: math.Vec3.new(1.4, 0.7, 0.3).scale(warm), range: 7.0, shadow: false })
+    }
+    // Caption precedence: the transient notice first (2–4 s), then the
+    // grimoire page, then the controls hint that teaches E, K and L.
+    if g.notice_ticks > 0 { g.k.caption(g.notice) }
+    else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
+    else if g.k.playing() && g.k.ticks < 420 { g.k.caption("WASD  Walk     Shift  Run     J / Click  Strike     C  Cloak     E  Gather     K  Inscribe     L  Cast     G  Grimoire") }
     g.k.show()
 }
 
