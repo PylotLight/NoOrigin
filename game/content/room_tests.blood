@@ -64,3 +64,54 @@ test "each slice room presents the condition its signature reaction needs" {
     assert !room_has("room.junction", "spore bed") // passage carries nothing
     assert !room_has("room.treasure_hollow", "glyph wall") // prize is not reaction
 }
+
+// ---------------------------------------------------------------------------
+// The crypt walk: the descent the game opens, in order (roadmap L01). The
+// graph is authored per route; the walk follows it deterministically and
+// comes back with only the staged rooms — the ones with scenes.
+// ---------------------------------------------------------------------------
+
+test "the crypt walk descends the staged rooms in authored order" {
+    let walk = crypt_walk("way.standard")
+    assert walk.len() == 4
+    assert walk[0] == "room.narthex"
+    assert walk[1] == "room.combat_cell"
+    assert walk[2] == "room.root_vault"
+    assert walk[3] == "room.cantor_sanctum"
+}
+
+test "every way down walks the same staged rooms, and only staged rooms" {
+    // The three variants re-edge the graph — the flooded way loops the
+    // treasure hollow back into the vaults, the bloom hangs an extra way off
+    // the root vault — but the staged descent is the authored arc for all
+    // three, and every room it returns carries a scene.
+    for v in VARIANTS {
+        let walk = crypt_walk(v.id)
+        assert walk.len() == 4
+        assert walk[0] == "room.narthex"
+        assert walk[walk.len() - 1] == "room.cantor_sanctum"
+        for i in 0..walk.len() {
+            let staged: bool = false
+            for t in ROOM_TEMPLATES { if t.id == walk[i] && t.slice { staged = true } }
+            assert staged
+        }
+    }
+}
+
+test "an unknown way down starts at the narthex and goes no further" {
+    let lost = crypt_walk("way.unknown")
+    assert lost.len() == 1
+    assert lost[0] == "room.narthex"
+}
+
+test "the spell's status and the room's about read from the tables" {
+    // The cast's stimulus is the spell's own status; the descent's voice is
+    // the template's about. Both come from the tables, never from a string.
+    assert spell_status("spell.cinder_bolt") == "status.burn"
+    assert spell_status("spell.rime_ward") == "status.frozen"
+    assert spell_status("spell.spore_trap") == "status.focus_spring"
+    assert spell_status("spell.unknown") == ""
+    assert room_about("room.root_vault").contains("spore beds")
+    assert room_about("room.cantor_sanctum").contains("cantor")
+    assert room_about("room.unknown") == ""
+}

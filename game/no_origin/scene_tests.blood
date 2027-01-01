@@ -54,3 +54,20 @@ test "each slice scene stub parses clean, with a spawn and its tags" {
         assert stubs == 4
     }
 }
+
+test "the crypt walk's rooms all open, each with a spawn" {
+    // The descent the game opens is the descent the content authors: every
+    // room crypt_walk returns has a scene, it parses, and a player spawn
+    // stands in it. A staged room without a scene fails here, not in play.
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let walk = content.crypt_walk("way.standard")
+        assert walk.len() == 4
+        for i in 0..walk.len() {
+            let id: str = walk[i].clone()
+            let short = id[5..]
+            let g = kit.Ground.open("games/no_origin/assets/${short}.scene")?
+            assert std.text.join(g.problems, "\n") == ""
+            assert g.flat.find("start").is_some() // the courier can stand
+        }
+    }
+}

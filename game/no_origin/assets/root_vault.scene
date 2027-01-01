@@ -21,5 +21,5 @@ entity sporebed at=-2.6,0.14,-1.6 tags=spore_bed
 entity dampmoss at=2.4,0.14,-2.2 tags=damp_moss
   model file=tree.txt
 
-entity rootseam at=0.4,0.14,-3.4 tags=emberroot
+entity stock at=0.4,0.14,-3.4 tags=emberroot
   model file=paving.txt

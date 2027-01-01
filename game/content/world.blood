@@ -123,6 +123,12 @@ pub const CRYPT_GRAPH: [GraphEdge; 8] = [
     GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
 ]
 
+// What a room is, from its template — the voice of the descent.
+pub fn room_about(room_id: str) -> str {
+    for t in ROOM_TEMPLATES { if t.id == room_id { return t.about.clone() } }
+    ""
+}
+
 // The village ward, stage by stage (roadmap L02/N01: the refuge visibly
 // changes with the player's knowledge, not with a menu).
 pub const WARD_STAGES: [WardStageDef; 4] = [

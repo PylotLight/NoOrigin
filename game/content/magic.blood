@@ -102,6 +102,14 @@ pub struct RecipeDef {
 
 pub const STATIONS: [str; 3] = ["hearth", "workshop", "shrine"]
 
+// The stimulus a spell leaves on the world: the status it applies. The
+// reaction table answers to statuses, so this is what a cast asks a room —
+// the room's answer changes with the ground, never with the rule.
+pub fn spell_status(spell_id: str) -> str {
+    for s in SPELLS { if s.id == spell_id { return s.status.clone() } }
+    ""
+}
+
 pub const DISCOVERY_SITES: [str; 10] = [
     "discovery.practice_dummy",
     "discovery.hearth_maren",

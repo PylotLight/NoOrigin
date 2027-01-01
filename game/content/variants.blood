@@ -97,3 +97,61 @@ pub const VARIANTS: [VariantDef; 3] = [
         secret: "the BLOOM word grows where the vestry chest stood"
     },
 ]
+
+// ---------------------------------------------------------------------------
+// The descent, in order. A route's graph is authored and never rewired; the
+// walk is what the game actually opens: from the narthex, follow the edges,
+// at a branch take the first way to a room the game has staged, and where no
+// way leads to a staged room pass through the first way — the graph stays
+// whole, the walk stays deterministic. Stop where the loop closes. Only the
+// staged rooms come back: the ones with scenes, in the order they are met.
+// ---------------------------------------------------------------------------
+
+fn room_staged(room_id: str) -> bool {
+    for t in ROOM_TEMPLATES { if t.id == room_id { return t.slice } }
+    false
+}
+
+fn walked(path: Vec<str>, room_id: str) -> bool {
+    for i in 0..path.len() { if path[i] == room_id { return true } }
+    false
+}
+
+pub fn crypt_walk(route_id: str) -> Vec<str> {
+    let edges: Vec<GraphEdge> = Vec.new()
+    for v in VARIANTS {
+        if v.id != route_id { continue }
+        for i in 0..v.edge_count { edges.push(v.graph[i].clone()) }
+    }
+    let path: Vec<str> = Vec.new()
+    let at: str = "room.narthex"
+    path.push(at.clone())
+    let guard: u32 = 0
+    while guard < 24 {
+        guard = guard + 1
+        // First a way to a staged, unvisited room; failing that, the first
+        // way out at all, so unstaged rooms are passed through, not pruned.
+        let next: str = ""
+        for i in 0..edges.len() {
+            if edges[i].from != at { continue }
+            if room_staged(edges[i].to) && !walked(path, edges[i].to) {
+                next = edges[i].to.clone()
+                break
+            }
+        }
+        if next == "" {
+            for i in 0..edges.len() {
+                if edges[i].from == at {
+                    next = edges[i].to.clone()
+                    break
+                }
+            }
+        }
+        if next == "" || walked(path, next) { break }
+        path.push(next.clone())
+        at = next
+    }
+    let out: Vec<str> = Vec.new()
+    for i in 0..path.len() { if room_staged(path[i]) { out.push(path[i].clone()) } }
+    out
+}
