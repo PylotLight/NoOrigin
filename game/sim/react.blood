@@ -1,0 +1,54 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The reaction resolver — the world's half of the systemic loop (roadmap
+// L02; RND §3, §7 run 5). A *stimulus* is what the courier emits: a cast
+// spell, a burning status, an equipped modifier. A *condition* is what it
+// meets: a room's terrain, a creature's state, or something the courier
+// carries. Every reaction whose trigger matches and whose condition is
+// present fires; the predictable entries teach the language, the surprises
+// are what the journal files under "again?".
+//
+// This is pure over the content table — no engine, no renderer — so a room's
+// answer is testable before it is drawn, and a replay always answers the
+// same way (order follows the table). The scene's job is only to gather the
+// conditions present and ask.
+// ---------------------------------------------------------------------------
+
+// The conditions a courier's pack offers to whatever it casts into. The
+// table names two pack-meets — cold finds oil carried loose, fire finds the
+// emberroot the courier keeps — so the mapping lives here and the prose
+// stays the source of truth. A room contributes its own tags (terrain,
+// creatures, ground) on top of these; the scene joins the two sets and
+// hands the union to `react`.
+pub fn pack_conditions(pack: Pack) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    if count_of(pack, "item.lantern_oil") > 0 { out.push("lantern oil carried loose") }
+    if count_of(pack, "item.emberroot") > 0 { out.push("dropped emberroot") }
+    out
+}
+
+// Resolve one stimulus against the conditions present. A trigger may meet
+// several conditions at once and fire several reactions; the order follows
+// the table, so replays are stable. An unknown trigger simply meets nothing.
+pub fn react(trigger: str, present: Vec<str>) -> Vec<content.ReactionDef> {
+    let out: Vec<content.ReactionDef> = Vec.new()
+    for r in content.REACTIONS {
+        if r.trigger != trigger { continue }
+        let met: bool = false
+        for p in present {
+            if p == r.condition { met = true }
+        }
+        if met { out.push(r.clone()) }
+    }
+    out
+}
+
+// The journal's question: did this stimulus produce anything worth filing
+// under "again?" — a surprise the courier did not author.
+pub fn surprised(reactions: Vec<content.ReactionDef>) -> bool {
+    for r in reactions {
+        if r.surprise { return true }
+    }
+    false
+}

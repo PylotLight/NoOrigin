@@ -1,0 +1,92 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The reaction resolver's contract: a stimulus meets a room and the courier's
+// pack, and the table answers. Predictable entries teach; surprises are what
+// the journal files. Every assertion here is a room the renderer could draw.
+// ---------------------------------------------------------------------------
+
+test "a stimulus that meets one condition fires that reaction, result and all" {
+    let wet: Vec<str> = Vec.new()
+    wet.push("wet ground")
+    let fired = react("spell.rime_bolt", wet)
+    assert fired.len() == 1
+    assert fired[0].id == "reaction.rime_wetground"
+    assert fired[0].trigger == "spell.rime_bolt"
+    assert fired[0].condition == "wet ground"
+    assert !fired[0].result.is_empty() // the world has something to say
+    assert !fired[0].surprise // the predictable half of the cold word
+    assert !surprised(fired)
+}
+
+test "one stimulus can meet several conditions and fire several reactions" {
+    // Burn on a room with a spore bed and frozen ground: both answer.
+    let room: Vec<str> = Vec.new()
+    room.push("spore bed")
+    room.push("frozen ground")
+    let fired = react("status.burn", room)
+    assert fired.len() == 2
+    // Order follows the table: spore bed (line 66) before frozen ground (74).
+    assert fired[0].id == "reaction.burn_sporebed" && fired[0].surprise
+    assert fired[1].id == "reaction.burn_frozen" && !fired[1].surprise
+    assert surprised(fired) // the spore bed is the surprise
+}
+
+test "a stimulus that meets nothing present fires nothing" {
+    let bare: Vec<str> = Vec.new()
+    let none = react("status.burn", bare)
+    assert none.len() == 0
+    assert !surprised(none)
+    // An unknown trigger meets nothing either — it is simply not in the table.
+    let wet: Vec<str> = Vec.new()
+    wet.push("spore bed")
+    assert react("spell.not_written", wet).len() == 0
+}
+
+test "the courier's pack contributes the conditions it carries" {
+    // The starting kit carries lantern oil, so cold finds oil to congeal.
+    let pack = new_pack()
+    let carried = pack_conditions(pack)
+    assert carried.len() == 1
+    assert carried[0] == "lantern oil carried loose"
+    // Gather an emberroot and fire now meets the courier's kept root.
+    let _ = add(mut pack, "item.emberroot", 1)
+    let carried2 = pack_conditions(pack)
+    assert carried2.len() == 2
+    assert carried2[0] == "lantern oil carried loose"
+    assert carried2[1] == "dropped emberroot"
+    // An empty pack carries nothing to meet.
+    let empty = new_pack()
+    let _ = take_exact(mut empty, "item.lantern_oil", 2)
+    assert pack_conditions(empty).len() == 0
+}
+
+test "pack and room answer one stimulus together — the systemic loop, whole" {
+    // A courier carrying lantern oil casts Rime Bolt into a room with wet
+    // ground: the predictable ice patch fires, and the carried oil congeals.
+    let pack = new_pack()
+    let present = pack_conditions(pack)
+    present.push("wet ground")
+    let fired = react("spell.rime_bolt", present)
+    assert fired.len() == 2
+    assert fired[0].id == "reaction.rime_wetground" && !fired[0].surprise
+    assert fired[1].id == "reaction.frost_oil" && fired[1].surprise
+    assert surprised(fired) // the unintended cost of cold, filed under "again?"
+}
+
+test "every reaction in the table is resolvable and its trigger is real" {
+    // The resolver must be able to fire each authored row: present exactly
+    // its condition and it comes back, once, with its identity intact.
+    let count: u32 = 0
+    for r in content.REACTIONS {
+        let only: Vec<str> = Vec.new()
+        only.push(r.condition.clone())
+        let fired = react(r.trigger, only)
+        assert fired.len() == 1
+        assert fired[0].id == r.id
+        assert fired[0].result == r.result
+        assert fired[0].surprise == r.surprise
+        count += 1
+    }
+    assert count == 13 // the table's own count, proven resolvable
+}

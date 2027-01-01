@@ -94,7 +94,7 @@ baseline: content + sim + motion = 37/37.
 - [x] Wire `no_origin` to depend on `content` (package dep + first consumer): the court scene now reads `content.GRIMOIRE` — G cycles four pages of Holding words and meanings in the caption. Data path proven end to end.
 - [x] Sim transactions (L02 core): `game/sim` package — pack state (slots/known/equipped/knowledge/beats/ward/lantern/supplies), gather `add` (merge-first, partial, never silent), atomic `take_exact`/`craft`/`spend_cast`, `equip`, `ward_refresh` recomputed from knowledge+beats+shards; 7 tests; engine 37/37.
 - [x] Scene-side wiring: `no_origin` consumes `sim` — E gathers from the court's stock (stated remainders), K inscribes Cinder Bolt (craft → learn → ward_refresh), L casts (spend → flash); three-tier HUD: contextual stock marker in reach, 3–4 s transient notices with caption precedence, ward light that brightens per stage instead of a bar; controls hint teaches E/K/L.
-- [ ] Reaction sim for REACTIONS (trigger × state → result) against the pack and room state.
+- [x] Reaction sim for REACTIONS (trigger × state → result) against the pack and room state: `game/sim/react.blood` — `react(trigger, present)` resolves the table once as a global rule; `pack_conditions` derives the courier's contribution (carried oil, kept emberroot); `surprised` feeds the journal's "again?" shelf; 6 tests incl. full-table resolvability (all 13 rows fire on their own condition); engine 43/43.
 - [ ] Journal entries generated from KNOWLEDGE/CODEX_TRACKS; spellbook from SPELLS/RECIPES/GRIMOIRE.
 - [x] Seeded loot stream per room (`LootTable.stream`: guaranteed pity + weighted picks, merged, stack-bounded) + `route_for_seed` + 1000-seed route/stream/connectivity test (P01).
 - [ ] Room template scene stubs (`.scene` files per template role) for L01.
@@ -105,11 +105,10 @@ baseline: content + sim + motion = 37/37.
 ## Next actions (ordered)
 
 1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera.
-2. **content branch:** reaction sim for REACTIONS (trigger × state → result) against the pack and room state — the last L02 item. *(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring; Bloodshot attempt + renders `ad4ede2`.)*
-3. **content branch:** journal entries from KNOWLEDGE/CODEX_TRACKS; spellbook from SPELLS/RECIPES/GRIMOIRE.
-4. **both:** room template scene stubs for the slice rooms (L01).
-5. **content branch:** FX/SFX donor pass from `library/effects` + original recipes (F01).
-6. **content branch:** balance pass — damage formula with armor, focus/stamina economy, lantern drain per depth tier.
+2. **content branch:** journal entries from KNOWLEDGE/CODEX_TRACKS; spellbook from SPELLS/RECIPES/GRIMOIRE. *(Landed since the list was written: no_origin → content wiring `a47585b`; sim transactions `08472ec` + court-scene wiring `e75e566`; reaction sim; Bloodshot attempt + renders `ad4ede2`.)*
+3. **both:** room template scene stubs for the slice rooms (L01) — the stubs should declare each room's condition tags so `sim.react` has rooms to answer.
+4. **content branch:** FX/SFX donor pass from `library/effects` + original recipes (F01).
+5. **content branch:** balance pass — damage formula with armor, focus/stamina economy, lantern drain per depth tier.
 
 ## Known risks
 

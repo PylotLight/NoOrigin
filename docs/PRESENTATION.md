@@ -154,8 +154,8 @@ no arbitration.
 | Layer | State |
 |---|---|
 | Content data | **Live:** 17 zones, 21 place cards, 4 essences × 4 forms × 3 modifiers, 12 spells, 12 recipes, 16 actions, 8 statuses, 13 reactions, grimoire + 5 fragments + 3 depth tiers, 29 items, 8 material-use rows, 6 forge recipes, 8 loot tables with seeded streams + route-by-seed, 3 route variants, 4 characters, 4 enemies, 2 regions, 7 room templates, crypt graph. |
-| Sim rules | **Live:** `game/sim` pack — slots/stacks/merge-first gather, atomic craft & cast, equip slots, knowledge/beats, ward recomputation, lantern/supplies; 7 tests. The court scene now runs it end to end: gather (E), inscribe (K), cast (L), ward light brightening per stage. |
-| Validation | **37 tests green** (content 27 + sim 7 + motion 3; `check`/`lint` 0 findings); engine workspace 37/37. Ids, references, graph connectivity, loot determinism and streams, fractal discipline, cast costs, variant connectivity, pack transactions. |
+| Sim rules | **Live:** `game/sim` pack — slots/stacks/merge-first gather, atomic craft & cast, equip slots, knowledge/beats, ward recomputation, lantern/supplies; 7 tests. Plus the **reaction resolver** — `react(trigger, present)` resolves REACTIONS once as a global rule, `pack_conditions` derives the courier's contribution, `surprised` feeds the journal; 6 tests. The court scene runs the pack end to end: gather (E), inscribe (K), cast (L), ward light brightening per stage. |
+| Validation | **43 tests green** (content 27 + sim 13 + motion 3; `check`/`lint` 0 findings); engine workspace 43/43. Ids, references, graph connectivity, loot determinism and streams, fractal discipline, cast costs, variant connectivity, pack transactions, full-table reaction resolvability. |
 | Docs | STORY · WORLD · CONTENT (+v2 addendum) · RND · ART_BIBLE · CHECKLIST · OVERNIGHT. |
 | Feel lab (astra) | Court scene, strike timeline, cloak toggle, 8-heading motion tests — on `main`, untracked; now extended with the pack loop (gather/inscribe/cast + three-tier HUD). |
 | Not yet | Journal/spellbook screens, scenes per room template, VFX/SFX, physical-Mac capture (E02). |
