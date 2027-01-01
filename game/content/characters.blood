@@ -34,7 +34,7 @@ pub struct EnemyDef {
     pub about: str = ""
 }
 
-pub const CHARACTERS: [CharacterDef; 3] = [
+pub const CHARACTERS: [CharacterDef; 4] = [
     CharacterDef {
         id: "char.courier"
         name: "The Courier"
@@ -70,6 +70,18 @@ pub const CHARACTERS: [CharacterDef; 3] = [
         beats: ["", "", "", ""]
         beat_count: 0
         about: "The apprentice who keeps the ward-arch clean and follows the courier at a respectful distance. Hints, errands and the village's future; never a quest gate."
+    },
+    CharacterDef {
+        id: "char.hollow"
+        name: "The Hollow Courier"
+        role: "other delver"
+        rig: "courier"
+        home: "region.underchapel"
+        dialogue: ["(They answer with a question. So do you.)", "My lantern? It went out at the shrine. I kept the word.", "Don't read the vestry marks. You'll want to."]
+        dialogue_count: 3
+        beats: ["", "", "", ""]
+        beat_count: 0
+        about: "Another courier who went down three runs ago and came back changed, or didn't. Met below — helping, competing, or evidenced by a dropped satchel. Their fate surfaces through Maren's ledger and Pell's counting."
     },
 ]
 

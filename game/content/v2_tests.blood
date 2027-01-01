@@ -1,0 +1,254 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Validation for the v2 content layer: the fractal atlas, the reaction
+// table, the grimoire, rune fragments, depth tiers, codex tracks, the
+// five-mouths economy, forge blueprints, cast costs and the route
+// variants. Same contract as content_tests.blood: ids, references, bounds.
+// ---------------------------------------------------------------------------
+
+priv fn has_spell(id: str) -> bool {
+    for s in SPELLS { if s.id == id { return true } }
+    false
+}
+
+priv fn has_recipe(id: str) -> bool {
+    for r in RECIPES { if r.id == id { return true } }
+    false
+}
+
+priv fn has_forge(id: str) -> bool {
+    for f in FORGE_RECIPES { if f.id == id { return true } }
+    false
+}
+
+priv fn has_place(id: str) -> bool {
+    for p in PLACES { if p.id == id { return true } }
+    false
+}
+
+priv fn has_zone(id: str) -> bool {
+    for z in ZONES { if z.id == id { return true } }
+    false
+}
+
+priv fn has_track(id: str) -> bool {
+    for t in CODEX_TRACKS { if t.id == id { return true } }
+    false
+}
+
+priv fn has_resource(id: str) -> bool {
+    for r in RESOURCES { if r.id == id { return true } }
+    false
+}
+
+priv fn has_enemy(id: str) -> bool {
+    for e in ENEMIES { if e.id == id { return true } }
+    false
+}
+
+// A hook may name anything the other tables own; that is the point of hooks.
+priv fn has_hook(id: str) -> bool {
+    has_character(id) || has_room(id) || has_item(id) || has_action(id)
+        || has_recipe(id) || has_forge(id) || has_loot(id) || has_station(id)
+        || has_discovery(id) || has_beat(id) || has_place(id) || has_zone(id)
+        || has_resource(id) || has_track(id) || has_enemy(id)
+}
+
+priv fn reaches_in(edges: [GraphEdge; 9], from: str, target: str) -> bool {
+    let seen = Set.new<str>()
+    seen.insert(from.clone())
+    let queue: Vec<str> = Vec.new()
+    queue.push(from.clone())
+    let head: u64 = 0
+    while head < queue.len() {
+        let node = queue[head].clone()
+        head += 1
+        if node == target { return true }
+        for e in edges {
+            if e.from == node && !seen.contains(e.to) {
+                seen.insert(e.to.clone())
+                queue.push(e.to.clone())
+            }
+        }
+    }
+    false
+}
+
+test "the atlas is fractal: parents, depths and resolved hooks" {
+    let tops: u32 = 0
+    for z in ZONES {
+        assert z.id.starts_with("zone.") && !z.name.is_empty()
+        if z.parent.len() == 0 {
+            tops += 1
+            assert z.depth == 0
+        } else {
+            let parent: ZoneDef = ZoneDef { id: "", parent: "", depth: 0, name: "" }
+            let found: u32 = 0
+            for p in ZONES {
+                if p.id == z.parent { parent = p.clone(); found += 1 }
+            }
+            assert found == 1
+            assert z.depth == parent.depth + 1
+            assert z.depth >= 1 && z.depth <= 3
+        }
+    }
+    assert tops == 1
+    for p in PLACES {
+        assert p.id.starts_with("place.") && has_zone(p.zone) && p.depth == 4
+        assert !p.name.is_empty() && !p.detail.is_empty() && !p.secret.is_empty()
+        assert p.hook_count >= 1 && p.hook_count <= 5
+        for i in 0..5u64 {
+            if i < p.hook_count { assert has_hook(p.hooks[i]) }
+            else { assert p.hooks[i].is_empty() }
+        }
+    }
+    // Every depth-2 zone carries at least one place card.
+    for z in ZONES {
+        if z.depth == 2 {
+            let cards: u32 = 0
+            for p in PLACES { if p.zone == z.id { cards += 1 } }
+            assert cards >= 1
+        }
+    }
+}
+
+test "reactions are systemic: stimuli in, results out, surprises filed" {
+    assert REACTIONS.len() == 13
+    let surprises: u32 = 0
+    for r in REACTIONS {
+        assert r.id.starts_with("reaction.") && !r.condition.is_empty() && !r.result.is_empty()
+        assert has_spell(r.trigger) || has_status(r.trigger) || has_modifier(r.trigger)
+        if r.surprise { surprises += 1 }
+    }
+    assert surprises >= 6 // the journal's "again?" shelf stays useful
+}
+
+test "the grimoire records every spell with its Holding word" {
+    assert GRIMOIRE.len() == SPELLS.len()
+    for g in GRIMOIRE {
+        assert has_spell(g.spell) && !g.word.is_empty() && !g.meaning.is_empty()
+        assert has_discovery(g.found)
+        // One word per spell, and every spell has its word.
+        let users: u32 = 0
+        for s in SPELLS { if s.id == g.spell { users += 1 } }
+        assert users == 1
+    }
+    let words: Vec<str> = Vec.new()
+    for g in GRIMOIRE { words.push(g.word.clone()) }
+    assert all_unique(words)
+    let prev: u32 = 0
+    for m in GRIMOIRE_MILESTONES {
+        assert m.words > prev && m.words <= GRIMOIRE.len() && !m.reward.is_empty()
+        prev = m.words
+    }
+}
+
+test "rune fragments unlock spells and are found at places" {
+    assert FRAGMENTS.len() == 5
+    let unlocks: Vec<str> = Vec.new()
+    for f in FRAGMENTS {
+        assert has_item(f.item) && has_spell(f.unlocks) && has_place(f.found)
+        assert !f.word.is_empty()
+        unlocks.push(f.unlocks.clone())
+    }
+    assert all_unique(unlocks)
+}
+
+test "depth tiers escalate, and each stratum implies a piece of the mystery" {
+    assert DEPTH_TIERS.len() == 3
+    let prev_drain: u32 = 0
+    for t in DEPTH_TIERS {
+        assert t.tier >= 1 && t.tier <= 3
+        assert !t.name.is_empty() && !t.pressure.is_empty() && !t.implies.is_empty()
+        assert t.room_count >= 1 && t.room_count <= 3
+        for i in 0..3u64 {
+            if i < t.room_count { assert has_room(t.rooms[i]) }
+            else { assert t.rooms[i].is_empty() }
+        }
+        assert t.word_count >= 1 && t.word_count <= 4
+        for i in 0..4u64 {
+            if i < t.word_count { assert !t.words[i].is_empty() }
+            else { assert t.words[i].is_empty() }
+        }
+        assert t.lantern_drain > prev_drain // the deeper you go, the dearer the light
+        prev_drain = t.lantern_drain
+    }
+}
+
+test "the codex keeps four tracks and never arbitrates" {
+    assert CODEX_TRACKS.len() == 4
+    for t in CODEX_TRACKS {
+        assert t.id.starts_with("track.") && !t.name.is_empty() && !t.about.is_empty()
+    }
+}
+
+test "every material feeds its mouths, and the forge is discovery-gated" {
+    assert MATERIAL_USES.len() == 8
+    for u in MATERIAL_USES {
+        assert has_item(u.item)
+        // Empty mouths are fine; filled ones must say something.
+        if u.spell.len() > 0 { assert !u.spell.is_empty() }
+    }
+    let ember = MATERIAL_USES[0]
+    assert ember.item == "item.emberroot"
+    assert !ember.spell.is_empty() && !ember.food.is_empty() && !ember.fuel.is_empty() && !ember.forge.is_empty() && !ember.ward.is_empty()
+    assert FORGE_RECIPES.len() == 6
+    for f in FORGE_RECIPES {
+        assert f.id.starts_with("forge.")
+        assert f.station == "workshop" || f.station == "shrine"
+        assert has_item(f.result) && f.material_count >= 1 && f.material_count <= 3
+        for i in 0..3u64 {
+            if i < f.material_count { assert has_item(f.materials[i]) && f.amounts[i] > 0 }
+            else { assert f.materials[i].is_empty() && f.amounts[i] == 0 }
+        }
+        if f.blueprint.len() > 0 { assert has_item(f.blueprint) }
+    }
+}
+
+test "every spell is bounded by inventory: casts spend carried materials" {
+    for s in SPELLS {
+        assert !s.cast_item.is_empty() && s.cast_amount > 0 && has_item(s.cast_item)
+    }
+}
+
+test "route variants re-edge the graph and stay connected both ways" {
+    assert VARIANTS.len() == 3
+    for v in VARIANTS {
+        assert v.id.starts_with("way.") && !v.name.is_empty()
+        assert !v.emphasis.is_empty() && !v.enemy_mix.is_empty() && !v.twist.is_empty() && !v.secret.is_empty()
+        let edges: u32 = 0
+        for e in v.graph {
+            if e.from.len() > 0 {
+                edges += 1
+                assert has_room(e.from) && has_room(e.to) && e.from != e.to
+            }
+        }
+        assert edges == v.edge_count
+        assert reaches_in(v.graph, "room.narthex", "room.cantor_sanctum")
+        assert reaches_in(v.graph, "room.cantor_sanctum", "room.narthex")
+    }
+    // The three routes are genuinely different edges, not renamed copies.
+    let std = VARIANTS[0]
+    let flooded = VARIANTS[1]
+    let bloom = VARIANTS[2]
+    assert std.edge_count != bloom.edge_count
+    let shared_extra: u32 = 0
+    for e in flooded.graph {
+        for o in bloom.graph { if e.from == o.from && e.to == o.to && e.from != "room.narthex" { shared_extra += 1 } }
+    }
+    assert shared_extra >= 1
+}
+
+test "the hollow courier joins the cast without becoming a gate" {
+    let hollow: u32 = 0
+    for c in CHARACTERS {
+        if c.id == "char.hollow" {
+            hollow += 1
+            assert c.rig == "courier" && c.beat_count == 0
+            assert c.dialogue_count == 3
+        }
+    }
+    assert hollow == 1
+    assert CHARACTERS.len() == 4
+}

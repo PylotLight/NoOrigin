@@ -80,6 +80,8 @@ pub struct SpellDef {
     pub action: str
     pub status: str = ""
     pub duration: u32 = 0
+    pub cast_item: str = "" // carried material each cast spends; magic is bounded by inventory
+    pub cast_amount: u32 = 0
     pub about: str = ""
 }
 
@@ -98,15 +100,19 @@ pub struct RecipeDef {
     pub about: str = ""
 }
 
-pub const STATIONS: [str; 2] = ["hearth", "shrine"]
+pub const STATIONS: [str; 3] = ["hearth", "workshop", "shrine"]
 
-pub const DISCOVERY_SITES: [str; 6] = [
+pub const DISCOVERY_SITES: [str; 10] = [
     "discovery.practice_dummy",
     "discovery.hearth_maren",
     "discovery.glyph_narthex",
     "discovery.pool_nave",
     "discovery.vault_spores",
     "discovery.shrine_crypt",
+    "discovery.vestry_chest",
+    "discovery.warden_stair",
+    "discovery.sanctum_choir",
+    "discovery.sanctum_seal",
 ]
 
 pub const TRAITS: [TraitDef; 8] = [
@@ -120,24 +126,27 @@ pub const TRAITS: [TraitDef; 8] = [
     TraitDef { id: "trait.old_magic", name: "Old magic", about: "Written before the forgetting; glyphs and seals answer to it." },
 ]
 
-pub const ESSENCES: [EssenceDef; 3] = [
+pub const ESSENCES: [EssenceDef; 4] = [
     EssenceDef { id: "essence.cinder", element: .Cinder, name: "Cinder", color: "#ff8a3d", about: "Fire that remembers: burn, ignite, thaw." },
     EssenceDef { id: "essence.rime", element: .Rime, name: "Rime", color: "#8fd8e8", about: "Stillness that holds: slow, quench, freeze." },
     EssenceDef { id: "essence.spore", element: .Spore, name: "Spore", color: "#a8d878", about: "Growth that returns: heal, reveal, attract." },
+    EssenceDef { id: "essence.shadow", element: .Shadow, name: "Shadow", color: "#6f5fa8", about: "The kept dark: hush, veil, and show what hides by covering it." },
 ]
 
-pub const FORMS: [FormDef; 3] = [
+pub const FORMS: [FormDef; 4] = [
     FormDef { id: "form.bolt", delivery: .Bolt, name: "Bolt", about: "The effect thrown; travels, lands, and stops at the first body or wall." },
     FormDef { id: "form.ward", delivery: .Ward, name: "Ward", about: "The effect placed; holds a line or a patch of ground until answered." },
+    FormDef { id: "form.trap", delivery: .Trap, name: "Trap", about: "The effect set and waiting; springs when the ground is crossed." },
     FormDef { id: "form.aura", delivery: .Aura, name: "Aura", about: "The effect worn; a circle that follows the courier and changes what is near." },
 ]
 
-pub const MODIFIERS: [ModifierDef; 2] = [
+pub const MODIFIERS: [ModifierDef; 3] = [
     ModifierDef { id: "mod.linger", tweak: .Linger, name: "Linger", about: "Lasts far longer; costs an extra catalyst at the station." },
-    ModifierDef { id: "mod.spread", tweak: .Spread, name: "Spread", about: "Covers ground instead of a point; later, with Chain." },
+    ModifierDef { id: "mod.spread", tweak: .Spread, name: "Spread", about: "Covers ground instead of a point; fire runs through combustible terrain." },
+    ModifierDef { id: "mod.chain", tweak: .Chain, name: "Chain", about: "The effect leaps: once more, to the next thing that can carry it." },
 ]
 
-pub const STATUSES: [StatusDef; 7] = [
+pub const STATUSES: [StatusDef; 8] = [
     StatusDef { id: "status.burn", kind: .Burn, stack: 3, interval: 30, duration: 180, power: 2, about: "Ticks damage; thaws frozen things; lights the combustible." },
     StatusDef { id: "status.slowed", kind: .Slowed, stack: 1, interval: 0, duration: 240, power: -30, about: "Moves and winds up slower, by this many percent." },
     StatusDef { id: "status.stagger", kind: .Stagger, stack: 1, interval: 0, duration: 36, power: 0, about: "A brief interruption after a heavy hit; caps repeated stuns." },
@@ -145,11 +154,12 @@ pub const STATUSES: [StatusDef; 7] = [
     StatusDef { id: "status.frozen", kind: .Frozen, stack: 1, interval: 0, duration: 300, power: 0, about: "Held still; traversable when it is shallow water." },
     StatusDef { id: "status.lit", kind: .Lit, stack: 1, interval: 0, duration: 0, power: 0, about: "Burning or warded light; wards and glyphs read it until answered." },
     StatusDef { id: "status.focus_spring", kind: .FocusSpring, stack: 1, interval: 60, duration: 0, power: 2, about: "Focus returns while the spore circle holds." },
+    StatusDef { id: "status.shrouded", kind: .Shrouded, stack: 1, interval: 0, duration: 300, power: 0, about: "Dimmed and hushed; hidden writing shows by contrast; the lantern costs more while it is worn." },
 ]
 
 // Hero actions. Timings are the roadmap's initial tuning sheet (section 5);
 // strike timing here must agree with game/motion's Strike constants.
-pub const HERO_ACTIONS: [ActionDef; 7] = [
+pub const HERO_ACTIONS: [ActionDef; 11] = [
     ActionDef { id: "action.staff_strike", owner: "hero", kind: .Melee, startup: 7, active: 3, recovery: 12, reach: 1.3, arc: 90.0, damage: 10, clip: "sweep", telegraph: "tell_staff", about: "The baseline attack: a 1.3 m arc that always works, with or without materials." },
     ActionDef { id: "action.dodge", owner: "hero", kind: .Dodge, startup: 2, active: 12, recovery: 10, reach: 2.0, stamina: 15, iframe_from: 4, iframe_to: 10, clip: "dodge", telegraph: "dust_arc", about: "A committed 2 m push; invulnerable only mid-window." },
     ActionDef { id: "action.cinder_bolt", owner: "hero", kind: .Bolt, startup: 12, active: 1, recovery: 15, reach: 5.0, focus: 6, status: "status.burn", clip: "cast", telegraph: "charge_ring", about: "A swept missile that burns; stops at the first body or wall." },
@@ -157,6 +167,10 @@ pub const HERO_ACTIONS: [ActionDef; 7] = [
     ActionDef { id: "action.rime_bolt", owner: "hero", kind: .Bolt, startup: 12, active: 1, recovery: 15, reach: 5.0, focus: 6, status: "status.slowed", clip: "cast", telegraph: "charge_ring", about: "A cold lance; slows what it lands on and quenches flame." },
     ActionDef { id: "action.rime_ward", owner: "hero", kind: .Ward, startup: 18, active: 1, recovery: 16, reach: 1.5, focus: 8, status: "status.frozen", clip: "cast", telegraph: "rune_seed", about: "Freezes marked shallow water into traversable ice, or slows a boundary." },
     ActionDef { id: "action.spore_aura", owner: "hero", kind: .Aura, startup: 20, active: 1, recovery: 20, reach: 1.8, focus: 10, status: "status.focus_spring", clip: "cast", telegraph: "spore_burst", about: "A moving circle of calm: focus returns, visibility thins, burrowers notice." },
+    ActionDef { id: "action.cinder_trap", owner: "hero", kind: .Trap, startup: 20, active: 1, recovery: 18, reach: 1.2, focus: 7, status: "status.burn", clip: "cast", telegraph: "trap_seed", about: "Set and wait; springs when the ground is crossed, and runs through dry terrain." },
+    ActionDef { id: "action.spore_trap", owner: "hero", kind: .Trap, startup: 18, active: 1, recovery: 16, reach: 1.2, focus: 7, status: "status.focus_spring", clip: "cast", telegraph: "spore_burst", about: "A trap of spore-light: mends the courier who crosses it; the burrowers notice." },
+    ActionDef { id: "action.shadow_bolt", owner: "hero", kind: .Bolt, startup: 12, active: 1, recovery: 15, reach: 5.0, focus: 6, status: "status.shrouded", clip: "cast", telegraph: "charge_ring", about: "A dart of hush: shrouds what it strikes; hidden things show by contrast." },
+    ActionDef { id: "action.shadow_ward", owner: "hero", kind: .Ward, startup: 18, active: 1, recovery: 16, reach: 1.5, focus: 8, status: "status.shrouded", clip: "cast", telegraph: "rune_seed", about: "A kept dark: reveals hidden writing; burrowers won't look at it." },
 ]
 
 // Enemy actions. One major telegraph at a time in the first room.
@@ -176,16 +190,25 @@ pub fn action_ids() -> Vec<str> {
     out
 }
 
-pub const SPELLS: [SpellDef; 6] = [
-    SpellDef { id: "spell.cinder_bolt", essence: "essence.cinder", form: "form.bolt", action: "action.cinder_bolt", status: "status.burn", duration: 180, about: "Ignites combustible objects and burns foes; the vertical slice's first spell." },
-    SpellDef { id: "spell.cinder_ward", essence: "essence.cinder", form: "form.ward", action: "action.cinder_ward", status: "status.lit", duration: 900, about: "A short-lived boundary that catches dry vines and warms rest." },
-    SpellDef { id: "spell.rime_bolt", essence: "essence.rime", form: "form.bolt", action: "action.rime_bolt", status: "status.slowed", duration: 240, about: "Slows its target and extinguishes flame." },
-    SpellDef { id: "spell.rime_ward", essence: "essence.rime", form: "form.ward", action: "action.rime_ward", status: "status.frozen", duration: 300, about: "Freezes marked shallow water into temporary ice, or slows a boundary." },
-    SpellDef { id: "spell.spore_aura", essence: "essence.spore", form: "form.aura", action: "action.spore_aura", status: "status.focus_spring", duration: 0, about: "Regenerates focus at the cost of visibility and creature attention." },
-    SpellDef { id: "spell.cinder_ward_linger", essence: "essence.cinder", form: "form.ward", modifier: "mod.linger", action: "action.cinder_ward", status: "status.lit", duration: 2700, about: "The same ward, inscribed to last a whole expedition; needs lantern oil." },
+// Twelve inscriptions: the curated grammar table. Each spell consumes the
+// carried material it is inscribed from — the same root that feeds food,
+// fuel, forge and ward. The grimoire records the Holding word for each.
+pub const SPELLS: [SpellDef; 12] = [
+    SpellDef { id: "spell.cinder_bolt", essence: "essence.cinder", form: "form.bolt", action: "action.cinder_bolt", status: "status.burn", duration: 180, cast_item: "item.emberroot", cast_amount: 1, about: "Ignites combustible objects and burns foes; the vertical slice's first spell." },
+    SpellDef { id: "spell.cinder_ward", essence: "essence.cinder", form: "form.ward", action: "action.cinder_ward", status: "status.lit", duration: 900, cast_item: "item.emberroot", cast_amount: 1, about: "A short-lived boundary that catches dry vines and warms rest." },
+    SpellDef { id: "spell.rime_bolt", essence: "essence.rime", form: "form.bolt", action: "action.rime_bolt", status: "status.slowed", duration: 240, cast_item: "item.rimecap", cast_amount: 1, about: "Slows its target and extinguishes flame." },
+    SpellDef { id: "spell.rime_ward", essence: "essence.rime", form: "form.ward", action: "action.rime_ward", status: "status.frozen", duration: 300, cast_item: "item.rimecap", cast_amount: 1, about: "Freezes marked shallow water into temporary ice, or slows a boundary." },
+    SpellDef { id: "spell.spore_aura", essence: "essence.spore", form: "form.aura", action: "action.spore_aura", status: "status.focus_spring", duration: 0, cast_item: "item.spore_puff", cast_amount: 1, about: "A healing cloud that follows: focus returns, visibility thins, and creatures are drawn to it." },
+    SpellDef { id: "spell.cinder_ward_linger", essence: "essence.cinder", form: "form.ward", modifier: "mod.linger", action: "action.cinder_ward", status: "status.lit", duration: 2700, cast_item: "item.lantern_oil", cast_amount: 1, about: "The same ward, inscribed to last a whole expedition; the oil holds the word." },
+    SpellDef { id: "spell.rime_ward_linger", essence: "essence.rime", form: "form.ward", modifier: "mod.linger", action: "action.rime_ward", status: "", duration: 1800, cast_item: "item.rimecap", cast_amount: 1, about: "The wall word: a temporary ice wall that redirects enemies, then melts to a slow patch. The wall is terrain, not a status." },
+    SpellDef { id: "spell.cinder_trap_spread", essence: "essence.cinder", form: "form.trap", modifier: "mod.spread", action: "action.cinder_trap", status: "status.burn", duration: 180, cast_item: "item.dry_web", cast_amount: 1, about: "A fire-trap that runs through combustible terrain in one chain." },
+    SpellDef { id: "spell.spore_trap", essence: "essence.spore", form: "form.trap", action: "action.spore_trap", status: "status.focus_spring", duration: 0, cast_item: "item.spore_puff", cast_amount: 1, about: "A healing trap that mends the courier who crosses it — and lures what is hungry." },
+    SpellDef { id: "spell.shadow_ward", essence: "essence.shadow", form: "form.ward", action: "action.shadow_ward", status: "status.shrouded", duration: 300, cast_item: "item.drowned_bell", cast_amount: 1, about: "A kept dark that reveals hidden writing; burrowers won't look at it." },
+    SpellDef { id: "spell.shadow_bolt", essence: "essence.shadow", form: "form.bolt", action: "action.shadow_bolt", status: "status.shrouded", duration: 300, cast_item: "item.drowned_bell", cast_amount: 1, about: "A dart of hush: shrouds what it strikes; hidden things show by contrast." },
+    SpellDef { id: "spell.rime_bolt_chain", essence: "essence.rime", form: "form.bolt", modifier: "mod.chain", action: "action.rime_bolt", status: "status.slowed", duration: 240, cast_item: "item.rimecap", cast_amount: 1, about: "The cold word leaps: once more, to the next wet or frozen target." },
 ]
 
-pub const RECIPES: [RecipeDef; 6] = [
+pub const RECIPES: [RecipeDef; 12] = [
     RecipeDef {
         id: "recipe.cinder_bolt"
         spell: "spell.cinder_bolt"
@@ -251,5 +274,71 @@ pub const RECIPES: [RecipeDef; 6] = [
         discovery: "discovery.shrine_crypt"
         uses: ["Keep a ward lit through a whole expedition.", "Hold the inner gate open while the seal is read."]
         about: "The crypt shrine's inscription: linger costs oil and patience."
+    },
+    RecipeDef {
+        id: "recipe.rime_ward_linger"
+        spell: "spell.rime_ward_linger"
+        station: "hearth"
+        reagents: ["item.rimecap", "item.rimecap", "item.fragment_stay"]
+        amounts: [1, 1, 1]
+        reagent_count: 3
+        discovery: "discovery.warden_stair"
+        uses: ["Raise a temporary ice wall that redirects enemies.", "Bridge deep water for one crossing, then leave it slow."]
+        about: "The wall word, found on the flooded step: STAY, cut from its sentence."
+    },
+    RecipeDef {
+        id: "recipe.cinder_trap_spread"
+        spell: "spell.cinder_trap_spread"
+        station: "hearth"
+        reagents: ["item.emberroot", "item.dry_web", ""]
+        amounts: [1, 1, 0]
+        reagent_count: 2
+        discovery: "discovery.vestry_chest"
+        uses: ["Set a fire-trap that runs through dry ground.", "Clear a web-choked lane in one chain."]
+        about: "The vestry chest's lesson: fire that is set can also run."
+    },
+    RecipeDef {
+        id: "recipe.spore_trap"
+        spell: "spell.spore_trap"
+        station: "hearth"
+        reagents: ["item.spore_puff", "item.damp_moss", ""]
+        amounts: [1, 1, 0]
+        reagent_count: 2
+        discovery: "discovery.vault_spores"
+        uses: ["Mend the courier who crosses it.", "Lure a burrower off the lane and into the light."]
+        about: "The bloom word, waited for: BLOOM-WAIT, a trap that heals instead of burns."
+    },
+    RecipeDef {
+        id: "recipe.shadow_ward"
+        spell: "spell.shadow_ward"
+        station: "shrine"
+        reagents: ["item.chapel_stone", "item.fragment_veil", ""]
+        amounts: [1, 1, 0]
+        reagent_count: 2
+        discovery: "discovery.sanctum_seal"
+        uses: ["Hang a dark that reveals hidden writing.", "Make a ward the burrowers will not look at."]
+        about: "The veil word from the seal stone: dark kept is dark given."
+    },
+    RecipeDef {
+        id: "recipe.shadow_bolt"
+        spell: "spell.shadow_bolt"
+        station: "shrine"
+        reagents: ["item.drowned_bell", "", ""]
+        amounts: [1, 0, 0]
+        reagent_count: 1
+        discovery: "discovery.sanctum_choir"
+        uses: ["Shroud a foe and read what it hides.", "Quiet a lantern to read a dark inscription."]
+        about: "The hush word, sung by the drowned choir: the bell that rang under water."
+    },
+    RecipeDef {
+        id: "recipe.rime_bolt_chain"
+        spell: "spell.rime_bolt_chain"
+        station: "hearth"
+        reagents: ["item.rimecap", "item.damp_moss", ""]
+        amounts: [1, 1, 0]
+        reagent_count: 2
+        discovery: "discovery.shrine_crypt"
+        uses: ["Leap the cold word between wet targets.", "Freeze a whole shallows path in one casting."]
+        about: "The onward word, inscribed at the shrine pool: STILL-ONWARD."
     },
 ]

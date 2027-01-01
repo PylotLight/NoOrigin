@@ -1,0 +1,155 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The language layer (roadmap §8 + RND.md §§2, 5, 6):
+//
+//   REACTIONS     (trigger, condition) -> result. Systemic interactions:
+//                 traits are the stimuli, spells output them, materials
+//                 listen. Predictable entries teach; surprises reward.
+//   GRIMOIRE      the permanent record: one Holding word per spell, with
+//                 the site it was found at. Discovery, not levels.
+//   FRAGMENTS     rune fragments: letters of the Holding, found below and
+//                 unlocked in the grimoire. Depth is vocabulary.
+//   DEPTH_TIERS   strata as narrative layers: each tier implies a piece of
+//                 the mystery and costs more lantern light.
+//   CODEX_TRACKS  the journal's four tracks; fragments arrive out of order
+//                 and some of them disagree, on purpose.
+// ---------------------------------------------------------------------------
+
+pub struct ReactionDef {
+    pub id: str
+    pub trigger: str // spell, status or modifier id that outputs the stimulus
+    pub condition: str // what it meets (material state, terrain, creature)
+    pub result: str // what happens
+    pub surprise: bool // true when the journal files it under "again?"
+    pub about: str = ""
+}
+
+pub struct GrimoireEntry {
+    pub spell: str
+    pub word: str // the Holding word for this inscription
+    pub meaning: str // what the word holds, in plain speech
+    pub found: str // discovery site id
+}
+
+pub struct GrimoireMilestone {
+    pub words: u32 // words inscribed to earn it
+    pub reward: str // what the world does when it arrives
+}
+
+pub struct FragmentDef {
+    pub item: str // the rune fragment item id
+    pub word: str // the Holding letter it carries
+    pub unlocks: str // the spell it inscribes in the grimoire
+    pub found: str // place id where it is cut from its sentence
+}
+
+pub struct DepthTierDef {
+    pub tier: u32
+    pub name: str
+    pub rooms: [str; 3] // room template ids in this stratum
+    pub room_count: u32
+    pub words: [str; 4] // Holding words that answer here
+    pub word_count: u32
+    pub pressure: str // the encounter mix at this depth
+    pub lantern_drain: u32 // lantern charge per room entered
+    pub implies: str // the piece of the mystery this stratum suggests
+}
+
+pub struct CodexTrack {
+    pub id: str
+    pub name: str
+    pub about: str = ""
+}
+
+pub const REACTIONS: [ReactionDef; 13] = [
+    ReactionDef { id: "reaction.burn_sporebed", trigger: "status.burn", condition: "spore bed", result: "the bed bursts: spores scatter and burrowers arrive curious", surprise: true, about: "Growth answers fire with more growth." },
+    ReactionDef { id: "reaction.rime_wetground", trigger: "spell.rime_bolt", condition: "wet ground", result: "an ice patch forms; walkable, and slow when it melts", surprise: false, about: "The predictable half of the cold word." },
+    ReactionDef { id: "reaction.rime_deepwater", trigger: "spell.rime_ward", condition: "deep water", result: "nothing freezes; only marked shallow water takes the word", surprise: false, about: "The limit that makes the word a tool, not a cheat." },
+    ReactionDef { id: "reaction.cinder_moss", trigger: "spell.cinder_ward", condition: "damp moss", result: "the moss withers and loses its damp for good", surprise: true, about: "A ward's warmth is also a debt." },
+    ReactionDef { id: "reaction.shadow_glyph", trigger: "spell.shadow_ward", condition: "glyph wall", result: "the second line of writing surfaces in the kept dark", surprise: true, about: "Hidden things show by contrast; that is all a veil is." },
+    ReactionDef { id: "reaction.chain_water", trigger: "mod.chain", condition: "open water", result: "the word leaps across the surface to the far bank", surprise: true, about: "Water carries; the cold word uses it." },
+    ReactionDef { id: "reaction.spread_web", trigger: "mod.spread", condition: "dry web", result: "the whole web catches and the fire runs the lane", surprise: false, about: "Spread is only fire that keeps its promises." },
+    ReactionDef { id: "reaction.aura_lantern", trigger: "spell.spore_aura", condition: "lit lantern", result: "moths follow the courier for the rest of the room", surprise: true, about: "Harmless; Pell finds it funnier than the fight." },
+    ReactionDef { id: "reaction.burn_frozen", trigger: "status.burn", condition: "frozen ground", result: "the thaw opens: water moves again and the path is new", surprise: false, about: "Fire that remembers is also fire that thaws." },
+    ReactionDef { id: "reaction.frost_oil", trigger: "spell.rime_bolt", condition: "lantern oil carried loose", result: "the oil congeals; the lantern dims until it is warmed", surprise: true, about: "The unintended cost of cold in a courier's pack." },
+    ReactionDef { id: "reaction.shadow_litward", trigger: "spell.shadow_ward", condition: "lit ward", result: "the ward's shadow shows what stands behind it", surprise: true, about: "Light and dark, answering each other." },
+    ReactionDef { id: "reaction.chain_burrower", trigger: "mod.chain", condition: "burrower mid-pounce", result: "the pounce is interrupted mid-air; the landing recovery is yours", surprise: true, about: "The leap word interrupts leaps." },
+    ReactionDef { id: "reaction.burn_emberroot", trigger: "status.burn", condition: "dropped emberroot", result: "the root pops; one coal survives and the lantern gains charge", surprise: true, about: "Emberroot burns twice: once in the cast, once in the keeping." },
+]
+
+pub const GRIMOIRE: [GrimoireEntry; 12] = [
+    GrimoireEntry { spell: "spell.cinder_bolt", word: "ASH", meaning: "what burns twice", found: "discovery.practice_dummy" },
+    GrimoireEntry { spell: "spell.cinder_ward", word: "HOLD", meaning: "the keeping of a line", found: "discovery.hearth_maren" },
+    GrimoireEntry { spell: "spell.rime_bolt", word: "STILL", meaning: "what holds a lunge", found: "discovery.glyph_narthex" },
+    GrimoireEntry { spell: "spell.rime_ward", word: "STAY", meaning: "where water is kept", found: "discovery.pool_nave" },
+    GrimoireEntry { spell: "spell.spore_aura", word: "BLOOM", meaning: "what returns", found: "discovery.vault_spores" },
+    GrimoireEntry { spell: "spell.cinder_ward_linger", word: "HOLD-LONG", meaning: "keeping, past the run", found: "discovery.shrine_crypt" },
+    GrimoireEntry { spell: "spell.rime_ward_linger", word: "STAY-LONG", meaning: "the wall word", found: "discovery.warden_stair" },
+    GrimoireEntry { spell: "spell.cinder_trap_spread", word: "ASH-FAR", meaning: "fire that runs", found: "discovery.vestry_chest" },
+    GrimoireEntry { spell: "spell.spore_trap", word: "BLOOM-WAIT", meaning: "the healing that waits", found: "discovery.vault_spores" },
+    GrimoireEntry { spell: "spell.shadow_ward", word: "VEIL", meaning: "the kept dark", found: "discovery.sanctum_seal" },
+    GrimoireEntry { spell: "spell.shadow_bolt", word: "HUSH", meaning: "quiet, thrown", found: "discovery.sanctum_choir" },
+    GrimoireEntry { spell: "spell.rime_bolt_chain", word: "STILL-ONWARD", meaning: "the cold that leaps", found: "discovery.shrine_crypt" },
+]
+
+pub const GRIMOIRE_MILESTONES: [GrimoireMilestone; 4] = [
+    GrimoireMilestone { words: 1, reward: "the wayside arch answers: its glyphs warm under a lit word" },
+    GrimoireMilestone { words: 5, reward: "the inner gate marks the courier's run in the ledger" },
+    GrimoireMilestone { words: 10, reward: "the cantor's last verse knows the courier's voice" },
+    GrimoireMilestone { words: 12, reward: "the name: the seal stone reads itself aloud" },
+]
+
+pub const FRAGMENTS: [FragmentDef; 5] = [
+    FragmentDef { item: "item.fragment_stay", word: "STAY", unlocks: "spell.rime_ward_linger", found: "place.nave.pool" },
+    FragmentDef { item: "item.fragment_wait", word: "WAIT", unlocks: "spell.cinder_trap_spread", found: "place.vestry.chest" },
+    FragmentDef { item: "item.fragment_bloom", word: "BLOOM", unlocks: "spell.spore_trap", found: "place.vault.sporebeds" },
+    FragmentDef { item: "item.fragment_veil", word: "VEIL", unlocks: "spell.shadow_ward", found: "place.sanctum.seal" },
+    FragmentDef { item: "item.fragment_onward", word: "ONWARD", unlocks: "spell.rime_bolt_chain", found: "place.shrine.pool" },
+]
+
+// Strata as narrative layers: depth correlates with revelation as directly
+// as with mechanical unlocks (Fathom set, §3.3). Each tier implies a piece
+// of the mystery and costs more lantern light to stand in.
+pub const DEPTH_TIERS: [DepthTierDef; 3] = [
+    DepthTierDef {
+        tier: 1
+        name: "the shallow dark"
+        rooms: ["room.narthex", "room.combat_cell", ""]
+        room_count: 2
+        words: ["HOLD", "STAY", "ASH", "STILL"]
+        word_count: 4
+        pressure: "burrowers; one grave guardian at the arch"
+        lantern_drain: 4
+        implies: "the chapel predates the village: the glyphs are older than the ledger"
+    },
+    DepthTierDef {
+        tier: 2
+        name: "the held dark"
+        rooms: ["room.root_vault", "room.treasure_hollow", "room.shrine"]
+        room_count: 3
+        words: ["WAIT", "BLOOM", "ONWARD", "FAR"]
+        word_count: 4
+        pressure: "sporecasters; burrower packs in twos"
+        lantern_drain: 8
+        implies: "other blank arrivals came before: the vestry keeps their marks"
+    },
+    DepthTierDef {
+        tier: 3
+        name: "the speaking dark"
+        rooms: ["room.cantor_sanctum", "", ""]
+        room_count: 1
+        words: ["VEIL", "HUSH", "the courier's name", ""]
+        word_count: 3
+        pressure: "the drowned cantor; a guardian who remembers his sentence"
+        lantern_drain: 14
+        implies: "the depth-curse is a name being kept, not taken: the seal is the courier's own"
+    },
+]
+
+pub const CODEX_TRACKS: [CodexTrack; 4] = [
+    CodexTrack { id: "track.memory", name: "The Courier's memory", about: "The seal, the lantern's word, the arch. Fragments arrive out of order; the track reorders itself only when enough accumulate." },
+    CodexTrack { id: "track.chapel", name: "The Chapel's origin", about: "The glyph wall, the three scripts, the cantor. Some fragments disagree with others and no source arbitrates." },
+    CodexTrack { id: "track.ledger", name: "The Village's ledger", about: "Ward renewals, Maren's mentor, the Hollow Courier. Every renewal is a debt paid to the holding; there is no paid-in-full column." },
+    CodexTrack { id: "track.field", name: "Field notes", about: "Materials, traits, reactions, bestiary. The player's own dictionary of the Holding." },
+]

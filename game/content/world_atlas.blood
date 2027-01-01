@@ -1,0 +1,311 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The fractal atlas: world -> regions -> zones -> areas -> places.
+//
+// Every level names its parent; a place card adds ONE specific thing its
+// zone does not already say (RND.md §1, §4). Depth is vocabulary: what
+// answers at each depth is in DEPTH_TIERS. Hooks resolve against the other
+// content tables (characters, rooms, items, actions, recipes, loot,
+// stations, discoveries, beats, places, zones) — the tests enforce it.
+// ---------------------------------------------------------------------------
+
+pub struct ZoneDef {
+    pub id: str // "zone.ebblands"
+    pub parent: str // "" at the top, else the parent zone id
+    pub depth: u32
+    pub name: str
+    pub about: str = ""
+}
+
+pub struct PlaceDef {
+    pub id: str // "place.nave.pool"
+    pub zone: str // the zone this place sits in
+    pub name: str
+    pub kind: PlaceKind
+    pub depth: u32 // places are the atlas's finest level
+    pub hooks: [str; 5] // gameplay hooks: ids from the other tables
+    pub hook_count: u32
+    pub detail: str // the one specific thing
+    pub secret: str // the one secret
+    pub about: str = ""
+}
+
+// ---- zones ----------------------------------------------------------------
+
+pub const ZONES: [ZoneDef; 17] = [
+    ZoneDef { id: "zone.ebblands", parent: "", depth: 0, name: "The Ebblands", about: "One vale, one hill, and the edges of the map the jam will not fill. The name is a tide, not a metaphor: the water went out when the words did, and has not come back." },
+    ZoneDef { id: "zone.emberhollow", parent: "zone.ebblands", depth: 1, name: "Emberhollow", about: "The village. Hearth green, lantern row, the workshop and practice yard, the bricked-over well, the wayside arch on the hill road. A place the player wants to preserve." },
+    ZoneDef { id: "zone.warden_hill", parent: "zone.ebblands", depth: 1, name: "Warden Hill", about: "The hill the chapel sits under. The hill is named after it, not the other way round. The capel gate, the pilgrim stair, and the hole in the hill road." },
+    ZoneDef { id: "zone.reedwater", parent: "zone.ebblands", depth: 1, name: "Reedwater", about: "The flooded fen to the east where the river's bed slipped. Eel traps, a smuggler's tide-road, villages on mounds. Future zone." },
+    ZoneDef { id: "zone.chalk_reach", parent: "zone.ebblands", depth: 1, name: "The Chalk Reach", about: "Downland to the west: sheep, and standing stones with half-spoken words on them. Shepherds who pay in cheese and warnings. Future zone." },
+    ZoneDef { id: "zone.winter_line", parent: "zone.ebblands", depth: 1, name: "The Winter Line", about: "The ridge to the north where the cold holds hardest, because someone once held it there and the holding never slipped. Rime country. Future zone." },
+    ZoneDef { id: "zone.emberhollow.hearth", parent: "zone.emberhollow", depth: 2, name: "The hearth green", about: "The great brazier, Maren's hearth and workshop, and the bricked-over well. The village's one warm answer to the Slipping." },
+    ZoneDef { id: "zone.emberhollow.row", parent: "zone.emberhollow", depth: 2, name: "Lantern row and the hill road", about: "The lane of re-oiled lanterns and the road up the hill: the wayside arch stands where the two meet." },
+    ZoneDef { id: "zone.emberhollow.works", parent: "zone.emberhollow", depth: 2, name: "The workshop and practice yard", about: "The forge with its banked ward-heat, and the practice dummy that teaches the first word. Where capability is made." },
+    ZoneDef { id: "zone.warden_hill.gate", parent: "zone.warden_hill", depth: 2, name: "The capel gate and pilgrim stair", about: "The lintel with its unread held sentence, and the stair that floods at spring tide. The village's oldest maintenance job." },
+    ZoneDef { id: "zone.underchapel", parent: "zone.warden_hill", depth: 2, name: "The Underchapel", about: "The drowned chapel below: a church over a shrine over something older. Three glyph scripts, three eras, and the Holding thickest where it was spoken longest." },
+    ZoneDef { id: "zone.underchapel.narthex", parent: "zone.underchapel", depth: 3, name: "The narthex", about: "The cracked entrance hall. The glyph wall lives here; it teaches Rime to anyone who reads it." },
+    ZoneDef { id: "zone.underchapel.nave", parent: "zone.underchapel", depth: 3, name: "The flooded nave", about: "Shallow marked water over the old sockets. The pool's marks are guides; the rime ward fits them exactly." },
+    ZoneDef { id: "zone.underchapel.vault", parent: "zone.underchapel", depth: 3, name: "The root vault", about: "Roots through the floor: spore beds, damp moss, emberroot seams. The beds regrow within a season if two puffs are left." },
+    ZoneDef { id: "zone.underchapel.vestry", parent: "zone.underchapel", depth: 3, name: "The sunken vestry", about: "A locked chest whose lock is a ward socket, loose stone, and marks of other blank arrivals. The HOLD-ON word is here, or was." },
+    ZoneDef { id: "zone.underchapel.shrine", parent: "zone.underchapel", depth: 3, name: "The shrine pool", about: "The rare crypt shrine: an inscription pool where oil floats in letters, and the ONWARD word's last inscription." },
+    ZoneDef { id: "zone.underchapel.sanctum", parent: "zone.underchapel", depth: 3, name: "The cantor's sanctum", about: "Where the water stands in the shape of a choir. The cantor conducts it; the seal stone is warm; the verses are questions." },
+]
+
+// ---- places (place cards) --------------------------------------------------
+
+pub const PLACES: [PlaceDef; 21] = [
+    PlaceDef {
+        id: "place.underchapel.threshold"
+        zone: "zone.underchapel"
+        name: "The chapel threshold"
+        kind: .Gate
+        depth: 4
+        hooks: ["zone.underchapel", "track.chapel", "place.gate.capel", "", ""]
+        hook_count: 3
+        detail: "The door is gone; the frame is a held sentence with the held part missing, and the missing part is where the door was."
+        secret: "The cantor trims the water at the threshold every night. The trim-marks are a ledger too."
+        about: "The hole in the hill road: where the village stops maintaining and the chapel starts remembering."
+    },
+    PlaceDef {
+        id: "place.hearth.brazier"
+        zone: "zone.emberhollow.hearth"
+        name: "The great brazier"
+        kind: .Hearth
+        depth: 4
+        hooks: ["item.hearth_wick", "beat.first_light", "res.lantern", "", ""]
+        hook_count: 3
+        detail: "The old fire's soot-ring is still bright where the ward was last renewed; the ring is the ledger's oldest mark."
+        secret: "Stage-one light is visible from Reedwater on a clear night; the fen villages know it by heart."
+        about: "The village's ward-heart. Cold since the Slipping; the run's first light and its last."
+    },
+    PlaceDef {
+        id: "place.hearth.maren"
+        zone: "zone.emberhollow.hearth"
+        name: "Maren's hearth and workshop"
+        kind: .Workshop
+        depth: 4
+        hooks: ["char.maren", "hearth", "workshop", "item.mantle_dryweather", ""]
+        hook_count: 4
+        detail: "The ward-renewal ledger: twenty winters of marks, and no paid-in-full column."
+        secret: "Her mentor's mark is on the arch's list, not the ledger's. She counts the arch instead."
+        about: "Healing, forging, and the hearth station. Maren gives every beat and keeps every debt."
+    },
+    PlaceDef {
+        id: "place.green.well"
+        zone: "zone.emberhollow.hearth"
+        name: "The well green"
+        kind: .Well
+        depth: 4
+        hooks: ["res.supplies", "track.chapel", "", "", ""]
+        hook_count: 2
+        detail: "Bricked over since the Slipping; the bricks are laid in a held pattern, and the pattern is a word."
+        secret: "Dig it and the old riverbed answers — the water was never answered for."
+        about: "The complaint every villager makes: 'the well was fine in my grandmother's day.' It was. That is the point."
+    },
+    PlaceDef {
+        id: "place.row.arch"
+        zone: "zone.emberhollow.row"
+        name: "The wayside arch"
+        kind: .Arch
+        depth: 4
+        hooks: ["item.ward_shard", "beat.quiet_arch", "item.arch_keystone", "", ""]
+        hook_count: 3
+        detail: "Three glyph scripts in one held sentence; the oldest is not the chapel's, and nobody knows whose it is."
+        secret: "The ward shard fits the arch's third socket. The arch has been waiting for its own word."
+        about: "Where the courier was found, with a lit lantern. The village's oldest maintenance job after the stair."
+    },
+    PlaceDef {
+        id: "place.row.lanterns"
+        zone: "zone.emberhollow.row"
+        name: "Lantern row"
+        kind: .Lane
+        depth: 4
+        hooks: ["res.lantern", "item.lantern_oil", "item.lantern_longwick", "", ""]
+        hook_count: 3
+        detail: "Every lantern is re-oiled the night before a run; the oil is measured, not poured."
+        secret: "Pell counts them. The count is never wrong, and the courier never asks how Pell knows."
+        about: "The lane up the hill. The village's economy, its superstition and its bedtime check, in one row of lights."
+    },
+    PlaceDef {
+        id: "place.works.dummy"
+        zone: "zone.emberhollow.works"
+        name: "The practice dummy"
+        kind: .Yard
+        depth: 4
+        hooks: ["action.staff_strike", "discovery.practice_dummy", "recipe.cinder_bolt", "", ""]
+        hook_count: 3
+        detail: "Straw and a cracked helm; the helm carries a cantor-script mark on the inside."
+        secret: "The helm was the arch-keeper's. The dummy teaches the first word because the keeper chose it to."
+        about: "Where Cinder Bolt is inscribed for the first time. A teaching object that is also a relic."
+    },
+    PlaceDef {
+        id: "place.works.forge"
+        zone: "zone.emberhollow.works"
+        name: "The forge"
+        kind: .Workshop
+        depth: 4
+        hooks: ["workshop", "forge.emberheart", "item.blueprint_emberheart", "", ""]
+        hook_count: 3
+        detail: "The forge burns banked coals from the brazier — ward-heat, and it smokes the west door."
+        secret: "Forge blueprints need a mark from below, not from Maren. She can read them; she cannot guess them."
+        about: "The workshop station: gear on the same find-materials-and-blueprints track as spells."
+    },
+    PlaceDef {
+        id: "place.gate.capel"
+        zone: "zone.warden_hill.gate"
+        name: "The capel gate"
+        kind: .Gate
+        depth: 4
+        hooks: ["room.narthex", "track.chapel", "place.narthex.glyphwall", "", ""]
+        hook_count: 3
+        detail: "The lintel carries a held sentence no one reads any more: STAY, in the chapel's own script."
+        secret: "Read it aloud with a rime ward and the inner way opens; the gate has not been read in living memory."
+        about: "The hill road's top. The chapel predates the gate's name, and the gate knows it."
+    },
+    PlaceDef {
+        id: "place.gate.stair"
+        zone: "zone.warden_hill.gate"
+        name: "The pilgrim stair"
+        kind: .Stair
+        depth: 4
+        hooks: ["recipe.rime_ward_linger", "item.blueprint_longwick", "discovery.warden_stair", "", ""]
+        hook_count: 3
+        detail: "It floods at spring tide; the hand-rail stumps are worn smooth on one side, from being held."
+        secret: "The flooded step hides the STAY fragment and the long-wick mark. Both are patient."
+        about: "The descent's first test: legible tension, 'one more room, but the light is low.'"
+    },
+    PlaceDef {
+        id: "place.narthex.glyphwall"
+        zone: "zone.underchapel.narthex"
+        name: "The glyph wall"
+        kind: .Narthex
+        depth: 4
+        hooks: ["recipe.rime_bolt", "discovery.glyph_narthex", "item.blueprint_keystone", "recipe.shadow_ward", ""]
+        hook_count: 4
+        detail: "Ochre glyphs under damp; the second line only shows in a kept dark."
+        secret: "The shadow ward reads it. The veil word was written here first, and carried down."
+        about: "Where Rime is learned: observation, not number. The wall predates the village's ledger."
+    },
+    PlaceDef {
+        id: "place.nave.pool"
+        zone: "zone.underchapel.nave"
+        name: "The flooded nave pool"
+        kind: .Nave
+        depth: 4
+        hooks: ["recipe.rime_ward", "recipe.rime_ward_linger", "item.fragment_stay", "discovery.pool_nave", ""]
+        hook_count: 4
+        detail: "The pool's marks are socket guides — the rime ward fits them exactly, because the pool was built around the word."
+        secret: "Freeze it and the altar stair is walkable; the STAY fragment sits where the water is shallowest."
+        about: "Shallow marked water over old sockets. The predictable half of the cold word, and its wall half."
+    },
+    PlaceDef {
+        id: "place.nave.altar"
+        zone: "zone.underchapel.nave"
+        name: "The drowned altar"
+        kind: .Nave
+        depth: 4
+        hooks: ["action.cantor_verse", "enemy.drowned_cantor", "track.chapel", "", ""]
+        hook_count: 3
+        detail: "The altar cloth is still folded. Folding is a holding; someone folded it recently."
+        secret: "The cantor's seat is under the water, not behind it. The choir stands where the congregation knelt."
+        about: "The nave's quiet centre. The verses begin here; the answers are worn elsewhere."
+    },
+    PlaceDef {
+        id: "place.vault.sporebeds"
+        zone: "zone.underchapel.vault"
+        name: "The root vault spore beds"
+        kind: .Vault
+        depth: 4
+        hooks: ["recipe.spore_aura", "recipe.spore_trap", "item.fragment_bloom", "loot.root_vault", "discovery.vault_spores"]
+        hook_count: 5
+        detail: "The beds regrow within a season if two puffs are left; harvest one and the bed forgets you."
+        secret: "The BLOOM word grows here, between the roots, where the holding is thickest in the shallow dark."
+        about: "Guaranteed essentials live here: emberroot seams, damp moss, and the room's honest loot table."
+    },
+    PlaceDef {
+        id: "place.vestry.chest"
+        zone: "zone.underchapel.vestry"
+        name: "The sunken vestry chest"
+        kind: .Vestry
+        depth: 4
+        hooks: ["loot.treasure_hollow", "item.fragment_wait", "recipe.cinder_trap_spread", "discovery.vestry_chest", "item.blueprint_emberheart"]
+        hook_count: 5
+        detail: "The chest lock is a ward socket, not a keyhole; it was opened by answering, never by forcing."
+        secret: "Opening it teaches the WAIT word and the emberheart mark. The vestry keeps other arrivals' marks too."
+        about: "The optional treasure branch: a locked chest, loose stone, and the proof that blank arrivals came before."
+    },
+    PlaceDef {
+        id: "place.shrine.pool"
+        zone: "zone.underchapel.shrine"
+        name: "The shrine pool"
+        kind: .Shrine
+        depth: 4
+        hooks: ["recipe.cinder_ward_linger", "recipe.rime_bolt_chain", "item.fragment_onward", "item.blueprint_sporewoven", "discovery.shrine_crypt"]
+        hook_count: 5
+        detail: "Oil floats on the water in letters; the letters are the shrine's last inscription, and they are still legible."
+        secret: "The ONWARD word is here. The pool is the bank-or-descend moment: the shrine inscribes, the stair decides."
+        about: "The rare crypt shrine: inscription pool, catalyst, and the two recipes that cost patience."
+    },
+    PlaceDef {
+        id: "place.sanctum.choir"
+        zone: "zone.underchapel.sanctum"
+        name: "The cantor's sanctum"
+        kind: .Sanctum
+        depth: 4
+        hooks: ["enemy.drowned_cantor", "action.cantor_verse", "discovery.sanctum_choir", "recipe.shadow_bolt", ""]
+        hook_count: 4
+        detail: "The water stands in the shape of a choir; the shape does not ripple, and the cantor conducts it."
+        secret: "The verses are questions. Answer them with wards instead of staff-work and the fight changes shape."
+        about: "The run's boss and its resolution: a grammar test, not a damage check."
+    },
+    PlaceDef {
+        id: "place.sanctum.seal"
+        zone: "zone.underchapel.sanctum"
+        name: "The seal stone"
+        kind: .Sanctum
+        depth: 4
+        hooks: ["item.glyph_seal", "discovery.sanctum_seal", "item.fragment_veil", "recipe.shadow_ward", "beat.drowned_choir"]
+        hook_count: 5
+        detail: "The stone is warm. Not sun-warm — there is no sun here. Kept-warm."
+        secret: "It is the courier's own name, written by the one person in the world who still remembered it."
+        about: "Where the Glyph Seal is written. The title's second meaning, and the ending's hinge."
+    },
+    PlaceDef {
+        id: "place.reedwater.mounds"
+        zone: "zone.reedwater"
+        name: "The mound villages"
+        kind: .Fen
+        depth: 4
+        hooks: ["zone.reedwater", "track.ledger", "", "", ""]
+        hook_count: 2
+        detail: "Eel traps on a smuggler's tide-road; the villages sit on mounds the Slipping left."
+        secret: "They pay in cheese and warnings — and they know the brazier's stage-one light by heart."
+        about: "Future zone: the vale's neighbours, and the first place a restored ward would be reported."
+    },
+    PlaceDef {
+        id: "place.chalk.stones"
+        zone: "zone.chalk_reach"
+        name: "The half-spoken stones"
+        kind: .Down
+        depth: 4
+        hooks: ["zone.chalk_reach", "track.chapel", "", "", ""]
+        hook_count: 2
+        detail: "Standing stones with words half-spoken on them; the shepherds read them as weather."
+        secret: "The words are an older copy of the village ledger's. Both are kept; neither arbitrates."
+        about: "Future zone: downland, sheep, and the Holding's second-most-thick place — after the chapel."
+    },
+    PlaceDef {
+        id: "place.winter.hold"
+        zone: "zone.winter_line"
+        name: "The held cold"
+        kind: .Ridge
+        depth: 4
+        hooks: ["zone.winter_line", "item.rimecap", "", "", ""]
+        hook_count: 2
+        detail: "The cold holds hardest here because someone held it there, and the holding never slipped."
+        secret: "The rimecap grows where its meltwater runs; the village's rime economy starts on this ridge."
+        about: "Future zone: rime country, and the answer the Winter Line gives to 'the deeper you go.'"
+    },
+]

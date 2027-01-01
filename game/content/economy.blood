@@ -1,0 +1,109 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The economy (roadmap §8 + Fathom set §§4, 5, 9):
+//
+//   MATERIAL_USES   one reagent, five mouths. The same root feeds spells,
+//                   food, fuel, forge and ward — scarcity is a decision,
+//                   not an inventory chore.
+//   FORGE_RECIPES   weapons and gear on the same find-materials-and-
+//                   blueprints track as spells: blueprints found below,
+//                   forged at the workshop or the shrine, gated by marks.
+//
+// Casting costs live on SpellDef (cast_item/cast_amount): magic is bounded
+// by inventory, so death threatens every playstyle the same way.
+// ---------------------------------------------------------------------------
+
+pub struct MaterialUse {
+    pub item: str
+    pub spell: str // what it inscribes
+    pub food: str // what it feeds
+    pub fuel: str // what it burns or lights
+    pub forge: str // what it is forged into
+    pub ward: str // what it holds in place
+}
+
+pub struct ForgeRecipe {
+    pub id: str
+    pub station: str // "workshop" or "shrine"
+    pub result: str // the crafted item id
+    pub materials: [str; 3]
+    pub amounts: [u32; 3]
+    pub material_count: u32
+    pub blueprint: str // blueprint item id, "" when the village knows it
+    pub about: str = ""
+}
+
+pub const MATERIAL_USES: [MaterialUse; 8] = [
+    MaterialUse { item: "item.emberroot", spell: "cinder inscriptions: bolt, ward, linger, trap", food: "warmed broth; fever tea", fuel: "pressed into lantern oil", forge: "emberheart staff core", ward: "arch renewal mortar" },
+    MaterialUse { item: "item.rimecap", spell: "rime inscriptions: bolt, ward, wall, chain", food: "bitter; steeped for fever tea", fuel: "", forge: "quench temper for the staff", ward: "" },
+    MaterialUse { item: "item.spore_puff", spell: "spore inscriptions: aura, trap", food: "", fuel: "cold-lamp wicks", forge: "", ward: "living ward moss" },
+    MaterialUse { item: "item.damp_moss", spell: "", food: "", fuel: "slow fuse", forge: "packing and grip wraps", ward: "damp packing for arch seams" },
+    MaterialUse { item: "item.dry_web", spell: "", food: "", fuel: "tinder for the forge", forge: "", ward: "" },
+    MaterialUse { item: "item.chapel_stone", spell: "ward stone for shadow inscriptions", food: "", fuel: "", forge: "anvil set and grindstone", ward: "carved ward blocks" },
+    MaterialUse { item: "item.lantern_oil", spell: "the linger catalyst", food: "", fuel: "the lantern itself", forge: "", ward: "" },
+    MaterialUse { item: "item.drowned_bell", spell: "hush and veil inscriptions", food: "", fuel: "", forge: "bell-bronze furniture", ward: "sanctum seals" },
+]
+
+pub const FORGE_RECIPES: [ForgeRecipe; 6] = [
+    ForgeRecipe {
+        id: "forge.emberheart"
+        station: "workshop"
+        result: "item.staff_emberheart"
+        materials: ["item.emberroot", "item.chapel_stone", ""]
+        amounts: [2, 1, 0]
+        material_count: 2
+        blueprint: "item.blueprint_emberheart"
+        about: "A staff core that burns twice. The vestry's forge mark, read at the workshop."
+    },
+    ForgeRecipe {
+        id: "forge.longwick"
+        station: "workshop"
+        result: "item.lantern_longwick"
+        materials: ["item.chapel_stone", "item.lantern_oil", ""]
+        amounts: [1, 2, 0]
+        material_count: 2
+        blueprint: "item.blueprint_longwick"
+        about: "More light per oil. Drawn in wax on the flooded step; the step keeps a copy."
+    },
+    ForgeRecipe {
+        id: "forge.dryweather"
+        station: "workshop"
+        result: "item.mantle_dryweather"
+        materials: ["item.night_mantle", "item.dry_web", ""]
+        amounts: [1, 2, 0]
+        material_count: 2
+        blueprint: ""
+        about: "Maren's own pattern, never published: damp slides off, and the wet fades faster."
+    },
+    ForgeRecipe {
+        id: "forge.sporewoven"
+        station: "shrine"
+        result: "item.mantle_sporewoven"
+        materials: ["item.spore_puff", "item.damp_moss", ""]
+        amounts: [2, 1, 0]
+        material_count: 2
+        blueprint: "item.blueprint_sporewoven"
+        about: "Weaving that holds an aura. The shrine pool's mark; moths follow anyway."
+    },
+    ForgeRecipe {
+        id: "forge.hearth"
+        station: "workshop"
+        result: "item.hearth_wick"
+        materials: ["item.emberroot", "item.chapel_stone", ""]
+        amounts: [3, 2, 0]
+        material_count: 2
+        blueprint: ""
+        about: "The great brazier's new heart: the sanctuary upgrade the ledger waits for."
+    },
+    ForgeRecipe {
+        id: "forge.keystone"
+        station: "shrine"
+        result: "item.arch_keystone"
+        materials: ["item.chapel_stone", "item.rimecap", ""]
+        amounts: [2, 1, 0]
+        material_count: 2
+        blueprint: "item.blueprint_keystone"
+        about: "The arch's new keystone, in three scripts. The ward holds through the next winter."
+    },
+]

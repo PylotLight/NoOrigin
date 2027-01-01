@@ -13,15 +13,15 @@ namespace content
 
 pub const CONTENT_VERSION: str = "no-origin-content-v1"
 
-@derive(Copy, Eq, Show) pub enum Element { Cinder, Rime, Spore }
+@derive(Copy, Eq, Show) pub enum Element { Cinder, Rime, Spore, Shadow }
 
-@derive(Copy, Eq, Show) pub enum Delivery { Bolt, Ward, Aura }
+@derive(Copy, Eq, Show) pub enum Delivery { Bolt, Ward, Trap, Aura }
 
-@derive(Copy, Eq, Show) pub enum Tweak { Linger, Spread }
+@derive(Copy, Eq, Show) pub enum Tweak { Linger, Spread, Chain }
 
-@derive(Copy, Eq, Show) pub enum StatusKind { Burn, Slowed, Stagger, Wet, Frozen, Lit, FocusSpring }
+@derive(Copy, Eq, Show) pub enum StatusKind { Burn, Slowed, Stagger, Wet, Frozen, Lit, FocusSpring, Shrouded }
 
-@derive(Copy, Eq, Show) pub enum ActionKind { Melee, Bolt, Ward, Aura, Dodge, Special }
+@derive(Copy, Eq, Show) pub enum ActionKind { Melee, Bolt, Ward, Trap, Aura, Dodge, Special }
 
 @derive(Copy, Eq, Show) pub enum ItemKind { Material, Reagent, Consumable, Tool, Equipment, Quest, Treasure }
 
@@ -30,6 +30,9 @@ pub const CONTENT_VERSION: str = "no-origin-content-v1"
 @derive(Copy, Eq, Show) pub enum RoomRole { Entrance, Combat, Gather, Junction, Shrine, Treasure, Guardian }
 
 @derive(Copy, Eq, Show) pub enum RegionKind { Village, Crypt }
+
+// Fractal atlas place kinds: the kind of spot a place card describes.
+@derive(Copy, Eq, Show) pub enum PlaceKind { Green, Lane, Yard, Arch, Well, Workshop, Hearth, Gate, Stair, Narthex, Nave, Vault, Vestry, Shrine, Sanctum, Fen, Down, Ridge }
 
 // One authoritative version marker for saves and replays; bump together with
 // any breaking change below, and migrate saves by stable id.

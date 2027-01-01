@@ -44,7 +44,7 @@ pub const RESOURCES: [ResourceDef; 5] = [
     ResourceDef { id: "res.supplies", name: "Supplies", max: 12, regen: "hearth", about: "Food, patch and repair stock shared by the whole expedition. Spending here is the run's real budget." },
 ]
 
-pub const ITEMS: [ItemDef; 13] = [
+pub const ITEMS: [ItemDef; 29] = [
     ItemDef { id: "item.emberroot", name: "Emberroot", kind: .Material, stack: 9, value: 2, traits: ["trait.combustible", "trait.regrowing", ""], trait_count: 2, about: "A warm root that keeps one coal's memory. Lantern fuel, warmed food, or a Cinder inscription." },
     ItemDef { id: "item.rimecap", name: "Rimecap", kind: .Material, stack: 9, value: 2, traits: ["trait.frozen", "trait.damp", ""], trait_count: 2, about: "A cap fungus that grows only where water stood still and froze." },
     ItemDef { id: "item.spore_puff", name: "Sporepuff", kind: .Material, stack: 9, value: 1, traits: ["trait.luminous", "trait.regrowing", ""], trait_count: 2, about: "A drifting pocket of green light. Squeak it and it ticks; harvest two and the bed grows back." },
@@ -58,6 +58,25 @@ pub const ITEMS: [ItemDef; 13] = [
     ItemDef { id: "item.glyph_seal", name: "Glyph Seal", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "", ""], trait_count: 1, about: "The cantor's seal: one name the chapel still answers to. Opens the inner gate." },
     ItemDef { id: "item.courier_staff", name: "Courier Staff", kind: .Tool, stack: 1, value: 6, traits: ["trait.keen", "", ""], trait_count: 1, about: "The courier's ward staff. Sweeps, plants wards, and parries when it must." },
     ItemDef { id: "item.night_mantle", name: "Night Mantle", kind: .Equipment, stack: 1, value: 8, traits: ["", "", ""], trait_count: 0, about: "A cloak against chapel damp. Already hanging in the court wardrobe; the courier may wear it." },
+    ItemDef { id: "item.drowned_bell", name: "Drowned Bell", kind: .Material, stack: 9, value: 3, traits: ["trait.old_magic", "trait.luminous", ""], trait_count: 2, about: "The chapel bell that rang under water and kept its note. Shadow inscriptions are cast from its bronze." },
+    // Rune fragments: letters of the Holding, found below, unlocked in the grimoire.
+    ItemDef { id: "item.fragment_stay", name: "Rune: STAY", kind: .Reagent, stack: 1, value: 0, traits: ["trait.old_magic", "trait.luminous", ""], trait_count: 2, about: "The word for staying, cut from its sentence. Found where water must be kept." },
+    ItemDef { id: "item.fragment_wait", name: "Rune: WAIT", kind: .Reagent, stack: 1, value: 0, traits: ["trait.old_magic", "trait.luminous", ""], trait_count: 2, about: "The word for waiting, cut from its sentence. Found in a chest whose lock is a ward socket." },
+    ItemDef { id: "item.fragment_bloom", name: "Rune: BLOOM", kind: .Reagent, stack: 1, value: 0, traits: ["trait.old_magic", "trait.luminous", ""], trait_count: 2, about: "The word for returning, cut from its sentence. Found where the spore beds grow back." },
+    ItemDef { id: "item.fragment_veil", name: "Rune: VEIL", kind: .Reagent, stack: 1, value: 0, traits: ["trait.old_magic", "trait.luminous", ""], trait_count: 2, about: "The word for covering, cut from its sentence. Found on the warm seal stone." },
+    ItemDef { id: "item.fragment_onward", name: "Rune: ONWARD", kind: .Reagent, stack: 1, value: 0, traits: ["trait.old_magic", "trait.luminous", ""], trait_count: 2, about: "The word for the next thing, cut from its sentence. The shrine pool's last inscription." },
+    // Forged gear and sanctuary upgrades: materials and blueprints from below.
+    ItemDef { id: "item.staff_emberheart", name: "Emberheart Staff", kind: .Tool, stack: 1, value: 10, traits: ["trait.keen", "trait.old_magic", ""], trait_count: 2, about: "The courier's staff with an emberroot core: a longer arc, and warmer wards." },
+    ItemDef { id: "item.lantern_longwick", name: "Long-Wick Lantern", kind: .Tool, stack: 1, value: 8, traits: ["trait.luminous", "", ""], trait_count: 1, about: "A long wick and a stone reservoir: the lantern holds more charge per oil." },
+    ItemDef { id: "item.mantle_dryweather", name: "Dry-Weather Mantle", kind: .Equipment, stack: 1, value: 9, traits: ["", "", ""], trait_count: 0, about: "Damp slides off it; the wet status fades faster. Maren's own pattern, never published." },
+    ItemDef { id: "item.mantle_sporewoven", name: "Spore-Woven Mantle", kind: .Equipment, stack: 1, value: 10, traits: ["trait.luminous", "", ""], trait_count: 1, about: "A mantle woven with spore-light: auras hold longer, and moths follow anyway." },
+    ItemDef { id: "item.hearth_wick", name: "Hearth Wick", kind: .Equipment, stack: 1, value: 6, traits: ["trait.old_magic", "", ""], trait_count: 1, about: "The great brazier's new heart: stage-one light that reaches the lane." },
+    ItemDef { id: "item.arch_keystone", name: "Arch Keystone", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "trait.brittle", ""], trait_count: 2, about: "The arch's new keystone: the ward holds through the next winter, and the crypt road is marked." },
+    // Blueprints: found below, read at the forge.
+    ItemDef { id: "item.blueprint_emberheart", name: "Blueprint: Emberheart", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "", ""], trait_count: 1, about: "A forge mark from the vestry: a staff core that burns twice." },
+    ItemDef { id: "item.blueprint_longwick", name: "Blueprint: Long-Wick", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "", ""], trait_count: 1, about: "A forge mark from the flooded step: more light per oil, drawn in wax." },
+    ItemDef { id: "item.blueprint_sporewoven", name: "Blueprint: Spore-Woven", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "", ""], trait_count: 1, about: "A forge mark from the shrine pool: weaving that holds an aura." },
+    ItemDef { id: "item.blueprint_keystone", name: "Blueprint: Keystone", kind: .Quest, stack: 1, value: 0, traits: ["trait.old_magic", "", ""], trait_count: 1, about: "A forge mark from the glyph wall: the arch's new keystone, in three scripts." },
 ]
 
 // What the courier carries into the first expedition.

@@ -1,0 +1,86 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Expedition variants: three ways down, same theme. Each route re-edges the
+// crypt graph (rooms may swap templates behind these edges), re-weights the
+// loot emphasis and changes the encounter mix. The owner reviews variations
+// later; the data exists so the choice is authored, not accidental.
+//
+//   way.standard  the route the ledger describes: balanced, one guardian.
+//   way.flooded   water everywhere: rime is not optional; the nave runs deep.
+//   way.bloom     the bloom takes the vaults: spore-light is the only map.
+// ---------------------------------------------------------------------------
+
+pub struct VariantDef {
+    pub id: str
+    pub name: str
+    pub graph: [GraphEdge; 9]
+    pub edge_count: u32
+    pub emphasis: str // what the route is about
+    pub enemy_mix: str // the encounter mix it favours
+    pub twist: str // its one authored surprise
+    pub secret: str // what its careful players find
+}
+
+pub const VARIANTS: [VariantDef; 3] = [
+    VariantDef {
+        id: "way.standard"
+        name: "The route the ledger describes"
+        graph: [
+            GraphEdge { from: "room.narthex", to: "room.combat_cell" },
+            GraphEdge { from: "room.combat_cell", to: "room.junction" },
+            GraphEdge { from: "room.junction", to: "room.root_vault" },
+            GraphEdge { from: "room.junction", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.root_vault", to: "room.shrine" },
+            GraphEdge { from: "room.treasure_hollow", to: "room.shrine" },
+            GraphEdge { from: "room.shrine", to: "room.cantor_sanctum" },
+            GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
+            GraphEdge { from: "", to: "" },
+        ]
+        edge_count: 8
+        emphasis: "balanced loot, one guardian, the authored arc"
+        enemy_mix: "grave guardian at the arch, burrowers in the cell"
+        twist: "the junction is a real choice: treasure or safety"
+        secret: "the seal stone is warm before anyone touches it"
+    },
+    VariantDef {
+        id: "way.flooded"
+        name: "The flooded way"
+        graph: [
+            GraphEdge { from: "room.narthex", to: "room.combat_cell" },
+            GraphEdge { from: "room.combat_cell", to: "room.junction" },
+            GraphEdge { from: "room.junction", to: "room.root_vault" },
+            GraphEdge { from: "room.root_vault", to: "room.shrine" },
+            GraphEdge { from: "room.junction", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.treasure_hollow", to: "room.root_vault" },
+            GraphEdge { from: "room.shrine", to: "room.cantor_sanctum" },
+            GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
+            GraphEdge { from: "", to: "" },
+        ]
+        edge_count: 8
+        emphasis: "water everywhere; rime is not optional"
+        enemy_mix: "burrower packs, sporecasters at the shallow crossings"
+        twist: "the nave runs deep: freeze the crossing or swim it slow"
+        secret: "the flooded step hides the STAY fragment and the long-wick mark"
+    },
+    VariantDef {
+        id: "way.bloom"
+        name: "The spore bloom"
+        graph: [
+            GraphEdge { from: "room.narthex", to: "room.combat_cell" },
+            GraphEdge { from: "room.combat_cell", to: "room.junction" },
+            GraphEdge { from: "room.junction", to: "room.root_vault" },
+            GraphEdge { from: "room.junction", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.root_vault", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.root_vault", to: "room.shrine" },
+            GraphEdge { from: "room.treasure_hollow", to: "room.shrine" },
+            GraphEdge { from: "room.shrine", to: "room.cantor_sanctum" },
+            GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
+        ]
+        edge_count: 9
+        emphasis: "the bloom takes the vaults; spore-light is the only map"
+        enemy_mix: "sporecasters, burrowers drawn to every lit ward"
+        twist: "visibility thins in the bloom; the lantern matters double"
+        secret: "the BLOOM word grows where the vestry chest stood"
+    },
+]
