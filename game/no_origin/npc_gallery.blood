@@ -1,0 +1,98 @@
+namespace no_origin
+
+// Optional art/animation showcase. These actors have no gameplay bodies,
+// quest flags or AI: it is a reusable comparison at the real game camera.
+// Default play does not load the models or pay any per-frame cost.
+struct GallerySpec {
+    file: str
+    label: str
+    at: math.Vec3
+    outer: Vec<str>
+}
+fn gallery_specs() -> Vec<GallerySpec> {
+    [
+        GallerySpec { file: "characters/maren.glb", label: "Maren • hearthkeeper", at: math.Vec3.new(-2.30, 0.14, -2.1), outer: ["Maren.HearthApron", "Maren.WoolShoulderWrap"] },
+        GallerySpec { file: "characters/pell.glb", label: "Pell • apprentice", at: math.Vec3.new(0.0, 0.14, -2.45), outer: ["Pell.ShortTravelHood", "Pell.LedgerSatchel"] },
+        GallerySpec { file: "characters/cantor.glb", label: "Drowned Cantor", at: math.Vec3.new(2.30, 0.14, -2.8), outer: ["Cantor.ShoulderCope", "Cantor.CeremonialStole"] }
+    ]
+}
+fn gallery_cast(bytes: [u8], name: str, hide: [str] = []) -> cast.Cast fails { gltf.Error, cast.Bad } {
+    let model = gltf.read(bytes, gltf.Options {})?.model
+    // Exact mesh-node names preserve the skeletal rest and underclothes.
+    // No second asset or remodelling is needed to compare layered garments.
+    for node in mut model.nodes {
+        for name in hide { if name == node.name { node.mesh = -1 } }
+    }
+    // Preserve the source proportions and explicit cloth rig, as for Ash.
+    cast.adopt(model, name, cast.Adopt { map: "skin = auto\nrobe = none" })?.cast
+}
+struct GalleryNpc {
+    spec: GallerySpec
+    actor: kit.Actor
+    walker: anim.Walker = anim.Walker {}
+    alternate: Vec<kit.Actor> = []
+}
+struct NpcGallery {
+    people: Vec<GalleryNpc> = []
+    layers: bool = true
+}
+fn NpcGallery.open(mut k: kit.Kit) -> NpcGallery needs { rhi.Host, plat.Plat } {
+    let gallery = NpcGallery {}
+    if app.env("COURT_CAST").is_none() { return gallery }
+    for spec in gallery_specs() {
+        if app.load_now(k.path(spec.file)) is .Some(bytes) {
+            let adopted: Option<cast.Cast> = try gallery_cast(bytes, spec.label)
+            if adopted is .Some(model) {
+                let actor = kit.Actor.dress(mut k.batch, move model)
+                actor.behind = .Nothing
+                actor.hold(0.0, 0.0)
+                let alternate: Vec<kit.Actor> = []
+                let simpler: Option<cast.Cast> = try gallery_cast(bytes, spec.label, spec.outer)
+                if simpler is .Some(plain) {
+                    if plain.rig.names == actor.rig.names && plain.rig.parent == actor.rig.parent {
+                        let other = kit.Actor.dress(mut k.batch, move plain)
+                        other.hold(0.0, 0.0)
+                        alternate.push(move other)
+                    } else { app.log("cast gallery: different wardrobe rig for ${spec.file}") }
+                }
+                let npc = GalleryNpc { spec: spec.clone(), actor, alternate }
+                npc.actor.walk(mut npc.walker, anim.Move {}, spec.at, .Some(-2.3561945))
+                gallery.people.push(move npc)
+                app.log("cast gallery: loaded ${spec.file}")
+            } else { app.log("cast gallery: unable to adopt ${spec.file}") }
+        } else { app.log("cast gallery: missing ${spec.file}") }
+    }
+    gallery
+}
+fn NpcGallery.toggle(mut gallery: NpcGallery) {
+    if gallery.people.is_empty() || gallery.people.any({ n => n.alternate.len() != 1 }) { return }
+    for npc in mut gallery.people {
+        let spare: Option<kit.Actor> = try npc.alternate.pop()
+        if spare is .Some(other) {
+            let old = std.mem.replace(mut npc.actor, move other)
+            npc.actor.pose = old.pose.clone()
+            npc.actor.world = old.world.clone()
+            npc.actor.settle(npc.spec.at, -2.3561945)
+            npc.alternate.push(move old)
+        }
+    }
+    gallery.layers = !gallery.layers
+}
+fn NpcGallery.tick(mut gallery: NpcGallery) {
+    for npc in mut gallery.people {
+        let pos = npc.spec.at
+        let walker = std.mem.replace(mut npc.walker, anim.Walker {})
+        npc.actor.walk(mut walker, anim.Move {}, pos, .Some(-2.3561945))
+        npc.walker = move walker
+    }
+}
+fn NpcGallery.draw(mut gallery: NpcGallery, mut k: kit.Kit) {
+    for npc in mut gallery.people {
+        let walker = std.mem.replace(mut npc.walker, anim.Walker {})
+        let _ = npc.actor.stride(mut k, mut walker)
+        npc.walker = move walker
+        let at = npc.actor.place()
+        npc.actor.show(mut k, at)
+        k.says_at(npc.spec.at.add(math.Vec3.Y.scale(npc.actor.height() + 0.14)), npc.spec.label)
+    }
+}

@@ -1,0 +1,84 @@
+namespace no_origin
+
+// Belt-hung props react to the actual capsule velocity, not animation input.
+// Integrate at the same fixed tick as the pose, then interpolate for drawing.
+struct LanternSwing {
+    rest: bool = true
+    before: math.Vec3 = math.Vec3.ZERO
+    tilt: math.Vec3 = math.Vec3.ZERO
+    speed: math.Vec3 = math.Vec3.ZERO
+    travel: math.Vec3 = math.Vec3.ZERO
+}
+
+fn LanternSwing.tick(mut s: LanternSwing, velocity: math.Vec3) {
+    let flat = math.Vec3.new(velocity.x, 0.0, velocity.z)
+    s.before = s.tilt
+    if s.rest {
+        s.travel = flat
+        s.rest = false
+        return
+    }
+    let acceleration = flat.sub(s.travel).scale(1.0 / kit.TICK)
+    s.travel = flat
+    let force = acceleration.scale(-0.045)
+    let cap = 0.46f32
+    if force.length() > cap { force = force.normalize_or_zero().scale(cap) }
+    // Damped angular oscillator in world space. Inertial swing remains
+    // continuous when the courier turns abruptly under the hanging lantern.
+    s.speed = s.speed.add(force.sub(s.tilt).scale(90.0*kit.TICK)).scale((-7.0*kit.TICK).exp())
+    s.tilt = s.tilt.add(s.speed.scale(kit.TICK))
+    if s.tilt.length() > cap {
+        let outward = s.tilt.normalize_or_zero()
+        s.tilt = outward.scale(cap)
+        let excess = s.speed.dot(outward).max(0.0)
+        s.speed = s.speed.sub(outward.scale(excess))
+    }
+}
+
+fn LanternSwing.rotation(s: LanternSwing, yaw: f32, alpha: f32) -> math.Quat {
+    let world_tilt = s.before.lerp(s.tilt, alpha.clamp(0.0,1.0))
+    let local = math.Quat.from_rotation_y(-yaw).mul_vec3(world_tilt)
+    math.Quat.from_rotation_arc(math.Vec3.NEG_Y, math.Vec3.NEG_Y.add(local).normalize_or_zero())
+}
+
+// A visible mark on a target surface, not a damage test. Authoritative
+// attacks keep the existing 60 Hz reach, occlusion and contact-once rules.
+fn impact_mark(from: math.Vec3, centre: math.Vec3, radius: f32, a: math.Vec3, b: math.Vec3) -> (math.Vec3, math.Vec3) {
+    let d = b.sub(a)
+    let t = centre.sub(a).dot(d) / d.length_sq().max(0.000001)
+    let at = a.add(d.scale(t.clamp(0.0,1.0)))
+    let flat = math.Vec3.new(at.x-centre.x, 0.0, at.z-centre.z)
+    let fallback = math.Vec3.new(from.x-centre.x, 0.0, from.z-centre.z)
+    let normal = if flat.length_sq() > 0.0001 { flat.normalize_or_zero() } else if fallback.length_sq() > 0.0001 { fallback.normalize_or_zero() } else { math.Vec3.Z }
+    (centre.add(normal.scale(radius)).add(math.Vec3.Y.scale((at.y-centre.y).clamp(-0.22,0.22))), normal)
+}
+
+// A brief torso recoil conveys the hit without replacing collision logic or
+// changing the action timeline. The hands are solved afterwards by the
+// weapon controller, so a two-handed grip does not detach during a hit.
+fn CourierMotion.recoil(mut m: CourierMotion, impulse: math.Vec3) {
+    m.recoil_dir = impulse.normalize_or_zero()
+    m.recoil_age = 0
+}
+
+fn CourierMotion.apply_recoil(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf]) {
+    if m.recoil_age >= 18 { return }
+    m.recoil_age += 1
+    let t = m.recoil_age.to_f32()
+    let amplitude = ease01(t / 3.0) * (1.0 - ease01((t - 3.0) / 15.0))
+    let local = math.Quat.from_rotation_y(-m.face.yaw).mul_vec3(m.recoil_dir)
+    let lean = math.Quat.from_rotation_z(-0.24*amplitude*local.x).mul(math.Quat.from_rotation_x(0.27*amplitude*local.z))
+    for role in [anim.SPINE, anim.CHEST] {
+        let j = r.of(role).to_u64()
+        let q = math.Quat.IDENTITY.slerp(lean, 0.55).mul(joints[j].q)
+        anim.turn_to(r, mut m.current, mut joints, j, q)
+    }
+}
+
+// Damped start/stop weight shift, up to ~7 degrees. Input is actual
+// collision-driven velocity change over one simulation tick, not raw WASD.
+fn weight_lean(was: math.Vec3, delta: math.Vec3) -> math.Vec3 {
+    let goal = delta.scale(0.8)
+    if goal.length() > 0.12 { goal = goal.normalize_or_zero().scale(0.12) }
+    was.lerp(goal,1.0-(-kit.TICK*10.0).exp())
+}

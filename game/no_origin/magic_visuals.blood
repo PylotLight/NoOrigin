@@ -1,0 +1,46 @@
+namespace no_origin
+
+// The spell grammar remains authoritative. Art names map by essence, including
+// modifier variants, without changing reagent cost, target or gameplay results.
+fn magic_charge_cue(spell: str) -> str {
+    match content.spell_essence(spell) {
+        "essence.cinder" => "cinder_charge",
+        "essence.rime" => "rime_charge",
+        "essence.spore" => "spore_charge",
+        "essence.shadow" => "shadow_charge",
+        _ => "cast_flash",
+    }
+}
+
+fn magic_impact_cue(spell: str) -> str {
+    match content.spell_essence(spell) {
+        "essence.cinder" => "cinder_hit",
+        "essence.rime" => "rime_hit",
+        "essence.spore" => "spore_hit",
+        "essence.shadow" => "shadow_hit",
+        _ => "bolt_hit",
+    }
+}
+
+const MAGIC_VISUAL_CUES: [str; 8] = [
+    "cinder_charge", "rime_charge", "spore_charge", "shadow_charge",
+    "cinder_hit", "rime_hit", "spore_hit", "shadow_hit",
+]
+
+fn Game.magic_charge(mut g: Game) {
+    let spell = if g.pending_spell.len() > 0 { g.pending_spell.clone() } else { g.spell.clone() }
+    let at = g.muzzle()
+    let _ = g.k.burst(magic_charge_cue(spell), at)
+    g.magic_sound("charge", spell, at)
+}
+
+fn Game.magic_impact(mut g: Game, spell: str, at: math.Vec3) {
+    let _ = g.k.burst(magic_impact_cue(spell), at)
+    g.magic_sound("impact", spell, at)
+}
+
+fn magic_light_gain(spell: str) -> f32 {
+    match content.spell_essence(spell) {
+        "essence.cinder" => 4.8, "essence.rime" => 3.4, "essence.spore" => 1.8, "essence.shadow" => 0.75, _ => 2.0,
+    }
+}

@@ -1,0 +1,235 @@
+namespace no_origin
+
+// Presentation consumers receive the same accepted contact once. No sound,
+// VFX or camera code is allowed to call Strike.contact or apply damage.
+@derive(Copy, Eq) enum ContactKind { Melee, Heavy, Projectile, Spell, Blocked, Hurt, Dummy, Foot, Roll }
+struct ContactEvent {
+    kind: ContactKind
+    pos: math.Vec3
+    dir: math.Vec3 = math.Vec3.ZERO
+    surface: str = "air"
+    weapon: u32 = WEAPON_STAFF
+    spell: str = ""
+    tick: u64 = 0
+    power: f32 = 1.0
+    target: u32 = 0 // 1 courier, 2 raider, 0 environment
+    foot: u32 = 0xffffffffu32
+    killed: bool = false
+}
+
+// Engine's real Hit director supplies a small directional camera impulse,
+// haptic response and adjustable shake/flash settings. Keep authored VFX and
+// the game's sound mixer in charge of the visible impact and surface audio.
+const COURT_HITS: str = """
+courier_light stop=3 push=0.34 shake=0.07 reach=6 pad=tap:0.45
+courier_heavy stop=5 push=0.65 shake=0.14 reach=8 pad=hit:0.65
+courier_shot stop=2 push=0.24 shake=0.05 reach=6 pad=tap:0.3
+courier_spell stop=4 push=0.43 shake=0.10 reach=7 pad=tap:0.45
+courier_block stop=3 push=0.43 shake=0.08 reach=6 pad=hit:0.5
+courier_hurt stop=4 push=0.50 shake=0.10 reach=6 pad=hit:0.55
+"""
+
+fn ContactKind.word(k: ContactKind) -> str {
+    match k {
+        .Melee | .Dummy => "courier_light",
+        .Heavy => "courier_heavy",
+        .Projectile => "courier_shot",
+        .Spell => "courier_spell",
+        .Blocked => "courier_block",
+        .Hurt => "courier_hurt",
+        _ => "",
+    }
+}
+
+// This is a local arm-pose suspension, never a stop to input, collision,
+// combat age, cloth or fuel timers. Blends back in over two ticks; feet,
+// chest and hips continue their authoritative motion. The rig is not copied.
+struct ContactPose {
+    pose: Vec<anim.Xf> = []
+    q: math.Quat = math.Quat.IDENTITY
+    left: u32 = 0
+}
+
+fn ContactPose.hold(mut h: ContactPose, pose: [anim.Xf], q: math.Quat, ticks: u32) {
+    if ticks == 0 { return }
+    h.pose = pose.to_vec()
+    h.q = q
+    h.left = std.num.min(ticks,6u32) + 2
+}
+fn ContactPose.tick(mut h: ContactPose) { if h.left > 0 { h.left -= 1 } }
+fn ContactPose.weight(h: ContactPose) -> f32 { (h.left.to_f32()/2.0).min(1.0) }
+fn ContactPose.apply(h: ContactPose, mut pose: [anim.Xf], mask: [f32]) {
+    if h.left > 0 && h.pose.len() == pose.len() && mask.len() == pose.len() {
+        anim.blend_masked(mut pose,h.pose,mask,h.weight())
+    }
+}
+fn ContactPose.clear(mut h: ContactPose) { h.left = 0; h.pose.clear() }
+
+struct FootContacts {
+    previous: u8 = 3
+    // A heel can lose and regain IK contact at a seam. Silence that
+    // one-foot chatter, but permit the other foot to land immediately.
+    last: [u64;2] = [0,0]
+}
+fn FootContacts.reset(mut f: FootContacts) { f.previous = 3; f.last = [0,0] }
+fn FootContacts.landed(mut f: FootContacts, contacts: u8, tick: u64, moving: bool) -> u8 {
+    let edges = contacts & ~f.previous & 3
+    f.previous = contacts
+    let landed = 0u8
+    if !moving { return landed }
+    for i in 0..2u64 {
+        let bit = 1u8 << i.to_u8()
+        if edges & bit != 0 && (f.last[i] == 0 || tick-f.last[i] >= 8) {
+            landed = landed | bit
+            f.last[i] = tick
+        }
+    }
+    landed
+}
+
+fn ground_surface(kind: u32) -> str {
+    match kind {
+        geo.ROCK | geo.ASPHALT => "stone",
+        geo.GRAVEL => "gravel",
+        geo.WOOD => "wood",
+        geo.METAL => "metal",
+        geo.ICE => "ice",
+        geo.WATER => "water",
+        geo.GRASS => "grass",
+        geo.SNOW => "snow",
+        geo.SAND => "sand",
+        _ => "earth",
+    }
+}
+
+// Pinned Bones 0.11 assigns WOOD to every static imported model
+// collider and GRASS to the heightfield, even if it is authored stone.
+// Correct ONLY our known playable stone floors. Other collision labels,
+// actual water/ice and future unknown rooms pass through untouched.
+fn authored_surface(room: str, kind: u32, p: math.Vec3, terrace: Option<math.Vec3>) -> str {
+    if room == "court" && kind == geo.WOOD {
+        if terrace is .Some(at) {
+            let d = p.sub(at)
+            if d.x*d.x + d.z*d.z <= 8.6*8.6 && (d.y-0.14).abs() < 0.12 { return "stone" }
+        }
+    }
+    let stone_room = match room {
+        "room.narthex" | "room.combat_cell" | "room.junction" | "room.treasure_hollow" | "room.shrine" | "room.cantor_sanctum" => true,
+        _ => false
+    }
+    if kind == geo.GRASS && stone_room {
+        return "stone"
+    }
+    ground_surface(kind)
+}
+
+fn Game.contact_surface(g: Game, kind: u32, p: math.Vec3) -> str {
+    if g.in_court { return authored_surface("court",kind,p,g.court.find("terrace")) }
+    let name = if g.room_at.to_u64() < g.walk.len() { g.walk[g.room_at].clone() } else { "" }
+    authored_surface(name,kind,p,.None)
+}
+
+struct Contacts {
+    events: Vec<ContactEvent> = []
+    hero_hold: ContactPose = ContactPose {}
+    goblin_hold: ContactPose = ContactPose {}
+    hero_feet: FootContacts = FootContacts {}
+}
+fn Contacts.tick(mut c: Contacts) {
+    c.hero_hold.tick()
+    c.goblin_hold.tick()
+}
+fn Contacts.reset(mut c: Contacts) {
+    c.hero_hold.clear()
+    c.goblin_hold.clear()
+    c.hero_feet.reset()
+    c.events.clear()
+}
+
+fn Game.record_contact(mut g: Game, move e: ContactEvent) {
+    e.tick = g.k.ticks
+    let name = e.kind.word()
+    if name != "" {
+        let still = g.k.hit(name,kit.Hit {pos: e.pos, dir: e.dir, power: e.power, of: "air"})
+        // An upcoming dodge or new weapon must never be visually hidden.
+        if !g.k.settings.access.reduced_motion {
+            if e.target == 1 || e.kind == .Melee || e.kind == .Heavy || e.kind == .Dummy || e.kind == .Blocked {
+                if !g.dodge.active() { g.contacts.hero_hold.hold(g.moves.current,g.moves.curr_staff_q,still) }
+            }
+            if e.target == 2 || e.kind == .Hurt || e.kind == .Blocked {
+                g.contacts.goblin_hold.hold(g.goblin.pose,g.goblin.curr_club_q,still)
+            }
+        }
+    }
+    g.contacts.events.push(move e)
+}
+
+fn Game.record_projectile_contact(mut g: Game, at: math.Vec3, killed: bool) {
+    let arrow = g.shot_kind == "arrow"
+    g.record_contact(ContactEvent {
+        kind: if arrow { .Projectile } else { .Spell },
+        pos: at, dir: g.shot_to.sub(g.shot_from).normalize_or_zero(), surface: "flesh",
+        weapon: g.weapon, spell: g.shot_spell.clone(), target: 2, killed
+    })
+}
+
+fn Game.record_feet(mut g: Game) {
+    let body = g.hero.body
+    let velocity = body.pos.sub(g.moves.prev_pos).scale(1.0/kit.TICK)
+    let speed = std.f32.hypot(velocity.x,velocity.z)
+    if g.dodge.active() {
+        g.contacts.hero_feet.reset()
+        return
+    }
+    let edges = g.contacts.hero_feet.landed(g.moves.walker.contacts,g.k.ticks,body.grounded && speed > 0.25)
+    let place = mantle_place(body.pos,g.hero.yaw)
+    for i in 0..2u32 {
+        if edges & (1u8 << i.to_u8()) == 0 { continue }
+        let j = g.hero.look.rig.of(anim.FOOT+i*anim.RIGHT).to_u64()
+        let p = place.transform_point3(g.hero.look.world[j].p)
+        // Body's actual ground material comes from the authoritative collision.
+        g.record_contact(ContactEvent { kind: .Foot, pos: math.Vec3.new(p.x,body.pos.y,p.z), dir: velocity.normalize_or_zero(),
+            surface: g.contact_surface(body.ground_kind,body.pos), power: (speed/motion.RUN).clamp(0.25,1.0), target: 1, foot: i })
+    }
+}
+
+// Called after all authoritative decisions and weapon endpoints. The next
+// Walker/weapon solve starts from m.current and writes a fresh world pose.
+// Only the actor's presented arm chains and held prop orientation are held.
+fn Game.present_contact_pose(mut g: Game) {
+    if g.dodge.active() || g.k.settings.access.reduced_motion { g.contacts.hero_hold.clear() }
+    if g.contacts.hero_hold.left > 0 {
+        g.hero.look.pose = g.moves.current.clone()
+        g.contacts.hero_hold.apply(mut g.hero.look.pose,g.moves.both_arms)
+        anim.to_world(g.hero.look.rig,g.hero.look.pose,mut g.hero.look.world)
+    }
+    g.hero.look.settle(g.hero.body.pos,g.hero.yaw)
+    if g.in_court {
+        if g.k.settings.access.reduced_motion { g.contacts.goblin_hold.clear() }
+        if g.contacts.goblin_hold.left > 0 {
+            g.goblin.look.pose = g.goblin.pose.clone()
+            g.contacts.goblin_hold.apply(mut g.goblin.look.pose,g.goblin.arm_mask)
+            anim.to_world(g.goblin.look.rig,g.goblin.look.pose,mut g.goblin.look.world)
+        }
+        g.goblin.look.settle(g.goblin.body.pos,g.goblin.face.yaw)
+    }
+}
+
+// Only solid, static obstacles interrupt the raider's melee reach. Characters
+// are not ray blockers against themselves. Contact timing stays untouched.
+fn blocked_contact(w: phys.World, from: math.Vec3, to: math.Vec3) -> bool {
+    let a = from.add(math.Vec3.Y.scale(0.8))
+    let b = to.add(math.Vec3.Y.scale(0.8))
+    let way = b.sub(a)
+    let far = way.length()
+    if far < 0.25 { return false }
+    w.ray(a,way.scale(1.0/far),far-0.1,phys.Filter { movers: false }).is_some()
+}
+
+fn ContactKind.label(k: ContactKind) -> str {
+    match k {
+        .Melee => "melee", .Heavy => "heavy", .Projectile => "projectile",
+        .Spell => "spell", .Blocked => "blocked", .Hurt => "hurt",
+        .Dummy => "dummy", .Foot => "foot", .Roll => "roll"
+    }
+}

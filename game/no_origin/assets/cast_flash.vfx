@@ -24,3 +24,15 @@ layer motes sprites
   glow 0:#ffffff*5 1:#efeefa*1.6
   alpha 0:1 1:0
   cover 0
+
+layer release_ring sprites
+  burst 1
+  look ring
+  facing camera
+  life 0.17
+  size 0.32
+  grow 0:0.25 0.45:0.90 1:1.25
+  glow #ffffff*3.1
+  alpha 0:0.9 1:0
+  cover 0
+  shadow no

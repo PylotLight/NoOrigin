@@ -1,0 +1,29 @@
+namespace no_origin
+
+test "the three cast gallery models actually adopt into Bones and can stand in a pose" {
+    provide { plat.Plat, std.sys.Host } {
+        let specs = gallery_specs()
+        assert specs.len() == 3
+        for spec in specs {
+            let bytes = std.sys.Fs.read("games/no_origin/assets/${spec.file}")?
+            let source = gltf.read(bytes, gltf.Options {})?.model
+            for name in spec.outer {
+                assert source.nodes.any({ n => n.name == name && n.mesh >= 0 })
+            }
+            let character = gallery_cast(bytes, spec.label)?
+            let plain = gallery_cast(bytes, spec.label, spec.outer)?
+            assert character.rig.names == plain.rig.names
+            assert character.rig.parent == plain.rig.parent
+            assert character.height > 1.2 && character.height < 2.5
+            let r = character.rig
+            assert r.rest.len() > 16
+            let pose = r.rest.clone()
+            let world = r.world.clone()
+            let walk = anim.Walker {}
+            for _ in 0..60u32 {
+                walk.tick(r, anim.Move {}, 1.0 / 60.0, mut pose, mut world, { _x, _z => 0.0 })
+            }
+            for joint in world { assert joint.p.length() < 4.0 }
+        }
+    }
+}

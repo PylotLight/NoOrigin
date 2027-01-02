@@ -27,3 +27,25 @@ layer dust sprites
   glow #ffffff*4
   alpha 0:1 1:0
   cover 0
+
+layer etched_glyph decal
+  life 2.6
+  look rune
+  size 0.70
+  color #797588
+  glow 0:#efefff*2.2 0.25:#c4c1d0*0.8 1:#000000
+  alpha 0:0.75 0.70:0.60 1:0
+  cover 0.5
+
+layer outer_rune sprites
+  burst 1
+  look rune
+  facing flat
+  offset 0 0.03 0
+  life 0.75
+  size 0.84
+  grow 0:0.25 0.18:1.0 0.85:1.0 1:1.08
+  glow 0:#ffffff*3.2 1:#babacd*0.6
+  alpha 0:0.75 0.7:0.6 1:0
+  cover 0
+  shadow no

@@ -1,0 +1,68 @@
+namespace no_origin
+
+// These exercises use the actual Kit scene loader and terrain/physics
+// construction, not a count of string-matching asset references.
+test "shrine contains a genuine shallow basin and preserves the dry arrival" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let g = kit.Ground.open("games/no_origin/assets/shrine.scene")?
+        assert std.text.join(g.problems, "\n") == ""
+        let .Some(pool) = g.flat.find("pool") else { return assert false }
+        let .Some(rim) = g.flat.find("poolrim") else { return assert false }
+        let .Some(fire) = g.flat.find("shrine_fire") else { return assert false }
+        assert g.flat.items[pool.to_u64()].block("water").is_some()
+        assert g.flat.items[rim.to_u64()].block("model").is_some()
+        assert g.flat.items[fire.to_u64()].block("effect").is_some()
+        assert g.flat.items[fire.to_u64()].block("light").is_some()
+        assert g.height(-1.55, -1.72) < -0.06
+        assert g.height(0.0, 3.2).abs() < 0.01
+    }
+}
+
+test "Cantor water excavates the two side basins, not the central aisle" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let g = kit.Ground.open("games/no_origin/assets/cantor_sanctum.scene")?
+        assert std.text.join(g.problems, "\n") == ""
+        let .Some(deep) = g.flat.find("deepwater") else { return assert false }
+        let .Some(open_) = g.flat.find("openwater") else { return assert false }
+        let .Some(ice) = g.flat.find("frozenground") else { return assert false }
+        assert g.flat.items[deep.to_u64()].block("water").is_some()
+        assert g.flat.items[open_.to_u64()].block("water").is_some()
+        assert g.flat.items[ice.to_u64()].block("model").is_some()
+        assert g.height(-3.0, -2.0) < -0.20
+        assert g.height(3.0, -2.0) < -0.04
+        assert g.height(0.0, -2.0).abs() < 0.01
+    }
+}
+
+test "crypt scenes no longer place the giant ward-court paving as a local prop" {
+    provide { std.sys.Host } {
+        for room in ["narthex", "combat_cell", "junction", "root_vault", "treasure_hollow", "shrine", "cantor_sanctum"] {
+            let s = std.sys.Fs.read_text("games/no_origin/assets/${room}.scene")?
+            assert !s.contains("model file=paving.txt")
+        }
+    }
+}
+
+test "golden shrine preserves the clear aisle and the real pool through imported GLB hulls" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let g = kit.Ground.open("games/no_origin/assets/shrine.scene")?
+        assert std.text.join(g.problems, "\n") == ""
+        // A ray above the water must reach the excavated terrain rather than a
+        // merged convex decorative mesh that accidentally bridges the pool.
+        let water = g.world.ray(math.Vec3.new(-1.55, 2.0, -1.72), math.Vec3.NEG_Y, 4.0, phys.Filter {})
+        assert water is .Some(h) && 2.0 - h.t < 0.02
+        // The visual flags and foliage have no walk-blocking hulls. The actor
+        // can approach the threshold along the original central corridor.
+        let aisle = g.world.ray(math.Vec3.new(0.0, 0.65, 2.9), math.Vec3.new(0.0, 0.0, -1.0), 6.2, phys.Filter {})
+        assert aisle.is_none()
+        for id in ["laid_flags", "far_vault", "shrine_ferns"] {
+            let .Some(at) = g.flat.find(id) else { return assert false }
+            assert g.flat.tagged(at, "ghost")
+        }
+        for id in ["floor", "threshold", "basin", "ward", "brazier", "ecology", "backdrop"] {
+            assert (std.sys.Fs.exists("games/no_origin/assets/shrine/${id}.glb") ?? false)
+        }
+        let text = std.sys.Fs.read_text("games/no_origin/assets/materials/shrine_mortar.mat")?
+        let _program = mat.compile(text, [], 128)?
+    }
+}

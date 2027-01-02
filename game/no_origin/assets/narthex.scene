@@ -19,8 +19,9 @@ entity glyphwall at=-3.0,0.14,-2.6 tags=glyph_wall
   model file=arch.txt
   material file=materials/carved_glyph.mat
 
-entity dampfloor at=2.4,0.14,-1.2 tags=wet_ground
-  model file=paving.txt
+// A real shallow puddle replaces the huge decorative court model.
+entity dampfloor at=2.4,0.025,-1.2 tags=wet_ground
+  water size=1.8,1.45 depth=0.06 waves=0.006 color=#405c69
 
 entity combat_fx
   effect name=cinder_bolt file=cinder_bolt.vfx play=no
