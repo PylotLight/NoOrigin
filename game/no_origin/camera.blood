@@ -3,6 +3,47 @@ namespace no_origin
 const COURT_RIG: str = "iso yaw 45 pitch -32 wide 8.6 fov 22 follow 0.14 lead 0.12 lead_max 0.6"
 const CAMERA_SLOT: str = "no_origin_camera"
 
+const CUTAWAY_RADIUS: f32 = 1.55
+// Bones starts its cone one metre above this point and preserves the
+// bottom 40 cm. Lift the sill to leave low furniture and stairs intact.
+fn cutaway_origin(feet: math.Vec3) -> math.Vec3 { feet.add(math.Vec3.Y.scale(0.40)) }
+
+fn view_blocked(world: phys.World, chest: math.Vec3, eye: math.Vec3) -> bool {
+    // Sweep the upper body only. A ceiling directly overhead is irrelevant
+    // when the camera can already see through a doorway.
+    let path = eye.sub(chest)
+    world.sweep(phys.Convex.capsule(0.26, 0.90), chest, math.Quat.IDENTITY,
+        path.normalize_or_zero(), path.length(), phys.Filter { movers: false }).is_some()
+}
+
+fn Game.reveal_courier(mut g: Game, world: phys.World) needs { rhi.Host, plat.Plat } {
+    let feet = g.courier_at(g.k.alpha())
+    let chest = feet.add(math.Vec3.Y.scale(1.25))
+    // Orthographic rays stay parallel even when the camera leads a sprint.
+    let forward = g.k.view.forward()
+    let depth = chest.sub(g.k.view.eye).dot(forward)
+    let eye = if g.k.view.wide > 0.0 { chest.sub(forward.scale(depth)) } else { g.k.view.eye }
+    if view_blocked(world, chest, eye) {
+        let origin = cutaway_origin(feet)
+        let r = CUTAWAY_RADIUS * 1.15
+        let fwd = seq.heading(g.hero.yaw, 0.0)
+        let side = math.Vec3.new(-fwd.z, 0.0, fwd.x)
+        let wave_a = (feet.x * 0.55 + feet.z * 0.42).sin()
+        let wave_b = (feet.z * 0.62 - feet.x * 0.38).cos()
+        // Asymmetric 4-lobe organic silhouette: compact core around Ash plus
+        // three subtle protruding wings so the dithered cutaway is non-circular.
+        g.k.reveal(origin, r * 0.66)
+        g.k.reveal(origin.add(fwd.scale(r * 0.46)).add(side.scale(r * (0.18 + 0.12 * wave_a))), r * 0.54)
+        g.k.reveal(origin.add(math.Vec3.new(-r * 0.44, 0.08, -r * 0.26)).add(side.scale(r * 0.14 * wave_b)), r * 0.50)
+        g.k.reveal(origin.add(math.Vec3.new(r * 0.38, -0.04, r * 0.28)).sub(fwd.scale(r * 0.16)), r * 0.44)
+        if g.trace_motion { app.log("cutaway ${g.k.ticks}") }
+    }
+    // Leaves have no colliders. Stop the rounded end of their clearance
+    // volume at the player so it cannot erase foliage behind them.
+    let end = chest.add(eye.sub(chest).normalize_or_zero().scale(0.85))
+    for w in g.k.woods { w.forest.open_view(eye, end, 0.85) }
+}
+
 // Store the units the player sees. 100% reproduces the original court view.
 @derive(logic.State) struct CourtCamera {
     zoom: f32 = 120.0

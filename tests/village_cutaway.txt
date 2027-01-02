@@ -1,0 +1,12 @@
+# From the village spawn, approach the west cottage, pause, then retrace
+# to the lane. COURIER_TRACE=1 reports "cutaway" on obstructed frames.
+30 1 225 0 0
+30 1 26 0 0
+100 1 4 0 0
+135 2 4 0 0
+135 2 26 0 0
+225 1 22 0 0
+225 1 7 0 0
+252 2 7 0 0
+322 2 22 0 0
+322 2 225 0 0

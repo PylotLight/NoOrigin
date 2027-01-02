@@ -8,6 +8,7 @@ struct CueCycle {
 }
 struct AudioDirector {
     cycles: Vec<CueCycle> = []
+    last_step: Option<u64> = .None
     bed: mixer.Voice = mixer.Voice {}
     bed_kind: str = ""
     bed_gain: f32 = 0.0
@@ -32,17 +33,38 @@ fn spell_audio(phase: str, spell: str) -> str {
     if phase == "charge" || phase == "release" || phase == "impact" { "${family}_${phase}" } else { "" }
 }
 fn step_audio(surface: str, run: bool) -> str {
-    let kind = if surface == "grass" { "grass" } else if surface == "gravel" || surface == "dirt" { "gravel" } else if surface == "water" || surface == "puddle" { "puddle" } else { "stone_tile" }
+    let kind = match surface {
+        "grass" | "snow" => "grass",
+        "gravel" | "dirt" | "earth" | "sand" => "gravel",
+        "water" | "puddle" => "puddle",
+        _ => "stone_tile",
+    }
     let prefix = if run { "run" } else { "footstep" }
     "${prefix}_${kind}"
+}
+// Both boots share a cooldown. Only skip sound, keeping every animation
+// contact and footprint. Suppressed steps never move the next beat.
+fn AudioDirector.step_gain(mut a: AudioDirector, tick: u64, power: f32, volume: f32) -> f32 {
+    if volume <= 0.0 { return 0.0 }
+    let gap = if power >= 0.65 { 13u64 } else { 18u64 }
+    if a.last_step is .Some(last) {
+        if tick >= last && tick - last < gap { return 0.0 }
+    }
+    a.last_step = .Some(tick)
+    0.70 * (volume / 100.0) * (0.5 + 0.5 * power.clamp(0.0, 1.0))
 }
 fn AudioDirector.play(mut a: AudioDirector, mut k: kit.Kit, cue: str, at: math.Vec3, gain: f32 = 1.0) -> bool {
     if cue.is_empty() { return false }
     let take = a.take(cue)
     let name = audio_name(cue, take)
     if k.find_sound(name).is_none() { return false }
-    let quiet = if cue.starts_with("footstep_") || cue.starts_with("run_") { true } else { false }
-    k.play(name, mixer.Play { gain: gain.clamp(0.0,1.0), pitch: if take == 1 { 0.985 } else { 1.015 }, priority: if quiet { 35.0 } else { 55.0 }, most: 2, within: 0.12, place: .Some(mixer.Place { pos: at, near: 2.0, far: 18.0, reverb: 0.55 }) })
+    let step = cue.starts_with("footstep_") || cue.starts_with("run_")
+    let pitch = if take == 1 { 0.985f32 } else { 1.015f32 }
+    k.play(name, mixer.Play {
+        gain: gain.clamp(0.0,1.0), pitch: if step { pitch * 0.96 } else { pitch },
+        priority: if step { 35.0 } else { 55.0 }, most: 2, within: 0.12,
+        place: .Some(mixer.Place { pos: at, near: 2.0, far: 18.0, reverb: if step { 0.08 } else { 0.55 } })
+    })
     true
 }
 fn AudioDirector.stop(mut a: AudioDirector, mut k: kit.Kit) {
@@ -104,12 +126,15 @@ fn contact_sound(e: ContactEvent) -> str {
         .Dummy => "strike_wood", .Projectile => "arrow_impact", .Spell => "",
     }
 }
-fn Game.contact_audio(mut g: Game) {
+fn Game.contact_audio(mut g: Game) needs { plat.Plat } {
     let contacts = g.contacts.events.clone()
     for e in contacts {
+        let gain = if e.kind == .Foot { g.audio.step_gain(e.tick, e.power, g.k.settings.extra("footsteps")) } else { 0.9 }
+        if gain <= 0.0 { continue }
         let cue = contact_sound(e)
+        if g.trace_motion && e.kind == .Foot { app.log("step cue ${e.tick} $cue gain=$gain") }
         let fallback = if e.kind == .Hurt || e.kind == .Roll { "chain_burrower" } else { "" }
-        g.original_audio(cue,e.pos,fallback,if e.kind == .Foot { 0.70 } else { 0.9 })
+        g.original_audio(cue,e.pos,fallback,gain)
         if e.killed { g.original_audio("enemy_death", e.pos) }
     }
 }

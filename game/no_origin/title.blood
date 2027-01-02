@@ -86,72 +86,74 @@ fn draw_title_crest(mut c: ui.Canvas, x: f32, y: f32, w: f32, centered: bool) {
     c.polygon([mid, y - 2.3, mid + 2.7, y, mid, y + 2.3, mid - 2.7, y], ui.Paint { fill: ui.rgb(0xfff4d6) })
 }
 
-// Frameless diegetic firelit inscription for the main menu — no solid boxy UI
-// cards; hover/focus kindles a warm ember-diamond sigil, soft candlelight bloom,
-// and an etched hairline flourish floating organically over the wayside shadow.
+// Frameless diegetic firelit inscription for the main menu — zero boxed strips
+// or hard rectangle edges; carved Cinzel lettering floats over the night scene
+// with a soft radial ember halo, glowing diamond sigil, and tapered hairline.
 fn paint_title_button(mut c: ui.Canvas, mut own: ui.Own, primary: bool, cap: str, font: u32, text_scale: f32, flicker: f32) {
     let r = own.r
     let hot = std.f32.max(own.hover, own.focus)
     let shift = own.press * 1.4
-    let face = r.shift(hot * 4.0, shift)
-    let gold = ui.rgb(0xe2b15b)
-    let bright_gold = ui.rgb(0xffdfa0)
+    let face = r.shift(hot * 4.5, shift)
+    let gold = ui.rgb(0xe4b35d)
+    let bright_gold = ui.rgb(0xffe2a8)
     let ember = ui.rgb(0xf28d38)
-    let obsidian = ui.rgb(0x06080f)
-    let glow_pulse = (0.85 + 0.15 * flicker)
+    let obsidian = ui.rgb(0x05070d)
+    let glow_pulse = (0.88 + 0.12 * flicker)
 
-    // Soft firelit glow wash behind the inscription on hover/focus (no hard box edges).
-    if primary || hot > 0.02 {
-        let strength = if primary { (0.14 + hot * 0.20) * glow_pulse } else { hot * 0.18 * glow_pulse }
-        c.rect(ui.rect(face.x, face.y + 4.0, face.w * 0.92, face.h - 8.0), ui.Paint { fill: ember.alpha(strength), fill2: .Some(ember.alpha(0.0)), angle: 0.0 })
-    }
-
-    // Glowing carved ember-diamond sigil leading the inscription.
+    // Soft edge-less candlelight bloom behind the sigil and word (never a hard-edged rect).
     let px = face.x + 12.0
     let py = face.cy()
-    let rad = if primary { 4.8 + hot * 1.4 } else { 3.4 + hot * 1.8 }
-    let sigil_col = if primary { gold.mix(bright_gold, hot * 0.75) } else { gold.alpha(0.32 + hot * 0.68) }
-    if primary || hot > 0.05 {
-        c.shadow(ui.rect(px - rad, py - rad, rad * 2.0, rad * 2.0), rad, 10.0 + hot * 8.0, ember.alpha((0.28 + hot * 0.35) * glow_pulse))
-    }
-    c.polygon([px, py - rad, px + rad * 1.12, py, px, py + rad, px - rad * 1.12, py], ui.Paint { fill: sigil_col, border: 1.0, border_color: obsidian.alpha(0.85) })
-    if primary || hot > 0.2 {
-        let inner = rad * 0.44
-        c.polygon([px, py - inner, px + inner * 1.1, py, px, py + inner, px - inner * 1.1, py], ui.Paint { fill: ui.rgb(0xfff6dc).alpha(if primary { 0.92 } else { hot }) })
+    let rad = if primary { 4.8 + hot * 1.4 } else { 3.2 + hot * 1.8 }
+    let sigil_col = if primary { gold.mix(bright_gold, hot * 0.75) } else { gold.alpha(0.38 + hot * 0.62) }
+    if primary || hot > 0.04 {
+        let bloom_a = if primary { (0.20 + hot * 0.24) * glow_pulse } else { hot * 0.24 * glow_pulse }
+        c.shadow(ui.rect(px - 6.0, py - 6.0, 12.0, 12.0), 6.0, 22.0 + hot * 10.0, ember.alpha(bloom_a))
+        c.shadow(ui.rect(face.x + 28.0, py - 4.0, 96.0, 8.0), 4.0, 26.0, ember.alpha(bloom_a * 0.55))
     }
 
-    // Etched hairline underline that kindles from left to right on focus/hover.
-    let line_w = face.w * (if primary { 0.74 + hot * 0.22 } else { 0.32 + hot * 0.56 })
-    let line_a = if primary { 0.52 + hot * 0.42 } else { 0.14 + hot * 0.68 }
-    c.rect(ui.rect(face.x + 28.0, face.bottom() - 7.0, line_w, 1.3), ui.Paint { fill: gold.mix(bright_gold, hot * 0.6).alpha(line_a * glow_pulse), fill2: .Some(gold.alpha(0.0)), angle: 0.0 })
+    // Carved gilded ember-diamond sigil leading the inscription.
+    c.polygon([px, py - rad, px + rad * 1.12, py, px, py + rad, px - rad * 1.12, py], ui.Paint { fill: sigil_col, border: 1.0, border_color: obsidian.alpha(0.90) })
+    if primary || hot > 0.18 {
+        let inner = rad * 0.44
+        c.polygon([px, py - inner, px + inner * 1.1, py, px, py + inner, px - inner * 1.1, py], ui.Paint { fill: ui.rgb(0xfff6dc).alpha(if primary { 0.94 } else { hot }) })
+    }
 
     let ink = if primary {
-        ui.rgb(0xf8efe0).mix(ui.rgb(0xfffaf0), hot * 0.6)
+        ui.rgb(0xf7e7c4).mix(ui.rgb(0xfff8e6), hot * 0.65)
     } else {
-        ui.rgb(0xd8ceb8).mix(ui.rgb(0xfff4df), hot)
+        ui.rgb(0xd4c7ad).mix(ui.rgb(0xfff3d8), hot)
     }
-    let sz = (if primary { 21.5 } else { 18.0 }) * text_scale.clamp(0.85, 1.25)
+    let sz = (if primary { 24.0 } else { 19.5 }) * text_scale.clamp(0.85, 1.25)
     let st = ui.TextStyle {
         font,
         size: sz,
         color: ink,
         align: .Left,
         upper: true,
-        spacing: 0.14,
-        outline: 1.4,
-        outline_color: obsidian.alpha(0.95),
-        glow: if primary { (0.20 + hot * 0.26) * glow_pulse } else { hot * 0.24 * glow_pulse },
-        glow_color: ember.alpha(0.45),
+        spacing: 0.12,
+        outline: 1.8,
+        outline_color: obsidian.alpha(0.96),
+        glow: if primary { (0.24 + hot * 0.28) * glow_pulse } else { hot * 0.26 * glow_pulse },
+        glow_color: ember.alpha(0.50),
     }
     let label_x = face.x + 30.0
     let m = c.measure(own.words, st, 0.0)
-    c.text(own.words, label_x, face.cy() - m.1 * 0.5 - 1.5, st, 0.0)
+    let ty = face.cy() - m.1 * 0.5 - 1.5
+    // Deep carved drop-shadow behind the inscription for crisp depth over dark foliage.
+    let drop = ui.TextStyle { font, size: sz, color: obsidian.alpha(0.88), align: .Left, upper: true, spacing: 0.12, outline: 2.2, outline_color: obsidian.alpha(0.75) }
+    c.text(own.words, label_x, ty + 2.6, drop, 0.0)
+    c.text(own.words, label_x, ty, st, 0.0)
 
-    // Subtle floating engraved return glyph instead of a flat bordered pill.
+    // Tapered hairline gold flourish strictly beneath the inscription width (never floating wide).
+    let line_w = std.f32.max(m.0 + 26.0, 110.0) * (if primary { 1.0 + hot * 0.16 } else { 0.48 + hot * 0.58 })
+    let line_a = if primary { 0.48 + hot * 0.42 } else { 0.12 + hot * 0.65 }
+    c.rect(ui.rect(label_x, face.bottom() - 8.0, line_w, 1.2), ui.Paint { fill: gold.mix(bright_gold, hot * 0.6).alpha(line_a * glow_pulse), fill2: .Some(gold.alpha(0.0)), angle: 0.0 })
+
+    // Compact gamepad prompt tucked right beside the label when using a controller.
     if !cap.is_empty() && (primary || hot > 0.2) {
-        let cap_st = ui.TextStyle { font: ui.SERIF, size: 12.5 * text_scale.clamp(0.85, 1.15), color: gold.mix(bright_gold, hot).alpha(0.72 + hot * 0.26), align: .Right, spacing: 0.06, outline: 1.0, outline_color: obsidian.alpha(0.9) }
+        let cap_st = ui.TextStyle { font: ui.SERIF, size: 12.5 * text_scale.clamp(0.85, 1.15), color: gold.mix(bright_gold, hot).alpha(0.72 + hot * 0.26), align: .Left, spacing: 0.06, outline: 1.0, outline_color: obsidian.alpha(0.9) }
         let cm = c.measure(cap, cap_st, 0.0)
-        c.text(cap, face.right() - 10.0, face.cy() - cm.1 * 0.5 - 1.0, cap_st, 0.0)
+        c.text(cap, label_x + m.0 + 14.0, face.cy() - cm.1 * 0.5 - 1.0, cap_st, 0.0)
     }
     own.ring = .None
     own.paper = obsidian
@@ -216,7 +218,7 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64>
         shade_color: ui.rgba(0x020308, 0.92)
     }
 
-    let cap = if u.touch { "" } else if u.pad { ui.pad_sign(u.family, u.yes) } else { "Enter" }
+    let cap = if u.pad { ui.pad_sign(u.family, u.yes) } else { "" }
     let picked: Option<u64> = .None
 
     if narrow {
@@ -234,12 +236,12 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64>
         u.offer_last()
         if !hc {
             let cap0 = cap.clone()
-            u.look_last(.Percent(100.0), .Px(50.0)) { c, own => paint_title_button(mut c, mut own, true, cap0, ui.SERIF, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(50.0)) { c, own => paint_title_button(mut c, mut own, true, cap0, display_font, text_scale, flicker) }
         }
         if begin { picked = .Some(0) }
         let settings = u.button_as("@ui.settings", ui.Button { tone: .Normal, size: 1.05, w: .Percent(100.0) })
         if !hc {
-            u.look_last(.Percent(100.0), .Px(44.0)) { c, own => paint_title_button(mut c, mut own, false, "", ui.SERIF, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(44.0)) { c, own => paint_title_button(mut c, mut own, false, "", display_font, text_scale, flicker) }
         }
         if settings { picked = .Some(1) }
         u.close()
@@ -261,12 +263,12 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64>
         u.offer_last()
         if !hc {
             let cap0 = cap.clone()
-            u.look_last(.Percent(100.0), .Px(begin_h)) { c, own => paint_title_button(mut c, mut own, true, cap0, ui.SERIF, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(begin_h)) { c, own => paint_title_button(mut c, mut own, true, cap0, display_font, text_scale, flicker) }
         }
         if begin { picked = .Some(0) }
         let settings = u.button_as("@ui.settings", ui.Button { tone: .Normal, size: 1.05, w: .Percent(100.0) })
         if !hc {
-            u.look_last(.Percent(100.0), .Px(sub_h)) { c, own => paint_title_button(mut c, mut own, false, "", ui.SERIF, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(sub_h)) { c, own => paint_title_button(mut c, mut own, false, "", display_font, text_scale, flicker) }
         }
         if settings { picked = .Some(1) }
         u.close()
@@ -302,15 +304,15 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
     let ready = g.title.level.ready
     if ready {
         let n = g.title.advance(g.k.app.dt)
-        // Drive an active gusting night breeze across the title trees, tall wavy grass,
-        // brazier flames/smoke, and drifting leaves (calmed in reduced-motion mode).
+        // Keep weather.wind steady (Bones' fw_wind computes `xz - wind * t`,
+        // so modulating wind per-frame causes phase-velocity jitter in trees);
+        // `weather.gust` drives smooth organic rolling gusts and branch sway.
         if g.k.settings.access.reduced_motion {
-            g.k.desc.weather.wind = math.Vec3.new(1.2, 0.0, 0.5)
+            g.k.desc.weather.wind = math.Vec3.new(1.0, 0.0, 0.4)
             g.k.desc.weather.gust = 0.15
         } else {
-            let wt = g.title.time
-            g.k.desc.weather.wind = math.Vec3.new(6.8 + 2.4 * (wt * 0.42).sin(), 0.0, 2.6 + 1.2 * (wt * 0.31).cos())
-            g.k.desc.weather.gust = 0.78
+            g.k.desc.weather.wind = math.Vec3.new(4.8, 0.0, 2.0)
+            g.k.desc.weather.gust = 0.65
         }
         g.beacon_flames.sync(mut g.k, "wayside_title", g.title.level.tagged("beacon_flame"))
         for i in 0..n {

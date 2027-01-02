@@ -1,5 +1,35 @@
 namespace no_origin
 
+test "cutaway checks only the corridor from Ash to the camera" {
+    let w = phys.World.new()
+    let chest = math.Vec3.Y.scale(1.25)
+    let eye = math.Vec3.new(0.0, 7.25, 8.0)
+    let wall = w.box(math.Vec3.new(1.0, 4.0, 0.2))
+    let table = w.box(math.Vec3.new(2.0, 0.75, 1.0))
+    let _ = w.add(phys.BodyDesc { shape: table, kind: .Static, pos: math.Vec3.new(0.0, 0.375, 1.0) })
+    for p in [math.Vec3.new(0.0, 1.0, -1.0), math.Vec3.new(1.0, 2.0, 1.0), math.Vec3.new(0.0, 8.0, 9.0)] {
+        let _ = w.add(phys.BodyDesc { shape: wall, kind: .Static, pos: p })
+    }
+    w.refresh()
+    assert !view_blocked(w, chest, eye)
+    let _ = w.add(phys.BodyDesc { shape: wall, kind: .Static, pos: math.Vec3.new(0.0, 2.0, 1.0) })
+    w.refresh()
+    assert view_blocked(w, chest, eye)
+}
+
+test "the Bones cutaway is round in the view plane and leaves low and rear surfaces solid" {
+    let origin = cutaway_origin(math.Vec3.ZERO)
+    let way = math.Vec3.new(0.0, 0.6, 0.8)
+    let centre = origin.add(math.Vec3.Y)
+    let roof = centre.add(way.scale(4.0))
+    for axis in [math.Vec3.X, math.Vec3.new(0.0, 0.8, -0.6)] {
+        assert gfx.open_at(origin, CUTAWAY_RADIUS, 0.0, way, roof.add(axis.scale(1.25))) > 0.99
+        assert gfx.open_at(origin, CUTAWAY_RADIUS, 0.0, way, roof.add(axis.scale(1.6))) == 0.0
+    }
+    assert gfx.open_at(origin, CUTAWAY_RADIUS, 0.0, way, centre.sub(way)) == 0.0
+    assert gfx.open_at(origin, CUTAWAY_RADIUS, 0.0, way, math.Vec3.new(0.0, 0.76, 1.0)) == 0.0
+}
+
 test "camera presets change the actual iso projection without double wheel zoom or yaw drift" {
     let .Ok(desc) = seq.RigDesc.parse(COURT_RIG) else { assert false; return }
     let rig = seq.Rig.new(desc)

@@ -1,5 +1,21 @@
 namespace no_origin
 
+test "both boots share one sound cadence across materials, with quieter walking and a mute" {
+    let a = AudioDirector {}
+    let walk = a.step_gain(0, 0.5, 35.0)
+    assert walk > 0.0 && walk < 0.20
+    assert a.step_gain(0, 0.5, 35.0) == 0.0
+    assert a.step_gain(10, 0.5, 35.0) == 0.0
+    assert a.step_gain(18, 0.5, 35.0) == walk
+    assert a.step_gain(30, 1.0, 35.0) == 0.0
+    let run = a.step_gain(31, 1.0, 35.0)
+    assert run > walk && run < 0.25
+    assert a.step_gain(60, 1.0, 0.0) == 0.0
+    assert a.step_gain(61, 1.0, 100.0) == 0.70
+    assert a.step_gain(1, 0.5, 35.0) == walk
+    assert step_audio("earth", false) == "footstep_gravel"
+}
+
 test "audio variation cycles independently, never repeats consecutive cue takes" {
     let a = AudioDirector {}
     assert a.take("staff_swing_light") == 1

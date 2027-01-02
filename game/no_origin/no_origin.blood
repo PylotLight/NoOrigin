@@ -34,7 +34,6 @@ pub struct Game {
     shot_kind: str = ""
     warm_step: u32 = 0
     warmed_models: bool = false
-    reveal_radius: f32 = 2.4
     goblin: Goblin
     court_raider: phys.Character
     guard_ticks: u32 = 0
@@ -200,6 +199,7 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     if app.env("COURT_CAST").is_some() { k.bind("gallery_layers", "Gallery outerwear", app.KEY_Y, 0xffffffffu32) }
     k.settings.extras.push(ui.Extra { group: "Graphics", name: "temporal_aa", label: "Temporal antialiasing (compare moving ink)", value: 0.0 })
     k.settings.extras.push(ui.Extra { group: "Graphics", name: "gore", label: "Blood and dismemberment", value: 1.0 })
+    k.settings.extras.push(ui.Extra { group: "Audio", name: "footsteps", label: "Footstep volume (%)", value: 35.0, hi: 100.0, step: 5.0 })
     k.hits(COURT_HITS)
     k.ready()
     // Compile contact, shaped lamps, mirrors and decals before the first picture
@@ -904,46 +904,25 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.trace_motion {
         for e in g.contacts.events { app.log("contact ${e.tick} ${e.kind.label()} surface=${e.surface} target=${e.target} foot=${e.foot}") }
     }
-    // Live nocturnal breeze across Orravel's trees, tall wavy grass, braziers, and drifting leaves.
+    // Keep weather.wind steady (Bones' fw_wind computes `xz - wind * t`, so
+    // varying wind per-frame causes tree jitter); `weather.gust` supplies smooth
+    // organic rolling gusts across Orravel's trees, wavy grass, and braziers.
     if ready && g.in_court {
         if g.k.settings.access.reduced_motion {
-            g.k.desc.weather.wind = math.Vec3.new(1.4, 0.0, 0.6)
+            g.k.desc.weather.wind = math.Vec3.new(1.0, 0.0, 0.4)
             g.k.desc.weather.gust = 0.15
         } else {
-            let wt = g.k.ticks.to_f32() * kit.TICK
-            g.k.desc.weather.wind = math.Vec3.new(5.8 + 2.2 * (wt * 0.38).sin(), 0.0, 2.4 + 1.1 * (wt * 0.29).cos())
-            g.k.desc.weather.gust = 0.72
+            g.k.desc.weather.wind = math.Vec3.new(4.2, 0.0, 1.8)
+            g.k.desc.weather.gust = 0.62
         }
     }
     let danger = g.has_raider() && g.goblin.alive() && g.goblin.body.pos.distance(g.hero.body.pos) < 4.0
     g.audio.sync(mut g.k, ready && g.k.playing(), g.in_court, danger)
     if g.in_court { g.film_courier(g.court.world) }
     else { g.film_courier(g.room.world) }
-    // Open roofs over the courier indoors and dither walls between them and the
-    // camera using 4 asymmetric organic lobes (instead of a rigid compass circle)
-    // while keeping shadows and knee-high wall stumps intact.
     if ready {
-        let at = g.courier_at(g.k.alpha())
-        let filter = phys.Filter { skip: g.hero.body.body, movers: false }
-        let under_roof = if g.in_court { at.y < -0.35 || g.court.world.ray(at.add(math.Vec3.Y.scale(0.8)), math.Vec3.Y, 6.5, filter).is_some() } else { false }
-        let goal_r = if under_roof { 5.4f32 } else { 2.4f32 }
-        let blend = 1.0 - (-g.k.app.dt.clamp(0.0, 0.1) * 10.0).exp()
-        g.reveal_radius += (goal_r - g.reveal_radius) * blend
-        let r = g.reveal_radius
-        let fwd = seq.heading(g.hero.yaw, 0.0)
-        let side = math.Vec3.new(-fwd.z, 0.0, fwd.x)
-        let wave_a = (at.x * 0.55 + at.z * 0.42).sin()
-        let wave_b = (at.z * 0.62 - at.x * 0.38).cos()
-        // Asymmetric 4-lobe organic silhouette: a compact core around the
-        // courier plus three distinct protruding wings so the cutout reads as
-        // an organic scalloped reveal rather than a geometric compass circle.
-        g.k.reveal(at, r * 0.62)
-        g.k.reveal(at.add(fwd.scale(r * 0.56)).add(side.scale(r * (0.20 + 0.14 * wave_a))), r * 0.54)
-        g.k.reveal(at.add(math.Vec3.new(-r * 0.54, 0.10, -r * 0.30)).add(side.scale(r * 0.16 * wave_b)), r * 0.50)
-        g.k.reveal(at.add(math.Vec3.new(r * 0.46, -0.06, r * 0.34)).sub(fwd.scale(r * 0.18)), r * 0.44)
-        let chest = at.add(math.Vec3.Y)
-        let eye = if g.k.view.wide > 0.0 { chest.sub(g.k.view.forward().scale(30.0)) } else { g.k.view.eye }
-        for w in g.k.woods { w.forest.open_view(eye, chest, 1.6) }
+        if g.in_court { g.reveal_courier(g.court.world) }
+        else { g.reveal_courier(g.room.world) }
     }
     if !g.k.drawing() { return }
     if !ready {
@@ -965,6 +944,9 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         }
     }
     else { g.room.draw(mut g.k) }
+    // Level.draw widens the cone indoors, even behind the player. Keep
+    // the same camera-facing cut through the roof as through a street wall.
+    g.k.batch.open_wide() { _ => 0.0 }
     g.draw_ice()
     // A level stays loaded when we descend; only the active level may own
     // continuous effects, otherwise its fire appears in a room at the same coordinates.
