@@ -2,9 +2,9 @@ namespace no_origin
 
 // Modular Character-Creator-ready protagonist profile and glTF assembly.
 // Toggles named garment, hood, mantle, and hairstyle parts on a single shared
-// 29-bone humanoid + scarf rig (`ash.glb`) and applies per-slot albedo tints.
+// humanoid, eyelid and scarf rig (`ash.glb`).
 @derive(Copy, Eq) enum Outfit { Road, Courier }
-@derive(Copy, Eq) enum HairStyle { Swept, Short }
+@derive(Copy, Eq) enum HairStyle { Swept, Short, Tied }
 
 @derive(Copy) struct CharacterProfile {
     outfit: Outfit = .Courier
@@ -12,9 +12,6 @@ namespace no_origin
     hood: bool = true
     mantle: bool = false
     height: f32 = 1.68
-    skin_tint: math.Vec3 = math.Vec3 { x: 1.0, y: 1.0, z: 1.0 }
-    hair_tint: math.Vec3 = math.Vec3 { x: 1.0, y: 1.0, z: 1.0 }
-    cloth_tint: math.Vec3 = math.Vec3 { x: 1.0, y: 1.0, z: 1.0 }
 }
 
 fn road_profile() -> CharacterProfile {
@@ -23,6 +20,26 @@ fn road_profile() -> CharacterProfile {
 
 fn courier_profile(mantle: bool) -> CharacterProfile {
     CharacterProfile { outfit: .Courier, hair: .Swept, hood: true, mantle }
+}
+
+// Collapse the eye layers toward the lower lid in head space. Work from
+// rest each tick, including after a roll, a pause or a change of hairstyle.
+fn blink(r: anim.Rig, mut pose: [anim.Xf], mut joints: [anim.Xf], amount: f32) {
+    let up = r.find("lash_top")
+    let low = r.find("lash_base")
+    if up < 0 || low < 0 { return }
+    let a = up.to_u64()
+    let b = low.to_u64()
+    let span = r.rest[a].p.sub(r.rest[b].p).scale(amount)
+    pose[a].p = r.rest[a].p.sub(span.scale(0.70))
+    pose[b].p = r.rest[b].p.add(span.scale(0.22))
+    anim.refresh(r,pose,mut joints,a)
+    anim.refresh(r,pose,mut joints,b)
+}
+
+fn blink_at(time: f32) -> f32 {
+    let face = anim.Face {}
+    face.blinking(17,time).w[anim.BLINK_L]
 }
 
 fn material_hidden(mat: str, profile: CharacterProfile) -> bool {
@@ -36,7 +53,8 @@ fn material_hidden(mat: str, profile: CharacterProfile) -> bool {
     }
     if hooded && mat.starts_with("HairBack") { return true }
     if profile.hair == .Swept && mat.starts_with("HairShort") { return true }
-    if profile.hair == .Short && (mat.starts_with("HairSwept") || mat.starts_with("HairBack")) { return true }
+    if profile.hair != .Swept && (mat.starts_with("HairSwept") || mat.starts_with("HairBack")) { return true }
+    if mat.starts_with("HairTie") && (profile.hair != .Tied || hooded) { return true }
     false
 }
 
@@ -50,16 +68,7 @@ fn adopt_character(bytes: [u8], profile: CharacterProfile) -> cast.Cast fails { 
             if material_hidden(name, profile) { mesh.nodes[i].mesh = -1 }
         }
     }
-    for i in 0..mesh.materials.len() {
-        let name = mesh.material_name(i)
-        if name.starts_with("Skin") {
-            mesh.materials[i].albedo = mesh.materials[i].albedo.mul(profile.skin_tint)
-        } else if name.starts_with("Hair") {
-            mesh.materials[i].albedo = mesh.materials[i].albedo.mul(profile.hair_tint)
-        } else if name.starts_with("RoadShirt") || name.starts_with("CourierCoat") || name.starts_with("Mantle") {
-            mesh.materials[i].albedo = mesh.materials[i].albedo.mul(profile.cloth_tint)
-        }
-    }
+    // Colour goes on the drawn instance so previewing dyes needs no new GLB or GPU upload.
     let character = cast.adopt(mesh, "Ash", cast.Adopt { height: profile.height, map: "skin = auto\nrobe = none" })?
     character.cast
 }

@@ -1,0 +1,191 @@
+namespace no_origin
+
+const APPEARANCE_SLOT: str = "no_origin_appearance"
+const CUTS: [str; 3] = ["Swept", "Cropped", "Tied"]
+const HAIR_COLOURS: [str; 5] = ["Ash", "Ink", "Chestnut", "Copper", "Wheat"]
+const COMPLEXIONS: [str; 5] = ["Warm", "Fair", "Olive", "Umber", "Deep"]
+const COAT_COLOURS: [str; 5] = ["Tide", "Moss", "Wine", "Night", "Ivory"]
+
+@derive(Copy, logic.State) struct Appearance {
+    cut: u64 = 0
+    colour: u64 = 0
+    skin: u64 = 0
+    coat: u64 = 0
+}
+
+fn Appearance.limit(mut a: Appearance) {
+    if a.cut >= CUTS.len() { a.cut = 0 }
+    if a.colour >= HAIR_COLOURS.len() { a.colour = 0 }
+    if a.skin >= COMPLEXIONS.len() { a.skin = 0 }
+    if a.coat >= COAT_COLOURS.len() { a.coat = 0 }
+}
+
+fn Appearance.profile(a: Appearance, story: bool, mantle: bool) -> CharacterProfile {
+    let p = if story { road_profile() } else { courier_profile(mantle) }
+    p.hair = match a.cut { 1 => .Short, 2 => .Tied, _ => .Swept }
+    p.hood = mantle
+    p
+}
+
+@derive(Copy, Eq) enum Dye { Skin, Hair, Coat, Courier }
+
+fn dye_slots(model: geo.Model) -> Vec<(u32,Dye)> {
+    let slots: Vec<(u32,Dye)> = []
+    for i in 0..model.materials.len() {
+        let name = model.material_name(i)
+        if name.starts_with("Skin") || name == "RoadSkin" { slots.push((i.to_u32(), .Skin)) }
+        else if name.starts_with("Hair") { slots.push((i.to_u32(), .Hair)) }
+        else if name == "RoadVest" || name == "RoadFold" { slots.push((i.to_u32(), .Coat)) }
+        else if name == "CourierCoat" || name == "HoodOuter" || name == "Mantle" { slots.push((i.to_u32(), .Courier)) }
+    }
+    slots
+}
+
+// Linear multipliers on the GLB swatches. The court coat has a dark indigo base.
+fn Appearance.dye(a: Appearance, dye: Dye) -> math.Vec3 {
+    match dye {
+        .Skin => match a.skin {
+            1 => math.Vec3.new(1.16,1.34,1.52)
+            2 => math.Vec3.new(0.70,0.72,0.54)
+            3 => math.Vec3.new(0.44,0.32,0.25)
+            4 => math.Vec3.new(0.21,0.14,0.13)
+            _ => math.Vec3.ONE
+        }
+        .Hair => match a.colour {
+            1 => math.Vec3.new(0.025,0.021,0.042)
+            2 => math.Vec3.new(0.16,0.064,0.045)
+            3 => math.Vec3.new(0.72,0.17,0.060)
+            4 => math.Vec3.new(1.0,0.67,0.29)
+            _ => math.Vec3.ONE
+        }
+        .Coat | .Courier => {
+            let hue = match a.coat {
+                1 => math.Vec3.new(0.20,0.31,0.14)
+                2 => math.Vec3.new(0.46,0.085,0.13)
+                3 => math.Vec3.new(0.09,0.085,0.19)
+                4 => math.Vec3.new(1.48,1.03,0.72)
+                _ => math.Vec3.new(0.10,0.32,0.39)
+            }
+            if dye == .Courier { hue.mul(math.Vec3.new(9.0,11.0,5.6)) } else { hue }
+        }
+    }
+}
+
+fn Appearance.tint(a: Appearance, mut batch: gfx.Batch, actor: kit.Actor, slots: [(u32,Dye)]) {
+    for (slot, dye) in slots {
+        let c = a.dye(dye)
+        let t = actor.tint
+        batch.tint(actor.model,slot,math.Vec4.new(t.x*c.x,t.y*c.y,t.z*c.z,t.w))
+    }
+}
+
+struct SpareCut {
+    cut: u64
+    actor: kit.Actor
+    alternate: Vec<kit.Actor>
+}
+
+struct Creator {
+    open: bool = false
+    saved: Appearance = Appearance {}
+    draft: Appearance = Appearance {}
+    angle: u64 = 0
+    slots: Vec<(u32,Dye)> = []
+    spares: Vec<SpareCut> = []
+}
+
+// Swap only on a change of geometry. Each haircut is uploaded at most once.
+// The title has its own pose. No simulation runs while trying on a cut.
+fn Game.try_cut(mut g: Game, old: u64) -> bool needs { rhi.Host, plat.Plat } {
+    let a = g.creator.draft
+    if old == a.cut { return true }
+    if !g.creator.spares.any({ s => s.cut == a.cut }) {
+        let .Some(bytes) = app.load_now(g.k.path("ash.glb")) else { return false }
+        let model: Option<cast.Cast> = try adopt_character(bytes,a.profile(g.story,false))
+        let .Some(base) = model else { return false }
+        let alternate: Vec<kit.Actor> = []
+        if !g.story {
+            let cape: Option<cast.Cast> = try adopt_character(bytes,a.profile(false,true))
+            let .Some(other) = cape else { return false }
+            let dressed = kit.Actor.dress(mut g.k.batch, move other)
+            dressed.hold(1.0,1.0)
+            alternate.push(move dressed)
+        }
+        let actor = kit.Actor.dress(mut g.k.batch, move base)
+        actor.hold(0.0,0.8)
+        g.creator.spares.push(SpareCut { cut: a.cut, actor, alternate })
+    }
+    for spare in mut g.creator.spares {
+        if spare.cut == a.cut {
+            spare.cut = old
+            std.mem.swap(mut g.title.actor,mut spare.actor)
+            std.mem.swap(mut g.alternate,mut spare.alternate)
+            let at = g.title.walker.at
+            g.title.actor.settle(at,0.40)
+            g.title.actor.settle(at,0.40)
+            return true
+        }
+    }
+    false
+}
+
+fn creator_view(at: math.Vec3, aspect: f32, narrow: bool) -> seq.View {
+    // Leave the left side for the controls, or the lower half on phones.
+    let centre = if narrow { at.add(math.Vec3.Y.scale(0.73)) }
+        else { at.add(math.Vec3.new(-0.32*aspect,1.0,0.0)) }
+    let distance = if narrow { 3.55f32 } else { 2.95 }
+    seq.View.look(centre.add(math.Vec3.new(0.0,0.16,distance)), centre, 0.55)
+}
+
+@derive(Copy, Eq) enum EditAction { Stay, Save, Cancel }
+
+fn Creator.panel(mut c: Creator, mut u: ui.Ui) -> EditAction {
+    let narrow = u.narrow()
+    let room = u.w - u.safe.left - u.safe.right
+    let height = u.h - u.safe.top - u.safe.bottom
+    u.panel("character", ui.Area { anchor: if narrow { .Bottom } else { .Left },
+        dx: if narrow { 0.0 } else { 24.0 }, dy: if narrow { 12.0 } else { 0.0 },
+        w: .Px((room-24.0).min(406.0)), pad: 18.0, gap: 10.0 })
+    u.heading("Your wayfarer")
+    u.open("appearance",ui.Area { w: .Percent(100.0), gap: 5.0, scroll: true,
+        h: .Px(if narrow { (height*0.52-120.0).clamp(110.0,390.0) } else { (height-165.0).clamp(110.0,270.0) }) })
+    let _ = u.choice("Hair style", CUTS, mut c.draft.cut)
+    u.offer_last()
+    let _ = u.choice("Hair colour", HAIR_COLOURS, mut c.draft.colour)
+    let _ = u.choice("Skin tone", COMPLEXIONS, mut c.draft.skin)
+    let _ = u.choice("Coat", COAT_COLOURS, mut c.draft.coat)
+    let _ = u.choice("View", ["Front","Side","Back","Other side"], mut c.angle)
+    u.close()
+    u.row(8.0)
+    let save = u.button_as("Save", ui.Button { tone: .Accent })
+    let reset = u.button("Reset")
+    let cancel = u.button("Cancel")
+    u.close()
+    u.close()
+    if reset { c.draft = Appearance {} }
+    if cancel || u.back { c.draft = c.saved; return .Cancel }
+    if save { .Save } else { .Stay }
+}
+
+fn Game.update_creator(mut g: Game, old: u64, action: EditAction) needs { rhi.Host, plat.Plat } {
+    if !g.try_cut(old) {
+        g.creator.draft.cut = old
+        g.k.ui.toast("Could not load this hairstyle", .Info, .Warn)
+        return
+    }
+    if action == .Stay { return }
+    if action == .Save {
+        if g.creator.saved.cut != g.creator.draft.cut {
+            g.hero.look = g.title.actor.clone()
+            let grip = if g.story { 0.0f32 } else { 1.0 }
+            g.hero.look.hold(grip,grip)
+            g.moves = CourierMotion.new(g.hero.look.rig)
+        }
+        g.creator.saved = g.creator.draft
+        if !g.k.agent.on && !g.k.app.headless && logic.save(APPEARANCE_SLOT, g.creator.saved, 1) != "" {
+            g.k.ui.toast("Appearance applied for this session only", .Info, .Warn)
+        }
+    }
+    g.creator.open = false
+    g.k.frame.cut()
+}

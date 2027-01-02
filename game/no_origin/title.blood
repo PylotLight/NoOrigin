@@ -160,10 +160,10 @@ fn paint_title_button(mut c: ui.Canvas, mut own: ui.Own, primary: bool, cap: str
 }
 
 fn title_buttons(mut u: ui.Ui) -> Option<u64> {
-    title_buttons_with(mut u, ui.SERIF, 0.0, .None, false)
+    title_buttons_with(mut u, ui.SERIF, 0.0, .None, false, true)
 }
 
-fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32, paper_tex: Option<ui.Image>, has_3d_title: bool) -> Option<u64> {
+fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32, paper_tex: Option<ui.Image>, has_3d_title: bool, can_edit: bool) -> Option<u64> {
     let narrow = u.narrow()
     let low = u.h < 560.0
     let room = u.w - u.safe.left - u.safe.right
@@ -244,6 +244,7 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32, paper_tex: Opt
             u.look_last(.Percent(100.0), .Px(46.0)) { c, own => paint_parchment_tag(mut c, mut own, paper_tex, false, display_font, text_scale, flicker) }
         }
         if settings { picked = .Some(1) }
+        if can_edit && character_button(mut u, paper_tex, display_font, flicker) { picked = .Some(2) }
         u.close()
     } else {
         if show_2d_title {
@@ -275,10 +276,20 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32, paper_tex: Opt
             u.look_last(.Percent(100.0), .Px(sub_h)) { c, own => paint_parchment_tag(mut c, mut own, paper_tex, false, display_font, text_scale, flicker) }
         }
         if settings { picked = .Some(1) }
+        if can_edit && character_button(mut u, paper_tex, display_font, flicker) { picked = .Some(2) }
         u.close()
         u.close()
     }
     picked
+}
+
+fn character_button(mut u: ui.Ui, paper: Option<ui.Image>, font: u32, flicker: f32) -> bool {
+    let edit = u.button_as("Character", ui.Button { w: .Percent(100.0) })
+    let scale = u.access.text_scale
+    if !u.access.high_contrast {
+        u.look_last(.Percent(100.0), .Px(46.0)) { c, own => paint_parchment_tag(mut c, mut own, paper, false, font, scale, flicker) }
+    }
+    edit
 }
 
 fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
@@ -336,15 +347,29 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
         }
     }
     g.audio.sync(mut g.k,ready,true,false)
-    let view = title_view(g.title.time, g.k.app.w.to_f32()/g.k.app.h.to_f32().max(1.0), g.k.settings.access.reduced_motion)
+    let editing = g.creator.open
+    let ratio = g.k.app.w.to_f32()/g.k.app.h.to_f32().max(1.0)
+    let view = if editing { creator_view(g.title.walker.at,ratio,g.k.ui.narrow()) }
+        else { title_view(g.title.time, ratio, g.k.settings.access.reduced_motion) }
     g.k.view = view
     if !g.k.drawing() { return }
     let has_3d_title = false
     if ready {
         g.title.level.draw(mut g.k)
-        let _ = g.title.actor.stride(mut g.k,mut g.title.walker)
-        let pose = g.title.actor.place()
+        if g.title.actor.stride(mut g.k,mut g.title.walker) {
+            blink(g.title.actor.rig,mut g.title.actor.pose,mut g.title.actor.world,blink_at(g.title.time))
+        }
+        let pose = if editing {
+            let yaw = std.f32.PI + g.creator.angle.to_f32()*std.f32.HALF_PI
+            math.Mat4.from_rotation_translation(math.Quat.from_rotation_y(yaw),g.title.walker.at)
+        } else { g.title.actor.place() }
         g.title.actor.show(mut g.k,pose)
+        g.creator.draft.tint(mut g.k.batch, g.title.actor, g.creator.slots)
+        if editing {
+            let pos = g.title.walker.at.add(math.Vec3.new(-0.58,1.93,1.12))
+            g.k.light(gfx.Light { pos, color: math.Vec3.new(2.8,2.45,2.12), range: 3.6, shadow: false })
+            g.k.light(gfx.Light { pos: pos.add(math.Vec3.new(1.42,0.2,-1.68)), color: math.Vec3.new(1.1,1.55,2.2), range: 2.6, shadow: false })
+        } else {
         // The visible held lantern and its local light share the same
         // presented hand transform. It is a prop, not pack fuel.
         let palm_at = pose.transform_point3(palm(g.title.actor,anim.HAND + anim.RIGHT))
@@ -352,9 +377,10 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
         let lamp = math.Mat4.from_rotation_translation(math.Quat.from_rotation_z(swing),palm_at)
         if g.title.level.model("lantern.txt") is .Some(m) { g.k.batch.push(m,lamp) }
         g.k.light(gfx.Light { pos: lamp.transform_point3(math.Vec3.new(0.0,-0.18,0.0)), color: math.Vec3.new(2.35,1.12,0.36), range: 3.1, shadow: false })
+        }
         // Live 3D carved basalt-and-burnished-gold title monument floating and
         // breathing inside the wayside clearing, lit by flickering amber firelight.
-        if g.k.menu == .Title && !g.k.ui.access.high_contrast {
+        if !editing && g.k.menu == .Title && !g.k.ui.access.high_contrast {
             if g.title.level.model("title_monument.glb") is .Some(mon) {
                 has_3d_title = true
                 let aspect = g.k.app.w.to_f32() / g.k.app.h.to_f32().max(1.0)
@@ -386,8 +412,11 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
     if !ready {
         draw_loading_screen(mut g.k.ui, g.title.time, "Kindling the Wayside…", "Streaming forest light, stone, and fire", display_font, g.k.settings.access.reduced_motion)
     }
-    let picked: Option<u64> = if title_page && ready { title_buttons_with(mut g.k.ui, display_font, g.title.time, g.paper.tex, has_3d_title) } else { .None }
+    let old = g.creator.draft.cut
+    let action = if editing && ready { g.creator.panel(mut g.k.ui) } else { EditAction.Stay }
+    let picked: Option<u64> = if title_page && ready && !editing { title_buttons_with(mut g.k.ui, display_font, g.title.time, g.paper.tex, has_3d_title, !g.creator.slots.is_empty()) } else { .None }
     g.k.show()
+    if editing { g.update_creator(old,action); return }
     if settings_page && g.k.menu == .Title { app.log("Title: settings returned") }
     // Apply at frame end so the first play tick cannot use the menu's input.
     if picked == .Some(0u64) {
@@ -397,6 +426,11 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
         app.log("Title: settings opened")
         g.k.aside = false
         g.k.show_settings()
+    } else if picked == .Some(2u64) {
+        g.change_fitted_cloak(false)
+        g.creator.open = true
+        g.creator.angle = 0
+        g.k.frame.cut()
     } else if title_page && g.k.menu == .Title && g.k.app.input.hit(app.KEY_ESCAPE) && g.k.desc.back_leaves { g.k.app.leave() }
 }
 

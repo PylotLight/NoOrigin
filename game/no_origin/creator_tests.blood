@@ -1,0 +1,128 @@
+namespace no_origin
+
+test "creation choices work on the actual road model and survive a hood swap" {
+    provide { std.sys.Host } {
+        let bytes = std.sys.Fs.read("games/no_origin/assets/ash.glb")?
+        let base = adopt_character(bytes, road_profile())?
+        let slots = dye_slots(base.models[0])
+        for dye in [Dye.Hair, Dye.Skin, Dye.Coat, Dye.Courier] {
+            assert slots.any { s => s.1 == dye }
+        }
+        for cut in 0..CUTS.len() {
+            let a = Appearance { cut }
+            let road = a.profile(true,false)
+            let cape = a.profile(false,true)
+            assert material_hidden("HairTie",road) == (cut != 2)
+            assert material_hidden("HairShort",road) == (cut == 0)
+            assert material_hidden("HairSwept",road) == (cut != 0)
+            assert material_hidden("HairTie",cape)
+            assert material_hidden("RoadSkin",cape)
+            assert !material_hidden("RoadSkin",road)
+            for p in [road,cape] {
+                let c = adopt_character(bytes,p)?
+                assert c.rig.names == base.rig.names
+                assert c.rig.parent == base.rig.parent
+                assert c.springs.len() >= 2
+                assert dye_slots(c.models[0]) == slots
+                assert c.models[0].meshes.all { m => !material_hidden(c.models[0].material_name(m.material.to_u64()),p) }
+            }
+        }
+    }
+}
+
+test "invalid saved choices fall back individually" {
+    let a = Appearance { cut: 99, colour: 3, skin: 5, coat: 12 }
+    a.limit()
+    assert a.cut == 0 && a.colour == 3 && a.skin == 0 && a.coat == 0
+    assert a.dye(.Hair) != math.Vec3.ONE
+}
+
+test "creator fits mobile and desktop and clicking a choice only edits the draft" {
+    for size in [(1280u32,720u32),(640u32,360u32),(390u32,844u32)] {
+        let u = ui.Ui.new()
+        let input = app.Input.new()
+        let c = Creator {}
+        u.begin(input,ui.Pad.new(),size.0,size.1,kit.TICK)
+        let _ = c.panel(mut u)
+        u.finish()
+        let faults = std.text.join([x.text.clone() for x in u.check()],"; ")
+        assert faults == ""
+        let .Some(r) = u.rect_of("character") else { assert false; return }
+        assert r.y >= 0.0 && r.bottom() <= u.h && r.right() <= u.w
+        for label in ["Hair style","Hair colour","Skin tone","Coat","View","Save","Reset","Cancel"] {
+            assert u.dump().contains(label)
+        }
+        if size.0 != 1280 { continue }
+        for label in ["Hair style", "Cancel"] {
+            let .Some(button) = u.rect_of(label) else { assert false; return }
+            let (x,y) = ((button.right()-16.0)*u.scale,button.cy()*u.scale)
+            input.apply(app.Event { kind: app.EV_MOUSE_MOVE,x,y })
+            let cancelled = false
+            for kind in [app.EV_BUTTON_DOWN,app.EV_BUTTON_UP] {
+                input.apply(app.Event { kind, code: 1,x,y })
+                u.begin(input,ui.Pad.new(),size.0,size.1,kit.TICK)
+                let action = c.panel(mut u)
+                u.finish()
+                cancelled = cancelled || action == .Cancel
+                input.clear_edges()
+            }
+            assert c.saved.cut == 0
+            if label == "Cancel" { assert cancelled && c.draft.cut == 0 }
+            else { assert c.draft.cut == 1 }
+        }
+    }
+}
+
+test "the actual player's eyelids close and reopen without moving the skull" {
+    provide { std.sys.Host } {
+        let r = adopt_character(std.sys.Fs.read("games/no_origin/assets/ash.glb")?,road_profile())?.rig
+        assert r.find("lash_top") >= 0 && r.find("lash_base") >= 0
+        let a = r.find("lash_top").to_u64()
+        let b = r.find("lash_base").to_u64()
+        let pose = r.rest.clone()
+        let world = r.world.clone()
+        let height = world[a].p.distance(world[b].p)
+        assert height > 0.03 && height < 0.05
+        blink(r,mut pose,mut world,1.0)
+        assert world[a].p.distance(world[b].p) < 0.005
+        let head = r.of(anim.HEAD).to_u64()
+        assert world[head].p == r.world[head].p && world[head].q == r.world[head].q && world[head].s == r.world[head].s
+        blink(r,mut pose,mut world,0.0)
+        assert world[a].p.distance(r.world[a].p) < 0.0001
+    }
+}
+
+test "unarmed travel releases both arms and the upper body leaves planted feet alone" {
+    provide { std.sys.Host, plat.Plat } {
+        let r = adopt_character(std.sys.Fs.read("games/no_origin/assets/ash.glb")?,road_profile())?.rig
+        let m = CourierMotion.new(r)
+        m.weapon = UNARMED
+        let joints = r.world.clone()
+        let pos = math.Vec3.ZERO
+        let left = r.of(anim.HAND).to_u64()
+        let right = r.of(anim.HAND+anim.RIGHT).to_u64()
+        let ahead = 0.0f32
+        let behind = 0.0f32
+        for i in 0..180u32 {
+            let speed = if i < 30 || i >= 150 { 0.0f32 } else if i < 90 { motion.WALK } else { motion.RUN }
+            let v = math.Vec3.NEG_Z.scale(speed)
+            pos = pos.add(v.scale(kit.TICK))
+            m.tick(r,mut joints,pos,v,m.period)
+            assert (m.walker.go.forward-speed).abs() < 0.001
+            assert m.walker.free[0] && m.walker.free[1]
+            if i >= 60 && i < 150 {
+                let d = joints[left].p.z-joints[right].p.z
+                ahead = ahead.max(d)
+                behind = behind.min(d)
+            }
+        }
+        assert ahead > 0.15 && behind < -0.15
+        let foot = r.of(anim.FOOT).to_u64()
+        let boot = joints[foot]
+        let hand = joints[left].p
+        m.travel_pose(r,mut joints)
+        let after = joints[foot]
+        assert after.p == boot.p && after.q == boot.q && after.s == boot.s
+        assert joints[left].p.distance(hand) > 0.005
+    }
+}

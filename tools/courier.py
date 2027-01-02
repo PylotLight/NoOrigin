@@ -2,7 +2,7 @@
 Units are metres, -Y is front. Run from project root with: sh tools/courier.sh
 
 Modular Character-Creator-ready asset:
-- Single 21-bone humanoid rig + 8 scarf spring bones (100% compatible with Bones cast.adopt
+- Single 21-bone humanoid rig + 8 scarf spring bones and 2 eyelid drivers (compatible with Bones cast.adopt
   and all movement/climb/mantle/impact systems).
 - Clean material prefixes allow runtime outfit, hood, mantle, hair-style, and palette swapping:
     * Shared core: Skin, SkinWarm, SkinLip, Eye, EyeIris, EyeShine, Ink, Boots, BootsSole, BootsStrap, Brass, Gold
@@ -14,8 +14,8 @@ Modular Character-Creator-ready asset:
                                       CourierScarlet, CourierGlove
     * Hood (optional):                HoodOuter, HoodInner, HoodTrim
     * Mantle (optional cloak):        Mantle, MantleFold, MantleHem
-- Every garment/leather/metal/hair material includes packed procedural PBR Albedo,
-  Tangent-Space Normal Map, and Roughness Map textures for crisp close-up cel + PBR relief.
+- Broad planes of colour for skin, hair and cloth. Leather and metal retain
+  low-contrast surface maps so they catch the light without sparkling.
 """
 from array import array
 from math import sin, cos, pi, tau, sqrt
@@ -37,9 +37,20 @@ rig.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT')
 
 
+def proportions(p):
+    # A longer ribcage and neck, with a smaller head. Apply the same height
+    # curve to the bind skeleton, meshes and scarf anchors.
+    x, y, z = p
+    if z <= .90:
+        return p
+    if z < 1.34:
+        return x, y, z + .046 * (z - .90) / .44
+    return x, y, 1.386 + (z - 1.34) * .864
+
+
 def add_bone(name, parent, a, b):
     joint = arm.edit_bones.new(name)
-    joint.head, joint.tail = a, b
+    joint.head, joint.tail = proportions(a), proportions(b)
     if parent:
         joint.parent = arm.edit_bones[parent]
 
@@ -49,6 +60,8 @@ add_bone("Spine", "Hips", (0, 0, .965), (0, 0, 1.11))
 add_bone("Chest", "Spine", (0, 0, 1.11), (0, 0, 1.296))
 add_bone("Neck", "Chest", (0, 0, 1.296), (0, -.010, 1.362))
 add_bone("Head", "Neck", (0, -.010, 1.362), (0, -.010, 1.645))
+for name, z in (("lash_top", 1.485), ("lash_base", 1.438)):
+    add_bone(name, "Head", (0, -.120, z), (0, -.140, z))
 
 sides = ((1, "Left"), (-1, "Right"))
 for d, s in sides:
@@ -210,8 +223,17 @@ MATERIAL_SPECS = {
     "HairShort":      ("ede1cb", "hair",    0.56, 0.0, 0.55),
     "HairShortShade": ("c4b299", "hair",    0.62, 0.0, 0.55),
     # Road / Wayfarer Starter Outfit (minimalist weathered clothes, rolled linen sleeves)
-    "RoadShirt":      ("bfb095", "linen",   0.82, 0.0, 0.78),
-    "RoadShirtFold":  ("99886e", "linen",   0.86, 0.0, 0.78),
+    "HairTie":        ("e7d8bd", "hair",    0.64, 0.0, 0.0),
+    "HairTieShade":   ("a39082", "hair",    0.68, 0.0, 0.0),
+    "RoadShirt":      ("e1cda5", "linen",   0.82, 0.0, 0.78),
+    "RoadShirtFold":  ("a68d6b", "linen",   0.86, 0.0, 0.78),
+    "RoadSkin":       ("e8b08a", "skin",    0.58, 0.0, 0.0),
+    "RoadVest":       ("aec2c4", "wool",    0.78, 0.0, 0.0),
+    "RoadFold":       ("718094", "wool",    0.84, 0.0, 0.0),
+    "RoadEdge":       ("e5b563", None,      0.54, 0.2, 0.0),
+    "RoadScarf":      ("bd3825", "wool",    0.86, 0.0, 0.0),
+    "RoadLining":     ("721f2c", "wool",    0.86, 0.0, 0.0),
+    "RoadScarlet":    ("ed6230", "wool",    0.80, 0.0, 0.0),
     "RoadLace":       ("5e4532", "leather", 0.70, 0.0, 0.50),
     "RoadBelt":       ("5a3626", "leather", 0.52, 0.0, 0.70),
     "RoadBrass":      ("c8904a", "metal",   0.34, 0.68, 0.45),
@@ -255,7 +277,8 @@ for m_name, (hex_col, kind, rough, metal, nrm_str) in MATERIAL_SPECS.items():
     bsdf.inputs["Base Color"].default_value = m.diffuse_color
     bsdf.inputs["Metallic"].default_value = metal
     bsdf.inputs["Roughness"].default_value = rough
-    if kind is not None:
+    if kind in ("leather", "metal"):
+        nrm_str *= .22
         alb_img, nrm_img, rgh_img = make_pbr_maps(m_name, hex_col, kind, rough, nrm_str, n=64)
         tex_a = nt.nodes.new('ShaderNodeTexImage'); tex_a.image = alb_img
         nt.links.new(tex_a.outputs['Color'], bsdf.inputs['Base Color'])
@@ -432,7 +455,13 @@ class Part:
         obj = bpy.data.objects.new(self.name, me)
         scene.collection.objects.link(obj)
         obj.parent = rig
-        me.from_pydata(self.verts, [], self.faces)
+        verts = []
+        for p, weights in zip(self.verts, self.weights):
+            x, y, z = proportions(p)
+            if "Head" in weights or "lash_top" in weights:
+                x, y = x * .885, y * .885
+            verts.append((x, y, z))
+        me.from_pydata(verts, [], self.faces)
 
         used_mats = list(dict.fromkeys(self.mats))
         for m_name in used_mats:
@@ -487,7 +516,7 @@ head.rings([
 # Sculpted stylized head with natural jawline, tapered chin, full cheeks & rounded cranium
 def head_shape(x, y, z, t):
     # Subtle cheekbone fullness and refined chin taper at front (-Y)
-    front = max(0.0, -cos(t))
+    front = max(0.0, cos(t))
     if z < 1.43:
         # Taper chin forward slightly and narrow jaw cleanly
         k = max(0.0, (1.43 - z) / 0.095)
@@ -502,7 +531,7 @@ def head_shape(x, y, z, t):
 
 head.rings([
     (1.340, .034, .052, -.042),
-    (1.366, .072, .086, -.036),
+    (1.366, .076, .094, -.036),
     (1.402, .106, .112, -.030),
     (1.448, .122, .122, -.024),
     (1.498, .126, .126, -.020),
@@ -524,23 +553,39 @@ for d, _ in sides:
         head.patch([cheek(x, z, offset) for x, z in points], mat, "Head", .0025)
 
     # Stylized upper/lower lash frame, clean sclera, rich jade iris, twin catchlights
-    face_patch([(.018, 1.466), (.084, 1.482), (.076, 1.444), (.038, 1.441)], "Ink", -.002)
-    face_patch([(.024, 1.463), (.079, 1.474), (.073, 1.446), (.039, 1.444)], "Eye", -.005)
+    face_patch([(.016, 1.461), (.039, 1.477), (.069, 1.478), (.090, 1.482),
+                (.076, 1.450), (.052, 1.439), (.026, 1.446)], "Ink", -.002)
+    face_patch([(.021, 1.459), (.041, 1.470), (.074, 1.472), (.071, 1.451),
+                (.052, 1.442), (.029, 1.448)], "Eye", -.005)
     head.oval(cheek(.052, 1.458, -.009), (.015, .008, .017), "EyeIris", "Head", n=12)
     head.oval(cheek(.051, 1.460, -.015), (.008, .005, .012), "Ink", "Head", n=10)
     head.oval(cheek(.047, 1.465, -.020), (.004, .003, .004), "EyeShine", "Head", n=8)
     head.oval(cheek(.056, 1.453, -.019), (.0025, .002, .0025), "EyeShine", "Head", n=8)
     # Expressive arched eyebrow
-    head.cord([cheek(.018, 1.484, -.008), cheek(.054, 1.498, -.010), cheek(.088, 1.493, -.007)],
-              [.003, .0055, .002], "Ink", "Head", n=8)
+    head.cord([cheek(.018, 1.489, -.008), cheek(.057, 1.505, -.010), cheek(.088, 1.495, -.007)],
+              [.004, .0065, .001], "Ink", "Head", n=8)
     # Upper eyelid crease
-    head.cord([cheek(.022, 1.468, -.011), cheek(.058, 1.478, -.012), cheek(.086, 1.482, -.009)],
-              [.0025, .0045, .0015], "Ink", "Head", n=8)
+    head.cord([cheek(.021, 1.461, -.010), cheek(.043, 1.474, -.014),
+               cheek(.071, 1.475, -.013), cheek(.092, 1.483, -.008)],
+              [.001, .0035, .0045, .0008], "Ink", "Head", n=8)
 
 # Sculpted nose bridge + warm shadow tip + clean sculpted lips
-head.patch([(-.008, -.144, 1.425), (0.0, -.165, 1.438), (.009, -.144, 1.425)], "SkinWarm", "Head", .004)
-head.cord([(0.0, -.151, 1.462), (0.0, -.162, 1.438)], [.006, .008], "Skin", "Head", n=8)
+head.rings([(1.422,.008,.005,-.144), (1.431,.012,.014,-.149),
+            (1.440,.009,.012,-.149), (1.465,.006,.007,-.143)],
+           lambda j,_: "SkinWarm" if j == 0 else "Skin", "Head", n=10)
 head.cord([(-.024, -.145, 1.398), (0.0, -.150, 1.396), (.024, -.145, 1.398)], [.0015, .0035, .0015], "SkinLip", "Head", n=8)
+# Kit renders skinned joints without morph weights. Blend each eye layer
+# between two drivers so it folds onto the same curved line when shut.
+for indices, mat in zip(head.faces, head.mats):
+    if mat not in ("Eye", "EyeIris", "EyeShine", "Ink"):
+        continue
+    if max(head.verts[i][2] for i in indices) > 1.485:
+        continue
+    for vi in indices:
+        x, y, z = head.verts[vi]
+        if z < 1.485:
+            w = (z - 1.438 - 3*(abs(x)-.048)**2) / .047
+            head.weights[vi] = mix("lash_base", "lash_top", w)
 parts_stats.append(head.finish())
 
 # Shared Sculpted Laced Travel Boots (used by both Road & Courier outfits)
@@ -549,11 +594,11 @@ for d, s in sides:
     lskin = leg_skin_fn(s)
     x = d * .104
     boots.rings([
-        (.004, .076, .142, -.058),
-        (.018, .084, .148, -.058),
-        (.042, .083, .145, -.056),
-        (.056, .078, .138, -.054),
-        (.088, .074, .128, -.050),
+        (.004, .068, .139, -.058),
+        (.018, .074, .145, -.058),
+        (.042, .073, .142, -.056),
+        (.056, .069, .134, -.054),
+        (.088, .064, .124, -.050),
         (.132, .066, .086, -.022),
         (.160, .067, .072, -.004),
         (.205, .068, .072, -.002),
@@ -561,8 +606,12 @@ for d, s in sides:
         (.325, .079, .082, -.008),
     ], lambda j, _: "BootsSole" if j < 2 else "BootsLeather", lskin, x, n=20, uv_scale=(2.0, 2.0))
     # Boot straps, cuff turnover, and brass buckles
-    for z, w, r_rad, mat in ((.142, .022, .076, "BootsStrap"), (.282, .045, .085, "BootsStrap"), (.328, .012, .087, "Brass")):
-        boots.rings([(z, r_rad, r_rad), (z + w, r_rad + .003, r_rad + .003)], mat, lskin, x, -.008, n=18)
+    for z, w, r_rad, mat in ((.142, .022, .076, "BootsStrap"), (.282, .045, .085, "BootsStrap"), (.327, .009, .088, "Brass")):
+        boots.rings([(z, r_rad, r_rad), (z + w, r_rad + .003, r_rad + .003)], mat, lskin, x, -.008, n=18,
+                    shape=lambda a,b,h,t: (a,b,h+.014*d*sin(t)))
+    for z in (.185,.219,.253):
+        boots.cord([(x-.039,-.070,z),(x,-.087,z+.012),(x+.039,-.070,z+.022)],
+                   .005, "BootsStrap", lskin, n=6)
     boots.oval((x + d * .064, -.068, .302), (.015, .010, .020), "Brass", lskin, n=10)
 parts_stats.append(boots.finish())
 
@@ -590,6 +639,11 @@ front_locks = [
 ]
 for path, ws, mat in front_locks:
     hair_swept.lock(path, ws, mat, flat=0.45)
+hair_swept.lock([(.058,-.033,1.651),(.005,-.119,1.629),(-.056,-.153,1.568),
+                 (-.105,-.149,1.517),(-.136,-.103,1.481)],
+                [.014,.033,.030,.016,.001], "HairSwept", flat=.57)
+hair_swept.lock([(.044,-.070,1.644),(.042,-.144,1.593),(.011,-.174,1.539),
+                 (-.031,-.164,1.498)], [.009,.013,.009,.001], "HairSweptShade", flat=.30)
 
 # Side & ear-framing locks (symmetric)
 for d in (-1, 1):
@@ -605,7 +659,7 @@ parts_stats.append(hair_swept.finish())
 # Back crown & layered nape volume (hidden automatically when Hood is worn!)
 hair_back = Part("Ash.Hair.Back")
 def hair_cap_shape(x, y, z, t):
-    back = max(0.0, cos(t))
+    back = max(0.0, -cos(t))
     wave = 1.0 + 0.025 * sin(t * 6.0) + 0.018 * cos(t * 10.0)
     return (x * wave, y * wave + 0.016 * back * max(0.0, (1.56 - z) / 0.16), z)
 
@@ -648,11 +702,11 @@ parts_stats.append(hair_back.finish())
 hair_short = Part("Ash.Hair.Short")
 hair_short.rings([
     (1.435, .106, .102, .016),
-    (1.490, .130, .130, .002),
+    (1.490, .130, .123, .002),
     (1.550, .136, .138, -.008),
     (1.604, .126, .130, -.010),
     (1.644, .096, .100, -.010),
-    (1.668, .046, .050, -.008),
+    (1.678, .034, .036, -.008),
 ], lambda r, _: "HairShortShade" if r < 2 else "HairShort", "Head", n=28, uv_scale=(2.5, 2.0))
 for ang in (-0.65, -0.25, 0.15, 0.55):
     sx = sin(ang)
@@ -664,54 +718,81 @@ for ang in (-0.65, -0.25, 0.15, 0.55):
     ], [.018, .030, .024, .003], "HairShort")
 parts_stats.append(hair_short.finish())
 
+# A tied style shares the close-cut scalp. Keep the knot below the crown
+# so changing hair never changes the measured height of the adopted rig.
+tie = Part("Ash.Hair.Tie")
+tie.oval((0, .135, 1.557), (.067, .065, .070), "HairTieShade", "Head")
+for i in range(-2, 3):
+    tie.lock([(0, .134, 1.575), (.018*i, .202, 1.598),
+              (.028*i, .246, 1.534), (.030*i, .248, 1.425),
+              (.025*i-.032, .210, 1.310 + .027*abs(i))],
+             [.023, .038, .036, .023, .002], "HairTie" if i%2 else "HairTieShade", flat=.76)
+for d, _ in sides:
+    tie.lock([(.045*d, -.113, 1.605), (.112*d, -.103, 1.541),
+              (.113*d, -.096, 1.423), (.093*d, -.080, 1.358)],
+             [.019, .026, .014, .002], "HairTie")
+parts_stats.append(tie.finish())
+
 # =============================================================================
 # 4. ROAD / WAYFARER OUTFIT (Ash.Road — Story Start, Minimal Fitted Clothes!)
 # =============================================================================
 road = Part("Ash.Road")
 
-# Fitted weathered linen shirt torso: hugs shoulders & chest naturally, gently
-# bloused at the waist above the belt, with an open V-notch collar.
-def shirt_shape(x, y, z, t):
-    # Subtle natural cloth fold ribs near waist tuck
-    f = max(0.0, 1.0 - abs(z - .97) / .14)
-    ripple = 1.0 + f * (0.022 * cos(t * 8.0) + 0.014 * sin(t * 5.0))
-    return (x * ripple, y * ripple, z)
+# The sleeveless surcoat is the torso itself. A continuous tailored shell
+# avoids a second shirt showing through the vest at the waist on twists.
+def tabard(x, y, z, t):
+    hem = max(0, (.91-z)/.22)
+    fold = 1 + hem*(.036*cos(8*t) + .025*sin(5*t))
+    split = .145*max(0, cos(t+.16))**18
+    return x*fold, y*fold, z + hem*(split + .046*cos(t) + .028*sin(t))
 
 
 road.rings([
-    (.830, .156, .118),
-    (.915, .148, .110),
-    (.975, .152, .112),
-    (1.055, .162, .116),
-    (1.140, .188, .128),
-    (1.215, .200, .124),
-    (1.268, .186, .106),
-    (1.298, .108, .086),
-], lambda r, j: "RoadShirtFold" if r in (1, 2) and j % 4 == 0 else "RoadShirt",
-   trunk_skin, n=32, shape=shirt_shape, uv_scale=(3.0, 2.5))
+    (.678, .235, .167), (.694, .231, .165), (.704, .229, .163),
+    (.728, .223, .159), (.838, .196, .141), (.913, .164, .123),
+    (.972, .151, .111), (1.026, .147, .111), (1.100, .171, .125),
+    (1.166, .192, .136), (1.226, .199, .127), (1.273, .185, .104),
+    (1.300, .098, .078),
+], lambda r, j: "RoadEdge" if r == 1 else "RoadFold" if r in (0, 2) or j in (0, 39, 9, 10, 29, 30) else "RoadVest",
+   lambda x,y,z: skirt_skin(x,y,z) if z < .90 else trunk_skin(x,y,z), n=40, shape=tabard)
 
-# Turned-down open linen collar & front V-lacing placket
-road.rings([
-    (1.275, .116, .094, -.004),
-    (1.300, .112, .090, -.005),
-    (1.318, .094, .078, -.006),
-], "RoadShirtFold", "Chest", n=24, shape=lambda x, y, z, t: (x, y, z - .022 * max(0.0, -cos(t)) ** 3))
-# Open V-neck skin triangle + rustic crisscrossed lacing cords
-road.patch([(-.036, -.104, 1.294), (0.0, -.126, 1.198), (.036, -.104, 1.294)], "Skin", "Chest", .005)
-for zz in (1.276, 1.254, 1.232):
-    w = 0.028 * (zz - 1.195) / 0.095
-    road.cord([(-w, -.116, zz), (w, -.118, zz - .010)], .0035, "RoadLace", "Chest", n=6)
-    road.cord([(w, -.116, zz), (-w, -.118, zz - .010)], .0035, "RoadLace", "Chest", n=6)
+# Offset leather baldric wraps from the high shoulder to a hip pouch.
+# A flattened cross-section keeps it close to the chest from every angle.
+for front in (-1, 1):
+    rows = []
+    for x, y, z in [(-.132,.075,1.296),(-.110,.116,1.233),(-.056,.137,1.170),
+                    (.015,.134,1.102),(.082,.103,1.028),(.137,.070,.965)]:
+        rows.append([(x+u, front*(y+v-u*x*3.6), z+u) for u,v in
+                     [(-.018,0),(-.014,.006),(.014,.006),(.018,0),(.018,-.013),(-.018,-.013)]])
+    road.loft(rows, lambda r,j: "RoadLace" if j == 1 else "RoadBelt", trunk_skin)
+
+# A slanted high collar with an ember brooch and two loose scarf ends.
+for z, a, b, skew, mat in [(1.258,.199,.142,-.16,"RoadLining"),
+                            (1.277,.192,.155,.16,"RoadScarf"),
+                            (1.307,.167,.142,-.14,"RoadScarlet"),
+                            (1.326,.146,.130,-.08,"RoadScarf")]:
+    road.rings([(z-.021,a*.92,b*.90),(z,a,b),(z+.021,a*.89,b*.92)], mat, "Chest",
+               shape=lambda x,y,h,t: (x,y,h+skew*x-.050*max(0,cos(t))**3))
+road.oval((-.115,-.120,1.240), (.037,.018,.039), "RoadBrass", "Chest")
+road.oval((-.115,-.134,1.240), (.026,.010,.028), "RoadFold", "Chest")
+road.patch([(-.115,-.146,1.262),(-.102,-.146,1.240),(-.115,-.146,1.218),
+            (-.128,-.146,1.240)], "RoadEdge", "Chest")
 
 # Worn stitched leather belt & aged brass buckle cinching the linen shirt cleanly
 road.rings([
-    (.906, .162, .122),
-    (.916, .160, .120),
-    (.960, .158, .118),
-    (.970, .160, .120),
+    (.898, .177, .137),
+    (.908, .174, .135),
+    (.960, .165, .127),
+    (.970, .167, .128),
 ], "RoadBelt", trunk_skin, n=28, shape=lambda x, y, z, t: (x, y, z + .014 * sin(t)), uv_scale=(4.0, 0.8))
-road.oval((-.012, -.124, .938), (.036, .012, .030), "RoadBrass", trunk_skin, n=12)
-road.oval((-.012, -.133, .938), (.020, .007, .016), "RoadBelt", trunk_skin, n=10)
+road.oval((-.012, -.137, .934), (.040, .012, .032), "RoadBrass", trunk_skin, n=8)
+road.oval((-.012, -.146, .934), (.024, .007, .019), "RoadBelt", trunk_skin, n=8)
+road.cord([(-.038,-.155,.934),(.004,-.155,.934)], .004, "RoadEdge", trunk_skin)
+road.rings([(.786,.048,.035),(.806,.070,.048),(.895,.072,.051),(.930,.056,.044)],
+           "RoadLace", "Hips", .153, -.094, n=10)
+road.rings([(.856,.068,.052),(.882,.076,.056),(.946,.063,.046)],
+           "RoadBelt", "Hips", .153, -.098, n=10)
+road.oval((.153,-.155,.877), (.012,.006,.016), "RoadBrass", "Hips", n=8)
 
 # Tailored dark travel trousers connecting smoothly from hips right into the boots
 for d, s in sides:
@@ -720,6 +801,8 @@ for d, s in sides:
     road.rings([
         (.255, .064, .068, -.004),
         (.360, .073, .076, -.016),
+        (.396, .080, .083, -.022),
+        (.423, .068, .072, -.023),
         (.445, .072, .078, -.022),
         (.500, .080, .086, -.018),
         (.620, .092, .096, -.008),
@@ -733,10 +816,11 @@ for d, s in sides:
     # 1. Fitted linen sleeve hugging shoulder & upper arm cleanly (zero tent flare!)
     road.tube_x(d, [
         (.125, .084, .076, 0.0, .004),
-        (.175, .092, .088, 0.0, .002),
-        (.230, .080, .078, 0.0, 0.0),
-        (.305, .068, .068, 0.0, 0.0),
-        (.365, .064, .064, 0.0, 0.0),
+        (.175, .088, .067, 0.0, .002),
+        (.230, .079, .073, 0.0, 0.0),
+        (.295, .068, .069, 0.0, 0.0),
+        (.332, .076, .073, 0.0, 0.0),
+        (.365, .062, .060, 0.0, 0.0),
     ], "RoadShirt", askin, n=18, uv_scale=(2.0, 1.5))
     # 2. Crisp rolled-up sleeve cuff ring
     road.tube_x(d, [
@@ -753,29 +837,35 @@ for d, s in sides:
         (.540, .052, .050),
         (.635, .042, .040),
         (.705, .037, .036),
-    ], "Skin", askin, n=16, uv_scale=(1.5, 2.0))
+    ], "RoadSkin", askin, n=16, uv_scale=(1.5, 2.0))
     # 4. Snug linen cloth wrap around wrist (clean cuffed bands, zero jagged clipping)
     road.tube_x(d, [
-        (.582, .048, .046),
-        (.615, .047, .045),
-        (.650, .045, .043),
-        (.682, .042, .040),
-    ], "RoadWrap", askin, n=16, uv_scale=(2.0, 1.0))
-    # 5. Clean sculpted stylized hand & thumb (smooth silhouette, no overlapping ink loops!)
+        (.534, .056, .054), (.551, .059, .057), (.558, .058, .056),
+        (.609, .050, .050), (.628, .051, .049), (.662, .045, .044),
+        (.680, .046, .045), (.690, .043, .042),
+    ], lambda j,_: ["RoadBelt","RoadBrass","RoadLace","RoadBelt","RoadLace","RoadBelt","RoadBrass"][j], askin, n=16)
+    if d < 0:
+        road.tube_x(d, [(.145,.089,.076),(.183,.099,.090),(.246,.095,.093),
+                        (.268,.091,.088),(.278,.090,.085),(.295,.085,.082)],
+                    lambda j,_: ["RoadFold","RoadVest","RoadFold","RoadEdge","RoadFold"][j], askin)
+    # Relaxed fingerless glove with individually curled fingers.
     road.tube_x(d, [
         (.688, .035, .034),
         (.724, .036, .042),
         (.768, .030, .044, -.004, -.003),
-        (.804, .022, .036, -.008, -.006),
-        (.830, .012, .022, -.010, -.008),
-    ], "Skin", askin, n=14, uv_scale=(1.0, 1.0))
+        (.781, .025, .040, -.006, -.004),
+    ], "RoadBelt", askin, n=14, uv_scale=(1.0, 1.0))
+    for i, length in enumerate([.042, .058, .064, .056]):
+        z = 1.216 + i*.020
+        road.cord([(d*.768,-.005,z),(d*(.768+length*.55),-.010,z),
+                   (d*(.768+length),-.026,z),(d*(.763+length),-.040,z)],
+                  [.012,.011,.010,.007], "RoadSkin", s+"Hand", n=8)
     road.tube_x(d, [
         (.720, .015, .015, -.022, .014),
         (.752, .014, .014, -.034, .016),
         (.780, .010, .011, -.038, .012),
-    ], "Skin", s + "Hand", n=10, uv_scale=(1.0, 1.0))
+    ], "RoadSkin", s + "Hand", n=10, uv_scale=(1.0, 1.0))
 
-parts_stats.append(road.finish())
 
 # =============================================================================
 # 5. FULL COURIER OUTFIT (Ash.Courier — Title Screen & Earned Ranger Gear)
@@ -880,7 +970,10 @@ for i, d in enumerate([-1, 1]):
 
     courier.loft(rows, lambda j, k: "CourierLining" if k in (0, 3) else ("CourierScarlet" if j == 2 else "CourierScarf"),
                  scarf_skin_fn(i), uv_scale=(1.0, 3.0))
+    road.loft(rows, lambda j,k: "RoadLining" if k in (0,3) else ("RoadScarlet" if j == 2 else "RoadScarf"),
+              scarf_skin_fn(i))
 
+parts_stats.append(road.finish())
 parts_stats.append(courier.finish())
 
 # =============================================================================

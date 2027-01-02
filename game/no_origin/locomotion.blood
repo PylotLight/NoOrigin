@@ -196,15 +196,18 @@ fn gait(v: math.Vec3, yaw: f32, spin: f32) -> anim.Move {
     let side = v.dot(right).clamp(-motion.RUN, motion.RUN)
     let speed = std.f32.hypot(forward, side)
     let t = ease01((speed - motion.WALK) / (motion.RUN - motion.WALK))
-    let walk = anim.Style { bounce: 0.82, swing: 0.96, stride: 1.02, elbow: 18.0, open: 5.0, grip: 0.84, lift: 0.026, sway: 1.12, width: 1.10 }
-    let run = anim.Style { bounce: 0.97, swing: 1.11, stride: 1.09, elbow: 35.0, open: 6.0, grip: 0.95, lift: 0.055, sway: 0.9, width: 1.15 }
+    // Style.elbow adds to the gait's own bend. Save the tight arm pump for
+    // sprinting and let the shoulders settle back on the last walking step.
+    let walk = anim.Style { bounce: 0.86, swing: 0.90, stride: 1.04, elbow: 8.0, open: 1.0, grip: 0.38, lift: 0.013, sway: 0.96, width: 0.97, nod: -3.0 }
+    let run = anim.Style { bounce: 1.06, swing: 1.16, stride: 1.04, elbow: 32.0, open: 1.5, grip: 0.72, lift: 0.036, sway: 0.77, width: 0.89, slump: 5.5, nod: -4.0 }
     let style = walk.mix(run, t)
     let strafe = side.abs() / speed.max(0.6)
     let back = (-forward).max(0.0) / speed.max(0.6)
     style.width += 0.26 * strafe
     style.sway += 0.12 * strafe
     style.lift += 0.012 * back
-    style.stagger = 0.12 * strafe
+    style.stagger = 0.16 * strafe + 0.25 * (1.0 - anim.smooth(0.04, 0.9, speed))
+    style.swing *= 1.0 - 0.32 * back - 0.17 * strafe
     style.stride *= 1.0 - 0.10 * strafe - 0.14 * back
     style.crouch = 0.09 * strafe + 0.08 * back
     anim.Move { forward, right: side, turn: spin.clamp(-6.0, 6.0), style }
@@ -228,9 +231,8 @@ fn directional_walk_speed(go: math.Vec3, yaw: f32, running: bool, locked: bool) 
 
 struct CourierMotion {
     face: anim.Facing = anim.Facing {}
-    // Native Bones Walker.tick setup (matching kit.Hero): carry[0]=0.45 gives
-    // a relaxed lantern bend while keeping full organic shoulder/arm swing.
-    walker: anim.Walker = anim.Walker { grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
+    // The lamp hangs from the belt. Only the title actor carries it in hand.
+    walker: anim.Walker = anim.Walker { grip: 22.0, twist: 14.0, who: 1, free: [false, false], clear: [2.0, 2.0] }
     lantern: LanternSwing = LanternSwing {}
     weight_lean: math.Vec3 = math.Vec3.ZERO
     leap: anim.Leap = anim.Leap {}
@@ -326,8 +328,52 @@ fn CourierMotion.turn(mut m: CourierMotion, target: f32, speed: f32, age: u32) {
     }
 }
 
+// Above the planted hips, settle into a slight contrapposto, then open
+// the shoulders on the inhale. On the move the chest unloads after contact
+// while the neck keeps the eyes level. Never key this off the render clock.
+fn CourierMotion.travel_pose(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf]) {
+    let moving = anim.smooth(0.10,1.45,m.pace)
+    let run = anim.smooth(motion.WALK,motion.RUN,m.pace)
+    let still = (1.0-moving)*(1.0-anim.smooth(0.1,2.5,m.face.spin.abs()))
+    let t = m.walker.time
+    let breath = (t*1.57).sin() + 0.20*(t*3.14-0.6).sin()
+    let settle = (t*0.79).sin()
+    let step = (m.walker.phase*std.f32.TAU-0.34).cos()
+    let roll = still*(0.040+0.024*settle) + moving*(0.028+0.015*run)*step
+    let pitch = still*(0.026+0.029*breath) - run*0.042
+    let chest = r.of(anim.CHEST).to_u64()
+    let head = r.of(anim.HEAD).to_u64()
+    let q = math.Quat.from_rotation_z(roll).mul(math.Quat.from_rotation_x(pitch))
+    let gaze = joints[head].q
+    anim.turn_to(r,mut m.current,mut joints,chest,q.mul(joints[chest].q))
+    anim.turn_to(r,mut m.current,mut joints,head,joints[head].q.slerp(gaze,0.78))
+    if m.weapon != UNARMED { return }
+    // Rest one hand closer to the belt. During a run the wrists travel
+    // inwards on the forward swing and trail behind the elbow on return.
+    for side in [0u32,anim.RIGHT] {
+        let sign = if side == 0 { -1.0f32 } else { 1.0f32 }
+        let arm = r.of(anim.ARM+side).to_u64()
+        let fore = r.of(anim.FORE+side).to_u64()
+        let hand = r.of(anim.HAND+side).to_u64()
+        let lead = (1.0+sign*step)*0.5
+        let back = still*(0.13+0.046*sign+0.018*breath)
+        let swing = math.Quat.from_rotation_y(sign*run*lead*0.19).mul(math.Quat.from_rotation_x(-back))
+        anim.turn_to(r,mut m.current,mut joints,arm,swing.mul(joints[arm].q))
+        let curl = still*(0.18+0.11*sign+0.036*breath) + run*lead*0.14
+        anim.turn_to(r,mut m.current,mut joints,fore,math.Quat.from_rotation_x(curl).mul(joints[fore].q))
+        let trail = -0.10*still - moving*0.13*sign*(m.walker.phase*std.f32.TAU).sin()
+        anim.turn_to(r,mut m.current,mut joints,hand,math.Quat.from_rotation_x(trail).mul(joints[hand].q))
+    }
+}
+
 fn CourierMotion.apply_upper_body(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], age: u32) {
-    if m.weapon == UNARMED && m.cast_age >= motion.CAST_PERIOD { return }
+    let casting = m.cast_age < motion.CAST_PERIOD
+    let swinging = age < m.period && !casting
+    if !swinging && !casting && m.look_offset.abs() > 0.02 {
+        let clamped = m.look_offset.clamp(-0.95, 0.95)
+        anim.gaze(r, mut m.current, mut joints, clamped * 0.22, clamped * 0.68, 0.0, 0.72)
+    }
+    if m.weapon == UNARMED && !casting { return }
     let k = r.hip_height / 0.93
     let chest = r.of(anim.CHEST).to_u64()
     let spine = r.of(anim.SPINE).to_u64()
@@ -342,14 +388,6 @@ fn CourierMotion.apply_upper_body(mut m: CourierMotion, r: anim.Rig, mut joints:
     }
     let damp = if m.fresh { 1.0f32 } else { 1.0 - (-kit.TICK * 14.0).exp() }
     m.staff_up = m.staff_up.lerp(carry_up, damp).normalize_or_zero()
-
-    let casting = m.cast_age < motion.CAST_PERIOD
-    let swinging = age < m.period && !casting
-    // Let the gaze lead the slower change of stance.
-    if !swinging && !casting && m.look_offset.abs() > 0.02 {
-        let clamped = m.look_offset.clamp(-0.95, 0.95)
-        anim.gaze(r, mut m.current, mut joints, clamped * 0.22, clamped * 0.68, 0.0, 0.72)
-    }
 
     let ride = joints[chest].p.sub(r.world[chest].p)
     if paired(m.weapon) {
@@ -497,6 +535,7 @@ fn CourierMotion.tick_on(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf
     m.prev_guard = m.guard
     m.guard += ((if m.blocking { 1.0f32 } else { 0.0 }) - m.guard) * 0.32
     let desired = gait(velocity, m.face.yaw, m.face.spin)
+    m.walker.free = [m.weapon == UNARMED, m.weapon == UNARMED]
     let speed = std.f32.hypot(velocity.x, velocity.z)
     if m.fresh {
         m.walker.at = pos
@@ -518,14 +557,16 @@ fn CourierMotion.tick_on(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf
         m.apply_dodge(r, mut joints, dodge)
     } else {
         let legs = desired
-        // Drive Walker.tick the exact way Bones' kit.Hero does: anchor at previous
-        // position/yaw, let steer+stride advance cleanly, and let Facing lead the head.
-        m.walker.at = pos.sub(velocity.scale(kit.TICK))
-        m.walker.yaw = m.face.yaw - m.face.spin * kit.TICK
-        m.walker.heed = 0.0
-        m.walker.tick(r, legs, kit.TICK, mut m.current, mut joints, ground_at)
+        // Physics has already advanced the capsule. Steer smooths style and
+        // turns, but solve the foot locks at the actual endpoint, including
+        // on the first tick against a wall or after changing direction.
+        m.walker.steer(legs,kit.TICK,ground_at)
         m.walker.at = pos
         m.walker.yaw = m.face.yaw
+        m.walker.go.forward = legs.forward
+        m.walker.go.right = legs.right
+        m.walker.heed = 0.0
+        m.walker.stride(r,kit.TICK,mut m.current,mut joints,ground_at)
         m.face.pose(r, mut m.current, mut joints)
         if !uneven && grounded { m.cross_step(r, mut joints, legs) } else { m.crossing = 0.0 }
         if grounded { m.plant(r, mut joints, age) }
@@ -538,6 +579,7 @@ fn CourierMotion.tick_on(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf
             let spine = r.of(anim.SPINE).to_u64()
             let q = bend.mul(joints[spine].q)
             anim.turn_to(r,mut m.current,mut joints,spine,q)
+            if grounded && !m.climb.showing { m.travel_pose(r,mut joints) }
         }
         m.apply_recoil(r, mut joints)
         m.apply_upper_body(r, mut joints, age)
@@ -547,6 +589,7 @@ fn CourierMotion.tick_on(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf
             anim.to_world(r, m.current, mut joints)
         }
     }
+    blink(r,mut m.current,mut joints,blink_at(m.walker.time))
     if m.fresh {
         m.prev_staff_q = m.curr_staff_q
         m.fresh = false
@@ -558,7 +601,7 @@ fn Game.spawn_motion(mut g: Game) {
     g.contacts.reset()
     let pos = g.hero.body.pos
     let yaw = g.hero.yaw
-    g.moves.walker = anim.Walker { at: pos, yaw, grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
+    g.moves.walker = anim.Walker { at: pos, yaw, grip: 22.0, twist: 14.0, who: 1, clear: [2.0, 2.0] }
     g.moves.face = anim.Facing { yaw }
     g.moves.prev_pos = pos
     g.moves.prev_yaw = yaw
@@ -695,6 +738,7 @@ fn Game.draw_courier(mut g: Game) -> math.Mat4 {
         math.Vec4.ONE
     }
     g.hero.look.show(mut g.k, at)
+    g.creator.saved.tint(mut g.k.batch, g.hero.look, g.creator.slots)
     at
 }
 

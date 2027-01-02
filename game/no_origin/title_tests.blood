@@ -74,6 +74,7 @@ test "the title buttons lay out at desktop and phone widths without gameplay tex
             assert faults == ""
             let rendered = u.dump()
             assert rendered.contains("Begin")
+            assert rendered.contains("Character")
             assert rendered.contains("No Origin")
             assert !rendered.contains("A word kept lit")
             assert !rendered.contains("WASD")

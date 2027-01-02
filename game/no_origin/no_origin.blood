@@ -4,6 +4,7 @@ pub struct Game {
     k: kit.Kit
     court: kit.Level
     hero: kit.Hero
+    creator: Creator
     trail: Trail
     contacts: Contacts = Contacts {}
     beacon_flames: BeaconFlames = BeaconFlames {}
@@ -87,35 +88,33 @@ fn ash_outfit(bytes: [u8], mantle: bool) -> cast.Cast fails { gltf.Error, cast.B
     adopt_character(bytes, courier_profile(mantle))?
 }
 
-fn player(mut k: kit.Kit, mut court: kit.Level, story: bool) -> (kit.Hero, Vec<kit.Actor>, Option<kit.Actor>) needs { rhi.Host, plat.Plat } {
+fn player(mut k: kit.Kit, mut court: kit.Level, story: bool, mut creator: Creator) -> (kit.Hero, Vec<kit.Actor>) needs { rhi.Host, plat.Plat } {
     if app.env("COURT_CLASSIC").is_none() {
         if app.load_now(k.path("ash.glb")) is .Some(bytes) {
-            let primary = if story { road_profile() } else { courier_profile(false) }
+            let primary = creator.saved.profile(story, false)
             let imported: Option<cast.Cast> = try adopt_character(bytes, primary)
             if imported is .Some(model) {
                 let hero = kit.Hero.new(mut k, mut court.world, anim.HumanDesc { height: 1.68, detail: 0 }, math.Vec3.ZERO, 0.0)
+                creator.slots = dye_slots(model.models[0])
                 hero.look = kit.Actor.dress(mut k.batch, move model)
-                let title_opt: Option<kit.Actor> = if story {
-                    let t_cast: Option<cast.Cast> = try adopt_character(bytes, courier_profile(false))
-                    if t_cast is .Some(tm) { .Some(kit.Actor.dress(mut k.batch, move tm)) } else { .None }
-                } else { .None }
-                let dressed: Option<cast.Cast> = try adopt_character(bytes, courier_profile(true))
+                if story { return (hero, []) }
+                let dressed: Option<cast.Cast> = try adopt_character(bytes, creator.saved.profile(false, true))
                 if dressed is .Some(other) {
                     let cape = kit.Actor.dress(mut k.batch, move other)
                     cape.hold(1.0, 1.0)
-                    app.log(if story { "Ash: sculpted wayfarer road outfit and courier mantle loaded" } else { "Ash: fitted courier and mantle loaded" })
-                    return (hero, [cape], title_opt)
+                    app.log("Ash: fitted courier and mantle loaded")
+                    return (hero, [cape])
                 }
                 app.log("Ash: failed to load mantle")
-                return (hero, [], title_opt)
+                return (hero, [])
             }
         }
         app.log("Ash: failed to load ash.glb, using fallback recipe")
     }
     if story {
-        (kit.Hero.cast(mut k, mut court.world, "courier", road_clothes(), math.Vec3.ZERO, 0.0), [], .None)
+        (kit.Hero.cast(mut k, mut court.world, "courier", road_clothes(), math.Vec3.ZERO, 0.0), [])
     } else {
-        (kit.Hero.cast(mut k, mut court.world, "courier", courier(), math.Vec3.ZERO, 0.0), [], .None)
+        (kit.Hero.cast(mut k, mut court.world, "courier", courier(), math.Vec3.ZERO, 0.0), [])
     }
 }
 
@@ -261,7 +260,13 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let first: str = walk[0].clone()
     let room = kit.Level.open(k, first[5..])
     if slice { room.pieces = .Some(5.0) }
-    let (hero, alternate, title_override) = player(mut k, mut court, story)
+    let creator = Creator {}
+    if !k.agent.on && !k.app.headless {
+        let _ = logic.load(APPEARANCE_SLOT, mut creator.saved)
+        creator.saved.limit()
+    }
+    creator.draft = creator.saved
+    let (hero, alternate) = player(mut k, mut court, story, mut creator)
     hero.body.d.accel = 30.0
     hero.body.d.step = 0.44
     hero.look.behind = .Nothing
@@ -280,7 +285,7 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let gallery_loaded = !slice
     let npc_gallery = if gallery_loaded { NpcGallery.open(mut k, village) } else { NpcGallery { village } }
     let ice = RoomIce.new(mut k)
-    let title_actor = title_override ?? hero.look.clone()
+    let title_actor = hero.look.clone()
     title_actor.hold(0.0,0.8)
     let title_level = kit.Level.open(k,"wayside_title")
     if slice { title_level.pieces = .Some(5.0) }
@@ -291,7 +296,7 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
         intro.begin()
         k.lay_aside(true)
     }
-    Game { village, story, title, k, trail, live_mantle, npc_gallery, gallery_loaded, intro, ice, court, room, walk, court_body: hero.body, hero, alternate, court_raider: goblin.body, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
+    Game { village, story, creator, title, k, trail, live_mantle, npc_gallery, gallery_loaded, intro, ice, court, room, walk, court_body: hero.body, hero, alternate, court_raider: goblin.body, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
 }
 
 fn Game.set_underground(mut g: Game, on: bool) needs { rhi.Host } {
