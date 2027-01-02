@@ -19,12 +19,26 @@ struct BeaconFlames {
 }
 
 fn BeaconFlames.sync(mut flames: BeaconFlames, mut k: kit.Kit, scene: str, sites: [math.Vec3]) {
+    flames.sync_near(mut k, scene, sites, math.Vec3.ZERO, 1000.0)
+}
+
+fn BeaconFlames.sync_near(mut flames: BeaconFlames, mut k: kit.Kit, scene: str, sites: [math.Vec3], focus: math.Vec3, reach: f32) {
     if flames.scene != scene || flames.handles.len() != sites.len() {
         for h in flames.handles { k.fx.kill(h) }
         flames.handles = Vec.filled(sites.len(), vfx.Playing {})
         flames.scene = scene.clone()
     }
+    let reach_sq = reach * reach
     for i in 0..sites.len() {
+        let d = sites[i].sub(focus)
+        let near = d.x * d.x + d.z * d.z <= reach_sq
+        if !near {
+            if k.fx.alive(flames.handles[i]) {
+                k.fx.kill(flames.handles[i])
+                flames.handles[i] = vfx.Playing {}
+            }
+            continue
+        }
         let place = vfx.Place { pos: sites[i], seed: i.to_u32() * 23 + 7 }
         if !k.fx.alive(flames.handles[i]) { flames.handles[i] = k.emit("beacon_flame", place) }
         k.fx.carry(flames.handles[i], place)

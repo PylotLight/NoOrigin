@@ -48,12 +48,12 @@ unused, and the water followed.
 
 | Zone | Depth | Parent | What it is |
 |---|---|---|---|
-| `zone.ebblands` | 0 | — | The world slice. The drowned vale recalls a vanished tide. |
-| `zone.emberhollow` | 1 | ebblands | The village: a place the player wants to preserve. |
-| `zone.warden_hill` | 1 | ebblands | The capel gate, the pilgrim stair, the hole in the hill road. |
-| `zone.reedwater` | 1 | ebblands | Future zone: the vale's neighbours, cheese and warnings. |
-| `zone.chalk_reach` | 1 | ebblands | Future zone: an older copy of the village ledger. |
-| `zone.winter_line` | 1 | ebblands | Future zone: rime country; the rimecap economy starts here. |
+| `zone.auvren` | 0 | — | The world slice. The drowned vale recalls a vanished tide. |
+| `zone.orravel` | 1 | auvren | The village: a place the player wants to preserve. |
+| `zone.vessan` | 1 | auvren | The capel gate, the pilgrim stair, the hole in the hill road. |
+| `zone.rellun` | 1 | auvren | Future zone: the vale's neighbours, cheese and warnings. |
+| `zone.serev` | 1 | auvren | Future zone: an older copy of the village ledger. |
+| `zone.winter_line` | 1 | auvren | Future zone: rime country; the rimecap economy starts here. |
 
 ## Level 2 — the zones inside each region
 

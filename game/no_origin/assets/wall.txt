@@ -1,29 +1,66 @@
+// Weathered ancient wayside ashlar wall: irregular coursed masonry,
+// segmented worn coping slabs, mossy top seams, trailing ivy, and fallen
+// base chips. Retains the original 3.34m width and ~0.96m height footprint.
 model wall ground=yes
-style detail=1
-material mortar = stone color=#655d65 scale_tex=1.25
-material slate = stone color=#79727c scale_tex=1.4
-// A continuous recessed bed, lower plinth and four differently bonded courses.
-// The full width and approximate collision height from the original wall stay.
-bed: box (3.32,0.87,0.34) at=(0,0.435,-0.025) mat=mortar bevel=0.008
-plinth: box (3.34,0.16,0.58) at=(0,0.08,0.005) mat=slate color=#6d6873 bevel=0.016
-// Larger ashlars at the bottom; smaller infill above, with uneven bond.
+style detail=1 old
+material mortar = darkstone color=#4a4950 scale_tex=1.2 cracks=0.55
+material slate = stone color=#6c6970 scale_tex=1.35 cracks=0.50
+material cap_stone = stone color=#7d797e scale_tex=1.3 cracks=0.60
+material ivy_wood = bark color=#3d3c28
+material ivy_leaf = leaf color=#425c37
+
+// Recessed weathered mortar core and grounded base plinth.
+bed: box (3.30,0.85,0.34) at=(0,0.425,-0.02) mat=mortar bevel=0.008
+plinth: box (3.34,0.16,0.58) at=(0,0.08,0.005) mat=slate color=#5a5960 paint=(top,#3b4f38) bevel=0.02 noise=(0.012,0.16)
+
+// Course 1: heavy uneven lower ashlar blocks with subtle settling & noise.
 repeat i 5
-  lower: box (0.640,0.236,0.48) at=((i-2)*0.66,0.275,0.014) mat=slate tint=rand(0.91,1.06) bevel=0.013 noise=(0.006,0.12)
+  let x = (i-2)*0.66
+  lower: box (0.635,0.236,0.49) at=(x,0.275,0.012+rand(-0.008,0.008)) rot=(rand(-1,1),rand(-1.2,1.2),rand(-0.8,0.8)) mat=slate tint=rand(0.86,1.08) bevel=0.018 noise=(0.012,0.14)
+
+// Course 2: staggered mid-wall stones with deeper mortar shadow seams.
 repeat i 4
-  middle: box (0.810,0.194,0.45) at=((i-1.5)*0.83,0.498,0.008) mat=slate tint=rand(0.93,1.08) bevel=0.012 noise=(0.006,0.10)
+  let x = (i-1.5)*0.825
+  middle: box (0.795,0.194,0.46) at=(x,0.498,0.008+rand(-0.008,0.008)) rot=(rand(-1,1),rand(-1.2,1.2),rand(-0.8,0.8)) mat=slate tint=rand(0.88,1.10) bevel=0.016 noise=(0.011,0.13)
+
+// Course 3: varied smaller upper stones under the coping.
 repeat i 7
-  upper: box (0.456,0.159,0.47) at=((i-3)*0.474,0.681,0.015) mat=slate tint=rand(0.91,1.08) bevel=0.012 noise=(0.005,0.10)
-// Cap is above the stonework, not through a course. Broad worn colour, sparse relief.
-cap: box (3.34,0.171,0.56) at=(0,0.872,0) mat=slate color=#91888d bevel=0.025 noise=(0.007,0.15)
-repeat i 3
-  worn: rock 0.048 at=(-1.15+i*0.85,0.219+i*0.13,0.245) scale=(1,0.48,0.22) seed=i+19 mat=slate color=#807783
-// Ivy gathers in a shaded corner rather than lining every course.
-stem: pipe [(-1.27,0.04,0.28),(-1.29,0.28,0.28),(-1.09,0.42,0.27),(-1.17,0.68,0.28),(-1.02,0.88,0.28)] r=0.012 smooth=0 mat=oak color=#5c5c36
-stem2: pipe [(-1.26,0.16,0.28),(-1.07,0.26,0.28),(-0.88,0.31,0.26),(-0.74,0.48,0.26)] r=0.008 smooth=0 mat=oak color=#62613c
-repeat i 7
-  let y = 0.16+0.10*i
-  let x = -1.16+0.08*(i%3)
-  leaf: hull [(-0.07,0.00,0),(0.00,0.085,0.017),(0.072,0.0,0),(0.00,-0.046,0),(0.00,0.0,0.035),(0.00,0.0,-0.003)] at=(x,y,0.28) rot=(0,0,rand(-55,55)) mat=leaf color=#737c48 tint=rand(0.78,1.15)
-repeat i 5
-  let x = -1.14+0.09*i
-  leaf2: hull [(-0.07,0,0),(0,0.062,0.015),(0.058,0,0),(0,-0.06,0),(0,0,0.028),(0,0,-0.002)] at=(x,0.22+0.046*i,0.265) rot=(0,0,rand(-55,55)) mat=leaf color=#64784b tint=rand(0.86,1.1)
+  let x = (i-3)*0.472
+  upper: box (0.448,0.160,0.47) at=(x,0.680,0.014+rand(-0.007,0.007)) rot=(rand(-1,1),rand(-1.4,1.4),rand(-0.9,0.9)) mat=slate tint=rand(0.86,1.10) bevel=0.016 noise=(0.010,0.13)
+
+// Segmented weathered coping stones (6 slabs) with mossy tops & slight height
+// variation instead of a single sterile modern slab.
+repeat i 6
+  let x = (i-2.5)*0.556
+  let h = 0.148 + if(i==2,-0.018,if(i==4,-0.010,rand(-0.006,0.012)))
+  cope: box (0.538,h,0.56) at=(x,0.785+h*0.5,0.004) rot=(rand(-1.2,1.2),rand(-1.4,1.4),rand(-1.4,1.4)) mat=cap_stone paint=(top,#3e523a) tint=rand(0.88,1.08) bevel=0.024 noise=(0.014,0.15)
+
+// Moss cushions tucked into weathered joints & coping edges.
+moss_a: rock (0.24,0.032,0.14) at=(-0.92,0.94,0.12) seed=13 mat=moss color=#3d5437
+moss_b: rock (0.20,0.028,0.13) at=(0.56,0.93,-0.08) seed=29 mat=moss color=#435a3b
+moss_c: rock (0.16,0.030,0.10) at=(-1.38,0.17,0.26) seed=43 mat=moss color=#3a4e34
+
+// Small tumbled stone chips settled at the plinth foot.
+chip_l: rock (0.12,0.06,0.09) at=(-1.12,0.035,0.34) rot=(6,28,-8) seed=19 mat=slate color=#5f5d64
+chip_r: rock (0.09,0.045,0.08) at=(0.94,0.028,0.33) rot=(-4,-35,6) seed=27 mat=mortar
+
+// Creeping ivy vines climbing the shaded west section and spilling over the cap.
+stem_a: pipe [(-1.28,0.03,0.29),(-1.24,0.26,0.28),(-1.08,0.46,0.27),(-1.14,0.72,0.28),(-0.98,0.93,0.24),(-0.86,0.96,0.04)] r=0.011 smooth=1 mat=ivy_wood
+stem_b: pipe [(-1.22,0.18,0.28),(-0.96,0.30,0.27),(-0.74,0.42,0.26),(-0.56,0.62,0.27)] r=0.008 smooth=1 mat=ivy_wood
+stem_c: pipe [(0.74,0.95,0.06),(0.68,0.92,0.26),(0.62,0.68,0.28),(0.72,0.46,0.27)] r=0.009 smooth=1 mat=ivy_wood
+
+shape ivy_clump s=0.10
+  l1: sheet [[(0,0,0),(-0.5*s,0.4*s,0.15*s),(0,1.0*s,0.08*s)],[(0,0,0),(0,0.45*s,0.22*s),(0,1.0*s,0.08*s)],[(0,0,0),(0.5*s,0.4*s,0.15*s),(0,1.0*s,0.08*s)]] thick=0.012 smooth=1 mat=ivy_leaf tint=rand(0.80,1.16)
+
+repeat i 11
+  let y = 0.14 + 0.075*i
+  let x = -1.24 + 0.025*i + sin(i*95)*0.09
+  leaf_a: ivy_clump s=rand(0.085,0.13) at=(x,y,0.242) rot=(rand(-16,16),rand(-20,20),rand(-50,50))
+repeat i 8
+  let x = -1.16 + 0.082*i
+  let y = 0.22 + 0.052*i + sin(i*80)*0.04
+  leaf_b: ivy_clump s=rand(0.075,0.115) at=(x,y,0.240) rot=(rand(-16,16),rand(-20,20),rand(-55,55))
+repeat i 6
+  let y = 0.48 + 0.08*i
+  let x = 0.64 + sin(i*110)*0.07
+  leaf_c: ivy_clump s=rand(0.08,0.12) at=(x,y,0.242) rot=(rand(-14,14),rand(-20,20),rand(130,230))

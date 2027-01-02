@@ -1,0 +1,23 @@
+// Removable weathered stone-and-turf vaulted roof over Orravel's underground
+// cellar. Drawn when the courier is above ground and hidden cleanly once they
+// descend the stairs so the subterranean room is unobstructed.
+model orravel_cellar_roof ground=no
+style detail=1 old
+material roof_stone = stone color=#5e6165 scale_tex=1.4 cracks=0.4
+material roof_turf = moss color=#354935 scale_tex=1.8
+material roof_wood = oak color=#543a28 scale_tex=1.2
+
+// Stone vault slab spanning the cellar chamber (x=-3.40..+0.92, z=-2.50..+2.50).
+slab: box (4.36,0.24,5.04) at=(-1.24,0.12,0) mat=roof_stone bevel=0.03 noise=(0.012,0.18)
+
+// Low earthen moss-covered barrel mound rising softly above the stone vault.
+mound_lo: box (4.06,0.26,4.66) at=(-1.26,0.34,0) taper=(y,1.0,0.86) mat=roof_turf bevel=0.05 noise=(0.025,0.28)
+mound_hi: box (3.30,0.22,3.70) at=(-1.32,0.54,0) taper=(y,1.0,0.82) mat=roof_turf bevel=0.05 noise=(0.022,0.26)
+
+// Heavy timber bulkhead frame & stone chimney vent above the cellar entrance.
+mirror z
+  post: box (0.20,0.82,0.20) at=(0.82,0.44,0.98) mat=roof_wood bevel=0.014
+beam: box (0.26,0.20,2.24) at=(0.82,0.88,0) mat=roof_wood bevel=0.015
+hood: box (1.10,0.12,2.30) at=(0.45,0.92,0) rot=(0,0,-12) mat=roof_wood color=#4a3628 bevel=0.015
+vent_base: box (0.58,0.54,0.58) at=(-2.10,0.78,-0.95) mat=roof_stone bevel=0.02 noise=(0.010,0.14)
+vent_cap: box (0.70,0.10,0.70) at=(-2.10,1.08,-0.95) mat=roof_stone color=#6c6f74 bevel=0.02

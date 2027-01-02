@@ -62,7 +62,7 @@ fn NpcGallery.open(mut k: kit.Kit, village: bool = false) -> NpcGallery needs { 
                     } else { app.log("cast gallery: different wardrobe rig for ${spec.file}") }
                 }
                 let npc = GalleryNpc { spec: spec.clone(), actor, alternate }
-                npc.actor.walk(mut npc.walker, anim.Move {}, spec.at, .Some(-2.3561945))
+                npc.actor.walk(mut npc.walker, anim.Move { forward: 0.0 }, spec.at, .Some(-2.3561945))
                 gallery.people.push(move npc)
                 app.log("cast gallery: loaded ${spec.file}")
             } else { app.log("cast gallery: unable to adopt ${spec.file}") }

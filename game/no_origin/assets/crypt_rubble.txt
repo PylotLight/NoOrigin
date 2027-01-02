@@ -1,7 +1,24 @@
+// Fractured weathered slate boulder cluster with chipped stone facets,
+// embedded scree chips, and mossy upper ledges.
 model crypt_rubble ground=yes
-style detail=1
-material slate = stone color=#626e73 scale_tex=1.5
-base: rock (0.36,0.10,0.28) at=(0,0.10,0) seed=83 mat=slate
-piece: rock (0.22,0.14,0.17) at=(-0.165,0.16,0.08) seed=11 mat=slate color=#78817c
-chip: rock (0.15,0.09,0.14) at=(0.19,0.15,-0.09) seed=29 mat=slate
-moss: rock (0.15,0.025,0.09) at=(0.13,0.16,0.12) seed=26 mat=moss color=#627950
+style detail=1 old
+material slate = stone color=#5a6368 scale_tex=1.2 cracks=0.55
+material dark = darkstone color=#3f474c scale_tex=1.1 cracks=0.65
+
+// Main fractured anchor boulder: flat chipped rock planes instead of smooth blobs.
+blob main blend=0.05 cell=0.045 mat=slate chips=(0.30,18) bumps=(0.016,0.09) paint=(top,#3e523a)
+  a: ball (0.34,0.16,0.26) at=(0.02,0.13,0.01)
+  b: ball (0.24,0.19,0.20) at=(-0.15,0.16,0.07)
+  c: ball (0.20,0.12,0.18) at=(0.17,0.10,-0.07)
+  cut flat: box (1.4,0.4,1.4) at=(0,-0.19,0) blend=0.01
+
+// Angular cleaved stone leaning against the main cluster.
+blob shard blend=0.04 cell=0.04 mat=dark chips=(0.32,14) bumps=(0.012,0.07) paint=(top,#44583f)
+  s1: box (0.26,0.16,0.20) at=(0.24,0.09,0.15) rot=(10,28,-14)
+  cut flat2: box (1.2,0.3,1.2) at=(0.24,-0.15,0.15) blend=0.01
+
+// Scattered smaller fractured rock chips settled around the foot.
+chip_a: rock (0.12,0.06,0.10) at=(-0.29,0.04,-0.13) rot=(8,34,-6) seed=41 mat=dark
+chip_b: rock (0.10,0.05,0.09) at=(0.07,0.03,0.26) rot=(-6,112,9) seed=53 mat=slate color=#676e70
+chip_c: rock (0.08,0.04,0.07) at=(-0.09,0.02,-0.24) rot=(5,-42,8) seed=67 mat=dark
+chip_d: rock (0.07,0.04,0.06) at=(0.36,0.015,-0.02) rot=(-8,76,4) seed=79 mat=slate

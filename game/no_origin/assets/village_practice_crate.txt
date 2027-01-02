@@ -1,17 +1,37 @@
-// Original stable storage crate. Wide, flat, collider-bearing lid makes it
-// a usable mantle fixture; detailed rim and boards stay below the lid top.
+// Weathered iron-banded timber storage crate. Preserves the exact parametric
+// height h and wide flat collider-bearing lid for mantle practice.
 model workshop_crate ground=yes
 param h=0.62 w=1.15 d=1.20
-style detail=1
-material timber = oak color=#765b43 scale_tex=1.3
-core: box (w-0.08,h-0.075,d-0.08) at=(0,(h-0.075)/2,0) mat=timber color=#65513e bevel=0.012
+style detail=1 old
+material timber = oak color=#6e553e scale_tex=1.25
+material trim_wood = oak color=#8b7152 scale_tex=1.2
+material strap_iron = iron color=#393d44
+
+// Recessed inner timber body.
+core: box (w-0.09,h-0.08,d-0.09) at=(0,(h-0.08)/2,0) mat=timber color=#544232 bevel=0.010
+
+// Vertical side planks on all four faces with individual tint variation.
 repeat i 4
-  let x=(i-1.5)*(w-0.04)/4
-  front: box ((w-0.04)/4-0.008,h-0.095,0.055) at=(x,(h-0.095)/2,d/2-0.026) mat=timber tint=rand(0.84,1.1) bevel=0.008
-repeat i 3
-  let z=(i-1)*(d-0.04)/3
-  side: box (0.055,h-0.095,(d-0.04)/3-0.008) at=(w/2-0.026,(h-0.095)/2,z) mat=timber tint=rand(0.85,1.12) bevel=0.006
+  let x=(i-1.5)*(w-0.12)/4
+  front: box ((w-0.12)/4-0.008,h-0.10,0.048) at=(x,(h-0.10)/2,d/2-0.032) mat=timber tint=rand(0.84,1.12) bevel=0.008
+  back: box ((w-0.12)/4-0.008,h-0.10,0.048) at=(x,(h-0.10)/2,-d/2+0.032) mat=timber tint=rand(0.84,1.12) bevel=0.008
+repeat i 4
+  let z=(i-1.5)*(d-0.12)/4
+  east: box (0.048,h-0.10,(d-0.12)/4-0.008) at=(w/2-0.032,(h-0.10)/2,z) mat=timber tint=rand(0.84,1.12) bevel=0.008
+  west: box (0.048,h-0.10,(d-0.12)/4-0.008) at=(-w/2+0.032,(h-0.10)/2,z) mat=timber tint=rand(0.84,1.12) bevel=0.008
+
+// Heavy corner framing posts and forged iron corner straps.
+mirror x
+  mirror z
+    post: box (0.09,h-0.075,0.09) at=(w/2-0.045,(h-0.075)/2,d/2-0.045) mat=trim_wood bevel=0.010
+    strap_lo: box (0.115,0.06,0.115) at=(w/2-0.045,0.09,d/2-0.045) mat=strap_iron bevel=0.005
+    strap_hi: box (0.115,0.06,0.115) at=(w/2-0.045,h-0.14,d/2-0.045) mat=strap_iron bevel=0.005
+
+// Horizontal reinforcing bands wrapping front and sides.
 repeat i 2
-  let y=0.075+i*(h-0.20)
-  band: box (w,0.085,0.036) at=(0,y,d/2) mat=timber color=#9b805c bevel=0.009
-lid: box (w,0.075,d) at=(0,h-0.0375,0) mat=timber color=#8d7553 bevel=0.014
+  let y=0.09+i*(h-0.23)
+  band_f: box (w-0.02,0.072,0.028) at=(0,y,d/2-0.004) mat=trim_wood bevel=0.007
+  band_b: box (w-0.02,0.072,0.028) at=(0,y,-d/2+0.004) mat=trim_wood bevel=0.007
+
+// Wide flat collider-bearing lid at exact top height y=h.
+lid: box (w,0.075,d) at=(0,h-0.0375,0) mat=trim_wood bevel=0.014

@@ -1,6 +1,6 @@
 // Closed, deliberate dungeon portal behind the arch. No projection painted
 // on a wall: inset timber planks, curved top, old iron rails and a ward seal.
-model underchapel_door ground=yes
+model nereth_door ground=yes
 style detail=1
 material agedwood = oak color=#473e39 scale_tex=1.4
 material oldiron = iron color=#535760 scale_tex=1.15

@@ -1,16 +1,26 @@
-// Real convex solid bedrock ledges at the hill shoulders. Broad layered
-// silhouettes, broken faces, weathered moss cap; never a screen-facing sprite.
+// Stratified craggy dark-slate bedrock outcrops for Vessan's forest shoulders:
+// chipped angular rock ledges, mossy upper shelves, and fractured talus scree.
 model forest_bedrock ground=yes
-style detail=1
-material strata = stone color=#4b5457 scale_tex=1.7
-material dark = darkstone color=#303d42 scale_tex=1.4
-// Lower foot and sharply broken layered shelves. Every part participates
-// in the normal model collision, so the player cannot walk through rock.
-foot: rock (2.36,0.65,1.10) at=(0,0.55,0) seed=178 mat=dark
-rear_slab: hull [(-2.22,0.20,-0.89),(2.02,0.20,-0.79),(2.15,2.18,-0.71),(0.57,2.96,-0.67),(-1.47,2.61,-0.8),(-2.25,0.20,0.28),(2.10,0.20,0.18),(1.88,2.18,0.21),(0.42,2.79,0.07),(-1.58,2.5,0.22)] mat=strata color=#4b535b bevel=0.039
-front_lower: rock (1.67,0.53,0.64) at=(-0.32,0.89,0.52) seed=104 mat=strata color=#666c6c
-front_middle: rock (1.46,0.60,0.64) at=(0.44,1.63,0.36) seed=251 mat=dark color=#43525a
-front_upper: rock (1.42,0.56,0.59) at=(-0.31,2.28,0.28) seed=44 mat=strata color=#57616b
-cap: rock (1.57,0.32,0.56) at=(0.13,2.72,-0.24) seed=97 mat=moss color=#425c48
-chip_a: rock (0.45,0.25,0.40) at=(-1.71,0.15,0.86) seed=64 mat=dark
-chip_b: rock (0.58,0.30,0.53) at=(1.61,0.23,0.94) seed=67 mat=strata
+style detail=1 old
+material strata = stone color=#475157 scale_tex=1.6 cracks=0.55
+material dark = darkstone color=#323d44 scale_tex=1.4 cracks=0.65
+
+// Main fractured bedrock mass built from chipped rock strata.
+blob main_mass blend=0.14 cell=0.14 mat=strata chips=(0.30,22) bumps=(0.04,0.22) paint=(top,#374c39)
+  lower: box (3.8,1.2,1.9) at=(0.0,0.65,-0.15) rot=(0,4,-3)
+  mid: box (3.2,1.3,1.5) at=(-0.15,1.55,-0.25) rot=(3,-5,4)
+  crest: box (2.5,1.1,1.2) at=(0.15,2.35,-0.32) rot=(-2,6,-5)
+  cut base_cut: box (5.5,0.6,4.0) at=(0,-0.3,0) blend=0.02
+
+// Stepped protruding rock ledges breaking the front face.
+blob ledge_a blend=0.08 cell=0.11 mat=dark chips=(0.32,16) bumps=(0.03,0.16) paint=(top,#3d523d)
+  a: box (1.9,0.75,0.95) at=(-0.55,0.75,0.58) rot=(4,12,-6)
+  cut c1: box (3.2,0.5,2.4) at=(-0.55,-0.25,0.58) blend=0.02
+
+blob ledge_b blend=0.08 cell=0.11 mat=strata chips=(0.30,14) bumps=(0.025,0.15) paint=(top,#394f3a)
+  b: box (1.7,0.85,0.85) at=(0.68,1.45,0.42) rot=(-5,-10,5)
+
+// Fractured talus boulders resting at the cliff base.
+talus_l: rock (0.52,0.28,0.44) at=(-1.78,0.16,0.84) rot=(8,26,-10) seed=64 mat=dark paint=(top,#3b503a)
+talus_r: rock (0.60,0.32,0.52) at=(1.66,0.20,0.90) rot=(-6,-32,8) seed=67 mat=strata paint=(top,#3b503a)
+talus_m: rock (0.34,0.18,0.30) at=(0.15,0.10,1.02) rot=(5,48,-4) seed=73 mat=dark

@@ -47,35 +47,40 @@ def atlas():
     tau=2*np.pi
     broad=np.sin(tau*(x+0.21*np.sin(y*tau)))*0.45+np.cos(tau*(y*1.5+x*.39))*.23+np.sin(tau*(x*3-y*2.1))*.14
     grain=np.sin(tau*(x*11+y*3.2))*.18+np.cos(tau*(x*17-y*8.2))*.09+np.sin(tau*(x*31-y*22))*.035
-    # Height is broad, small directional scratches; no black painted AO/double shadows.
+    # Quantise slightly to keep lossless packed PNGs compact while keeping crisp stone detail.
     for k,((i,j),rgb,rough,metal,tint) in PALETTE.items():
         fold=np.sin(tau*(x*4+y*1.1+0.31*np.sin(y*tau*2)))
-        h=0.18*broad+0.037*grain
-        streak=np.maximum(0,fold-.66)**1.6
-        mix=np.clip(.075+.17*np.maximum(0,broad)+.075*streak,0,1)
+        crack=np.exp(-((np.sin(tau*(x*2.0+y*0.65+0.16*broad)))*5.2)**2)
+        moss_patch=np.clip((np.sin(tau*(x*1.5-y*2.0+0.3*broad))+0.35)*0.75,0,1)**2
+        h=0.19*broad+0.036*grain-0.055*crack
+        streak=np.maximum(0,fold-.64)**1.5
+        mix=np.clip(.08+.17*np.maximum(0,broad)+.08*streak,0,1)
         if k=='brass':
-            patina=np.clip((broad+.22)*1.6,0,1)
-            mix=patina*.58
-            h=.08*broad+.017*grain+.005*np.sin(tau*y*25)
+            patina=np.clip((broad+.23)*1.65,0,1)
+            mix=patina*.62
+            h=.08*broad+.018*grain+.006*np.sin(tau*y*24)
         elif k=='damp':
-            mix*=.7
-            h=.12*broad+.018*grain
+            mix=np.clip(mix*.70+moss_patch*.32,0,1)
+            h=.14*broad+.022*grain-0.042*crack
         elif k=='root':
-            h=.13*broad+.05*fold+.025*grain
+            h=.15*broad+.055*fold+.026*grain
             mix*=1.3
         # Base color uses encoded sRGB PNG values. Image.pack preserves these bytes;
         # glTF then decodes once at sampling. Normal/roughness/metal remain linear.
-        c=(np.array(rgb)[None,None,:]*(1-mix[...,None])+np.array(tint)[None,None,:]*mix[...,None])*(1+.16*broad[...,None]+.055*grain[...,None])
-        c=np.clip(c,0.01,1)
+        c=(np.array(rgb)[None,None,:]*(1-mix[...,None])+np.array(tint)[None,None,:]*mix[...,None])*(1+.16*broad[...,None]+.05*grain[...,None]-0.09*crack[...,None])
+        if k in ('slate','damp'):
+            lichen=np.array([0.23,0.31,0.22])[None,None,:]
+            c=c*(1-moss_patch[...,None]*(0.14 if k=='slate' else 0.25))+lichen*(moss_patch[...,None]*(0.14 if k=='slate' else 0.25))
+        c=np.round(np.clip(c,0.01,1)*64.0)/64.0
         ys=slice(j*256,(j+1)*256);xs=slice(i*256,(i+1)*256)
         base[ys,xs,:3]=c
         dy,dx=np.gradient(h)
-        nx=-dx*17;ny=-dy*17;nz=np.ones_like(nx)
+        nx=-dx*22;ny=-dy*22;nz=np.ones_like(nx)
         norm=np.sqrt(nx*nx+ny*ny+nz*nz)
-        normal[ys,xs,:3]=np.stack([nx/norm,ny/norm,nz/norm],axis=-1)*.5+.5
+        normal[ys,xs,:3]=np.round((np.stack([nx/norm,ny/norm,nz/norm],axis=-1)*.5+.5)*48.0)/48.0
         orm[ys,xs,0]=1.0
-        orm[ys,xs,1]=np.clip(rough-.08*broad,.16,.97)
-        orm[ys,xs,2]=np.clip(metal*(1-mix*.66),0,1)
+        orm[ys,xs,1]=np.round(np.clip(rough-.09*broad+0.07*crack,.16,.97)*32.0)/32.0
+        orm[ys,xs,2]=np.round(np.clip(metal*(1-mix*.66),0,1)*32.0)/32.0
     images=(pack_image('shrine_512_color',base),pack_image('shrine_512_normal',normal,True),pack_image('shrine_512_orm',orm,True))
     return images
 
@@ -265,6 +270,11 @@ def arch():
         # Stacked recessed carved tablet below spring line; directional stone wear.
         box('engraved tablet',x,-.313,.64,1.38,.285,.038,'damp',.01)
         branch('inlaid sigil',[(x,-.339,.77),(x-.09,-.339,.92),(x,-.339,1.12),(x+.09,-.339,.92),(x,-.339,.77)], [.013]*5,'brass')
+        # Weathering footing wedges & creeping roots on the outer piers only (clear of 2.1m span).
+        box('outer footing stone',x+d*.39,-.08,0,.13,.22,.34,'damp',.025,d*.18)
+        if d<0:
+            branch('pier root',[(x-.32,-.24,.04),(x-.30,-.30,.38),(x-.24,-.32,.78),(x-.29,-.31,1.25),(x-.26,-.33,1.66)],[.032,.026,.020,.015,.006],'root',6)
+            branch('pier root fork',[(x-.24,-.32,.78),(x-.08,-.32,1.02),(x+.02,-.31,1.18)],[.016,.011,.004],'root',5)
     # Sculpt both faces with real wedges and a distinct inner carved ring.
     for row,(inner,outer,depth,zbase,mat) in enumerate([(1.05,1.55,.58,1.76,'slate'),(1.065,1.19,.07,1.76,'damp'),(1.43,1.54,.075,1.76,'damp')]):
         n=11 if row==0 else 13
@@ -321,9 +331,15 @@ def brazier():
         theta=i*math.tau/6
         x,y=.27*math.cos(theta),.27*math.sin(theta)
         branch('copper flame rib',[(x*.68,y*.68,1.08),(x*1.15,y*1.15,1.23),(x*1.28,y*1.28,1.36),(x*.995,y*.995,1.42)], [.027,.021,.014,.004],'brass')
-    for i in range(7):
-        x,y=rng.uniform(-.16,.16),rng.uniform(-.16,.16)
-        box('glowing charcoal',x,y,1.25,1.278,rng.uniform(.03,.07),.035,'rune',.007)
+    # Heaped dark charcoal chunks with warm glowing embers tucked deep between them.
+    for i in range(9):
+        a=i*math.tau/9+rng.uniform(-.25,.25);rad=rng.uniform(.04,.17)
+        x,y=rad*math.cos(a),rad*math.sin(a)
+        box('charcoal lump',x,y,1.235,1.285+rng.uniform(0,.025),rng.uniform(.05,.095),rng.uniform(.045,.085),'coal',.012,rng.uniform(0,3))
+    for i in range(6):
+        a=i*math.tau/6+rng.uniform(-.3,.3);rad=rng.uniform(.02,.13)
+        x,y=rad*math.cos(a),rad*math.sin(a)
+        box('glowing charcoal',x,y,1.255,1.282,rng.uniform(.025,.050),rng.uniform(.025,.045),'rune',.007,rng.uniform(0,3))
 
 def ecology():
     # Three plant silhouettes: coarse sculpted roots, tapered lance leaves,

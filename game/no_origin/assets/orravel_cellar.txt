@@ -1,0 +1,89 @@
+// Underground stone cellar for Orravel: walkable descending stone stairs
+// from ground level (y=0) to a furnished subterranean room (y=-2.4).
+// Ground=no keeps y=0 aligned with the surrounding village lawn so the
+// excavated pit rim stays sealed beneath the stone curb apron.
+model orravel_cellar ground=no
+style detail=1 old
+material cellar_stone = stone color=#5a5d62 scale_tex=1.35 cracks=0.45
+material damp_stone = darkstone color=#3f454b scale_tex=1.45 cracks=0.55
+material cellar_flag = stone color=#52565c scale_tex=1.2 cracks=0.35
+material cask_wood = oak color=#6e4a31 scale_tex=1.1
+material iron_band = iron color=#383b42
+
+// Continuous solid subterranean stone floor (y=-2.65..-2.40) covering the
+// entire chamber and stairwell foot so the hidden excavation below never shows.
+floor_main: box (7.40,0.26,4.80) at=(0.40,-2.53,0) mat=cellar_flag bevel=0.015
+
+// Raised stone flag accents embedded flush in the cellar floor (1mm proud for texture).
+repeat i 4
+  repeat j 3
+    let fx = -2.45 + i*0.92 + (j%2)*0.12
+    let fz = -1.25 + j*1.25
+    flag: box (0.84,0.03,1.12) at=(fx,-2.412,fz) mat=cellar_stone tint=rand(0.88,1.08) bevel=0.008
+
+// Underground perimeter walls: north, south, west, and east-chamber partition
+// with a wide 1.66m clear doorway opening at x=0.65 into the stair descent.
+wall_west: box (0.42,2.60,4.80) at=(-3.12,-1.28,0) mat=damp_stone paint=(top,#3e523a) bevel=0.02 noise=(0.010,0.16)
+wall_north: box (4.10,2.60,0.42) at=(-1.12,-1.28,-2.22) mat=cellar_stone paint=(top,#3e523a) bevel=0.02 noise=(0.010,0.16)
+wall_south: box (4.10,2.60,0.42) at=(-1.12,-1.28,2.22) mat=cellar_stone paint=(top,#3e523a) bevel=0.02 noise=(0.010,0.16)
+wall_east_n: box (0.44,2.60,1.58) at=(0.68,-1.28,-1.64) mat=damp_stone bevel=0.02 noise=(0.008,0.14)
+wall_east_s: box (0.44,2.60,1.58) at=(0.68,-1.28,1.64) mat=damp_stone bevel=0.02 noise=(0.008,0.14)
+// Door lintel sits cleanly at y=-0.05..+0.26, leaving 2.35m headroom above floor.
+door_lintel: box (0.56,0.34,2.10) at=(0.68,0.08,0) mat=cellar_stone color=#6c6f74 bevel=0.022 noise=(0.008,0.12)
+
+// Stairwell cheek walls flanking the 1.64m wide stone stairs (x=0.80..4.20)
+// rising above grade as a weathered knee-high stone curb.
+stair_wall_n: box (3.55,3.02,0.36) at=(2.52,-1.12,-1.00) mat=cellar_stone paint=(top,#43563c) bevel=0.022 noise=(0.008,0.14)
+stair_wall_s: box (3.55,3.02,0.36) at=(2.52,-1.12,1.00) mat=cellar_stone paint=(top,#43563c) bevel=0.022 noise=(0.008,0.14)
+
+// Twelve gentle walkable stone steps descending from y=0.0 at x=4.05 down to
+// y=-2.40 at x=0.75 (0.20m rise, 0.28m run, solid underneath so no gaps).
+repeat i 12
+  let top_y = -0.20 * (i + 1)
+  let h = top_y + 2.55
+  let sx = 3.92 - i * 0.28
+  step: box (0.32,h,1.66) at=(sx,top_y - h*0.5,0) mat=cellar_stone tint=rand(0.90,1.08) bevel=0.014 noise=(0.005,0.10)
+
+// Surface entry landing slab at x=4.22 (y=0.0) so stepping onto the stairs is flush.
+entry_slab: box (0.76,0.22,2.40) at=(4.36,-0.10,0) mat=cellar_stone color=#696c70 bevel=0.018 noise=(0.006,0.12)
+
+// Wide surface collar slabs sealing the excavated terrain rim (|dx|<=4.1, |dz|<=2.9)
+// so no hole or terrain seam is ever exposed around the stairwell or chamber.
+apron_n: box (8.80,0.26,1.15) at=(0.25,-0.12,-2.60) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_s: box (8.80,0.26,1.15) at=(0.25,-0.12,2.60) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_w: box (1.30,0.25,4.04) at=(-3.75,-0.125,0) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_ne: box (3.70,0.25,0.88) at=(2.60,-0.125,-1.58) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_se: box (3.70,0.25,0.88) at=(2.60,-0.125,1.58) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+
+// Interior cellar corner pilasters & timber wall beams for grounded depth.
+repeat i 2
+  let pz = if(i==0,-1.96,1.96)
+  pilaster_w: box (0.28,2.42,0.28) at=(-2.84,-1.20,pz) mat=cellar_stone bevel=0.015
+  pilaster_e: box (0.28,2.42,0.28) at=(0.40,-1.20,pz) mat=cellar_stone bevel=0.015
+
+// Cellar furnishings tucked cleanly against the north & west walls so the
+// central floor (x=-2.1..0.5, z=-1.3..1.3) remains wide open to walk through.
+group casks at=(-2.45,-2.40,-1.35)
+  repeat i 2
+    cask: lathe [(0,0),(0.26,0),(0.33,0.42),(0.26,0.84),(0,0.84)] sides=18 at=(0,0,i*0.72) mat=cask_wood tint=rand(0.90,1.08)
+    hoop_lo: torus 0.305 0.014 at=(0,0.22,i*0.72) sides=18 ring=6 mat=iron_band
+    hoop_hi: torus 0.305 0.014 at=(0,0.62,i*0.72) sides=18 ring=6 mat=iron_band
+
+// Timber provision shelf along the north cellar wall with ceramic jars.
+group shelf at=(-1.15,-2.40,-1.76)
+  mirror x
+    post: box (0.08,1.55,0.44) at=(0.72,0.775,0) mat=cask_wood bevel=0.008
+  repeat s 3
+    board: box (1.35,0.05,0.44) at=(0,0.34+s*0.48,0) mat=cask_wood color=#7b5739 bevel=0.008
+  repeat j 4
+    jar: lathe [(0,0),(0.075,0),(0.105,0.12),(0.07,0.24),(0.085,0.28),(0,0.28)] sides=12 at=(-0.48+j*0.32,0.845,0.02) mat=ceramic color=at([#7a5442,#5c6c63,#8a6b48,#685a50],j)
+
+// Storage crate tucked in the south-west corner.
+crate: box (0.76,0.66,0.76) at=(-2.42,-2.07,1.45) mat=cask_wood color=#7c5b3e bevel=0.014
+crate_band: box (0.78,0.07,0.78) at=(-2.42,-2.07,1.45) mat=iron_band bevel=0.005
+
+// Wall-mounted iron sconce on the north wall beside the cellar stairs.
+sconce_plate: box (0.14,0.28,0.03) at=(-0.20,-0.95,-1.99) mat=iron_band bevel=0.005
+sconce_arm: cylinder 0.018 from=(-0.20,-0.98,-1.98) to=(-0.20,-0.88,-1.78) sides=8 mat=iron_band
+sconce_cup: cylinder 0.065 0.08 at=(-0.20,-0.84,-1.78) sides=10 mat=iron_band
+sconce_glow: ball 0.045 at=(-0.20,-0.77,-1.78) sides=10 mat=glow color=#ffba60 glow=2.6

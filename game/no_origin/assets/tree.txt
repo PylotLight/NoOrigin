@@ -1,23 +1,39 @@
+// Gnarled ancient woodland ash tree (used in court.scene and fallback woods):
+// sculpted flaring root trunk, crooked spreading boughs, layered asymmetric
+// canopy masses with warm autumn-to-umber shading.
 model ash ground=yes
-style detail=1
-// The trunk: more sides, bark noise, a root flare and spur roots.
-trunk: cylinder 0.33 4.8 at=(0,2.4,0) sides=28 mat=oak color=#49333a noise=(0.08,0.08,0)
-flare: cylinder 0.50 0.30 at=(0,0.15,0) sides=22 mat=oak color=#3d2a30 noise=(0.05,0.07,1)
-ring i 9 r=0.46
-  root: cylinder 0.058 from=(0,0.08,0) to=(0.62,0.02,0) sides=12 mat=oak color=#3a282e
-// Branches that leave the trunk before the crown, so the silhouette is a tree.
+style detail=1 old
+material bark_mat = bark color=#3d2c2e scale_tex=1.4
+material canopy_deep = leaf color=#513a2c
+material canopy_mid = leaf color=#754f36
+material canopy_lit = leaf color=#9b6942
+
+// Sculpted organic trunk with buttress root flare.
+blob trunk blend=0.14 cell=0.07 mat=bark_mat color=[#2c1f22,#4c3839] grain=y bumps=(0.025,0.16)
+  stem: limb points=[(0,0,0),(-0.04,1.2,0.03),(0.05,2.5,-0.04),(0.0,3.6,0.02)] r=[0.46,0.34,0.29,0.24]
+  ring i 6 start=18
+    root: limb points=[(0.22,0.34,0),(0.52,0.10,rand(-0.12,0.12)),(0.86,-0.02,rand(-0.20,0.20))] r=[0.17,0.10,0.045]
+  cut ground_cut: box (3.2,0.5,3.2) at=(0,-0.25,0) blend=0.01
+
+// Primary crooked boughs fanning out into the crown.
+repeat i 7
+  let yaw = i * 51.4 + rand(-14,14)
+  let h0 = 2.7 + rand(0.0,0.6)
+  let reach = rand(1.45,1.95)
+  let top = h0 + rand(1.05,1.55)
+  bough: pipe [(0.08,h0,0),(reach*0.48,h0+(top-h0)*0.45,rand(-0.18,0.18)),(reach,top,rand(-0.25,0.25))] r=0.10 size=[1.1,0.72,0.42] smooth=1 rot=(0,yaw,0) mat=bark_mat
+  fork: cylinder 0.055 from=(reach*0.48,h0+(top-h0)*0.45,0) to=(reach*0.92,top+0.35,0.32) top=0.026 sides=8 rot=(0,yaw,0) mat=bark_mat
+
+// Sculpted asymmetric foliage clouds grouped into coherent layered tiers.
 repeat i 10
-  let yaw = i*36+rand(-12,12)
-  branch: cylinder 0.058 from=(0.28,3.05,0) to=(1.55,4.22,0.22) rot=(0,yaw,0) sides=12 mat=oak color=#4a3438 noise=(0.025,0.055)
-repeat i 10
-  let yaw = i*36+15
-  twig: cylinder 0.030 from=(0.70,3.82,0.04) to=(1.18,4.28,0.12) rot=(0,yaw,0) sides=10 mat=oak color=#4a3438
-// Grouped faceted crowns with a warm top, cool inner masses and readable
-// silhouettes. Few larger overlapping lobes; the distant tree isn't a pile
-// of identical spherical beads.
-repeat i 12
-  heart: rock 0.62 at=(rand(-0.42,0.42),rand(3.65,4.70),rand(-0.42,0.42)) scale=(1.1,0.75,1) seed=i+60 mat=leaf color=#674b38 tint=rand(0.76,1.04)
-repeat i 20
-  crown: rock 0.54 at=(rand(-1.10,1.10),rand(3.75,4.95),rand(-1.0,1.0)) scale=(1.15,0.71,0.9) seed=i+85 mat=leaf color=#8e5f40 tint=rand(0.78,1.16)
-repeat i 12
-  highlight: rock 0.35 at=(rand(-0.73,0.73),rand(4.44,4.98),rand(-0.66,0.66)) scale=(1,0.64,1.1) seed=i+111 mat=leaf color=#b47b4b tint=rand(0.88,1.08)
+  let a = i * 36 + rand(-12,12)
+  let d = rand(0.25,0.85)
+  core: rock (rand(0.75,1.05),rand(0.55,0.78),rand(0.72,1.02)) at=(cos(a)*d,rand(3.65,4.55),sin(a)*d) seed=i+51 mat=canopy_deep tint=rand(0.82,1.08)
+repeat i 14
+  let a = i * 25.7 + rand(-10,10)
+  let d = rand(0.75,1.65)
+  bough_leaf: rock (rand(0.68,0.98),rand(0.45,0.68),rand(0.62,0.92)) at=(cos(a)*d,rand(3.85,5.05),sin(a)*d) seed=i+89 mat=canopy_mid tint=rand(0.80,1.15)
+repeat i 8
+  let a = i * 45 + rand(-15,15)
+  let d = rand(0.18,1.05)
+  crest: rock (rand(0.52,0.76),rand(0.36,0.52),rand(0.50,0.74)) at=(cos(a)*d,rand(4.75,5.55),sin(a)*d) seed=i+131 mat=canopy_lit tint=rand(0.88,1.12)

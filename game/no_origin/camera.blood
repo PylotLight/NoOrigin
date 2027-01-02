@@ -1,6 +1,6 @@
 namespace no_origin
 
-const COURT_RIG: str = "iso yaw 45 pitch -32 wide 8.6 follow 0.14 lead 0.12 lead_max 0.6"
+const COURT_RIG: str = "iso yaw 45 pitch -32 wide 8.6 fov 22 follow 0.14 lead 0.12 lead_max 0.6"
 const CAMERA_SLOT: str = "no_origin_camera"
 
 // Store the units the player sees. 100% reproduces the original court view.

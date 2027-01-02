@@ -83,7 +83,7 @@ banned list survives a grep pass.
   2. *Ecology/economy*: inscriptions consume named matter, so the same root
      feeds spells, food, fuel, forge and ward. Scarcity is theological.
   3. *Time*: the Slipping is ongoing — wards slip, the chapel keeps drowning,
-     lanterns need oil. Deep time: the Underchapel is a church over a shrine
+     lanterns need oil. Deep time: Nereth is a church over a shrine
      over something older (three glyph scripts, three eras).
   4. *The courier trade*: knowledge travels on foot; the village lives by
      runners. The profession IS the game loop.
@@ -94,10 +94,7 @@ banned list survives a grep pass.
 - Diagnostic per scene/zone: *what did this character give up because of how
   this world works?* (Maren gave up going down herself; Pell gave up the
   arch's cleaning round; the cantor gave up his name.)
-- **Naming consistency**: real languages share roots. Our names stay rural
-  English-ish (Emberhollow, Warden Hill, Holt, Pell, Reedwater, Chalk Reach,
-  Winter Line) with the old tongue's words short and soft (wick, hold, ebb,
-  veil, stay). No Zarkon next to Pleasantville.
+- **Naming consistency**: real languages share roots. Our place names follow the invented-world vocabulary (Auvren, Orravel, Vessan, Nereth, Ossair, Rellun, Serev; see `WORLD_NAMES.md`) with the old tongue's words short and soft (wick, hold, ebb, veil, stay). No Zarkon next to Pleasantville.
 - **Deep time / ancient scars**: every ruin sits on an older ruin; roads are
   paved over; old warnings are recalled as weather ("ebb winds").
 - **Plausible everyday ecology**: where does the food come from (the green,

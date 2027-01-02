@@ -1,11 +1,11 @@
 style cel version=1
-about Material-aware three-tone nocturnal ink with independent bounced light.
+about Crisp material-aware three-tone nocturnal ink with independent bounced light.
 for 3d
 needs shader
 
-ground=#cfe6f2 paper=#ffffff ink=#0c0a14 main=#e2574c second=#3f7fbf accent=#ffc83d light=#ffffff dark=#3a3350
+ground=#cfe6f2 paper=#ffffff ink=#0b0912 main=#e2574c second=#3f7fbf accent=#ffc83d light=#ffffff dark=#3a3350
 normals=smooth pattern=0.2 steps=2 line=2.4 inner=1
 
 # in a running game
 own hair=0.6 0 1 how bright the band of light in hair is
-game shader=cel steps=3 border=0.14 soft=0.06 warm=#d4e3fa cool=#7185ad glint=0.43 rim=0.30 line=1.65 inner=0.48 swell=0.4 relief=0.52 calm=6 air=0.8 reach=220 glow=0.26 creases=0.58 pulse=60 tones=1
+game shader=cel steps=3 border=0.14 soft=0.025 warm=#d4e3fa cool=#6a7ea8 glint=0.52 rim=0.34 line=1.50 inner=0.72 swell=0.35 relief=0.86 calm=0.9 air=0.72 reach=220 glow=0 creases=0.62 pulse=60 tones=1

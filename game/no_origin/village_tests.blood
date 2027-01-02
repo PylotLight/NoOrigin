@@ -19,7 +19,7 @@ test "cave requires proximity and matching elevation" {
 // Ground is the same parser/physics builder used by the running Level.
 test "surface forest road reaches the cave door without crossing a prop" {
     provide { std.sys.Host, std.tasks.PoolTasks } {
-        let g = kit.Ground.open("games/no_origin/assets/emberhollow.scene")?
+        let g = kit.Ground.open("games/no_origin/assets/orravel.scene")?
         assert std.text.join(g.problems, "\n") == ""
         let .Some(start) = g.flat.find("start") else { return assert false }
         let .Some(back) = g.flat.find("return") else { return assert false }
@@ -34,8 +34,8 @@ test "surface forest road reaches the cave door without crossing a prop" {
         let return_pos = g.flat.items[back.to_u64()].pos()
         let gate_pos = g.flat.items[gate.to_u64()].pos()
         assert spawn_pos.distance(math.Vec3.new(0.0, 0.14, 12.0)) < 0.01
-        assert return_pos.distance(math.Vec3.new(0.0, 6.330, -21.4)) < 0.01
-        assert gate_pos.distance(math.Vec3.new(0.0, 6.475, -22.55)) < 0.01
+        assert return_pos.distance(math.Vec3.new(0.0, 6.067, -21.4)) < 0.01
+        assert gate_pos.distance(math.Vec3.new(0.0, 6.186, -22.55)) < 0.01
         assert (spawn_pos.y-g.height(spawn_pos.x,spawn_pos.z)-0.14).abs() < 0.03
         assert (return_pos.y-g.height(return_pos.x,return_pos.z)-0.14).abs() < 0.03
         assert (gate_pos.y-g.height(gate_pos.x,gate_pos.z)).abs() < 0.03
@@ -94,7 +94,7 @@ test "surface forest road reaches the cave door without crossing a prop" {
 
 test "the village teaches every courtyard gameplay asset" {
     provide { std.sys.Host } {
-        let surface = std.sys.Fs.read_text("games/no_origin/assets/emberhollow.scene")?
+        let surface = std.sys.Fs.read_text("games/no_origin/assets/orravel.scene")?
         let court = std.sys.Fs.read_text("games/no_origin/assets/court.scene")?
         let checked: u32 = 0
         for line in court.split("\n") {
@@ -108,5 +108,121 @@ test "the village teaches every courtyard gameplay asset" {
             assert surface.contains("model file=${file}")
         }
         assert surface.contains("sun azimuth=300 height=-12")
+        assert !surface.contains("village_pine.txt")
+    }
+}
+
+test "courier walks cleanly through every village building doorway" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let g = kit.Ground.open("games/no_origin/assets/orravel.scene")?
+        let buildings: [(str, f32)] = [("west_cottage", 1.0), ("east_cottage", -1.0), ("west_longhouse", 1.0), ("workshop", -1.0)]
+        let issues: Vec<str> = []
+        for (name, front_dir) in buildings {
+            let .Some(idx) = g.flat.find(name) else { issues.push("missing ${name}"); continue }
+            let pos = g.flat.items[idx.to_u64()].pos()
+            // Scan along Z on the building's front face to find the open doorway gap.
+            let door_z: Option<f32> = .None
+            for step_i in 0..81u32 {
+                let z = pos.z - 4.0 + step_i.to_f32() * 0.1
+                let from = math.Vec3.new(pos.x + front_dir * 4.5, pos.y + 1.1, z)
+                let hit = g.world.ray(from, math.Vec3.new(-front_dir, 0.0, 0.0), 4.5, phys.Filter {})
+                if hit is .None {
+                    door_z = .Some(z)
+                    break
+                }
+            }
+            let .Some(z0) = door_z else {
+                issues.push("no door for ${name} at (${pos.x},${pos.y},${pos.z})")
+                continue
+            }
+            // Find the full span of the opening so we walk down the doorway centreline.
+            let z1 = z0
+            while z1 < pos.z + 4.0 {
+                let from = math.Vec3.new(pos.x + front_dir * 4.5, pos.y + 1.1, z1 + 0.1)
+                if g.world.ray(from, math.Vec3.new(-front_dir, 0.0, 0.0), 4.5, phys.Filter {}).is_some() { break }
+                z1 += 0.1
+            }
+            let dz = (z0 + z1) * 0.5
+            let start_x = pos.x + front_dir * 4.8
+            let start_y = g.height(start_x, dz)
+            let body = g.world.character(phys.CharacterDesc { pos: math.Vec3.new(start_x, start_y + 0.05, dz), height: 1.68, radius: 0.32, step: 0.44, accel: 30.0 })
+            for _ in 0..20u32 { body.step(mut g.world, phys.Walk {}); g.world.step() }
+            for _ in 0..200u32 {
+                body.step(mut g.world, phys.Walk { go: math.Vec3.new(-front_dir * 2.0, 0.0, 0.0) })
+                g.world.step()
+            }
+            let entered = (body.pos.x - pos.x) * front_dir < 1.5
+            if !entered {
+                issues.push("blocked ${name} at (${pos.x},${pos.y},${pos.z}) door_z=${dz} start_y=${start_y} final=(${body.pos.x},${body.pos.y},${body.pos.z})")
+            }
+            // Terrain must never poke up through any building's interior floor.
+            let max_h = 0.0f32
+            for sx in -3..=3i32 {
+                for sz in -3..=3i32 {
+                    let tx = pos.x + sx.to_f32() * 0.9
+                    let tz = pos.z + sz.to_f32() * 0.9
+                    let th = g.height(tx, tz)
+                    if th > max_h { max_h = th }
+                }
+            }
+            if max_h > pos.y + 0.03 {
+                issues.push("terrain pokes through ${name}: max_h=${max_h} floor=${pos.y}")
+            }
+        }
+        // Verify ALL 13 town buildings sit on level ground (zero terrain clipping!).
+        for bname in ["west_cottage", "east_cottage", "west_longhouse", "workshop", "adventurers_guild", "magic_shop", "old_chapel", "town_forge", "town_barn", "east_manor", "watch_tower", "worn_shack", "ruined_shack"] {
+            let .Some(bidx) = g.flat.find(bname) else { issues.push("missing ${bname}"); continue }
+            let bpos = g.flat.items[bidx.to_u64()].pos()
+            let max_h = 0.0f32
+            for sx in -3..=3i32 {
+                for sz in -3..=3i32 {
+                    let th = g.height(bpos.x + sx.to_f32() * 1.1, bpos.z + sz.to_f32() * 1.1)
+                    if th > max_h { max_h = th }
+                }
+            }
+            if max_h > bpos.y + 0.03 {
+                issues.push("terrain pokes through ${bname}: max_h=${max_h} floor=${bpos.y}")
+            }
+        }
+        // Verify multi-storey buildings (east_cottage, adventurers_guild, magic_shop, east_manor)
+        // all have real 2nd-storey floors above y > 2.0m.
+        for upper_name in ["east_cottage", "adventurers_guild", "magic_shop", "east_manor"] {
+            let .Some(uidx) = g.flat.find(upper_name) else { issues.push("missing ${upper_name}"); continue }
+            let upos = g.flat.items[uidx.to_u64()].pos()
+            let upper_floor_hits = 0u32
+            for sx in -3..=3i32 {
+                for sz in -3..=3i32 {
+                    let rx = upos.x + sx.to_f32() * 0.9
+                    let rz = upos.z + sz.to_f32() * 0.9
+                    if g.world.ray(math.Vec3.new(rx, 4.2, rz), math.Vec3.NEG_Y, 2.5, phys.Filter {}) is .Some(h) {
+                        let fy = 4.2 - h.t
+                        if fy > 2.0 && fy < 3.6 { upper_floor_hits += 1 }
+                    }
+                }
+            }
+            if upper_floor_hits < 6 { issues.push("${upper_name} missing 2nd storey floor hits=${upper_floor_hits}") }
+        }
+        // Verify underground cellar stairs are walkable down to y <= -2.30 and back up to ground.
+        let .Some(cidx) = g.flat.find("cellar_anchor") else { return assert false }
+        let cpos = g.flat.items[cidx.to_u64()].pos()
+        let cbody = g.world.character(phys.CharacterDesc { pos: math.Vec3.new(cpos.x + 4.35, 0.14, cpos.z), height: 1.68, radius: 0.32, step: 0.44, accel: 30.0 })
+        for _ in 0..20u32 { cbody.step(mut g.world, phys.Walk {}); g.world.step() }
+        for _ in 0..260u32 {
+            cbody.step(mut g.world, phys.Walk { go: math.Vec3.new(-2.4, 0.0, 0.0) })
+            g.world.step()
+        }
+        let lowest_y = cbody.pos.y
+        if lowest_y > -2.25 {
+            issues.push("cellar descent failed final=(${cbody.pos.x},${cbody.pos.y},${cbody.pos.z})")
+        }
+        // Walk back up the cellar stairs to surface ground.
+        for _ in 0..260u32 {
+            cbody.step(mut g.world, phys.Walk { go: math.Vec3.new(2.4, 0.0, 0.0) })
+            g.world.step()
+        }
+        if cbody.pos.y < -0.15 {
+            issues.push("cellar ascent failed final=(${cbody.pos.x},${cbody.pos.y},${cbody.pos.z})")
+        }
+        assert std.text.join(issues, "; ") == ""
     }
 }

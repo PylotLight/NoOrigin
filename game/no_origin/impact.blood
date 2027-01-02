@@ -124,7 +124,7 @@ fn authored_surface(room: str, kind: u32, p: math.Vec3, terrace: Option<math.Vec
 }
 
 fn Game.contact_surface(g: Game, kind: u32, p: math.Vec3) -> str {
-    if g.in_court { return authored_surface(if g.village { "emberhollow" } else { "court" },kind,p,g.court.find("terrace")) }
+    if g.in_court { return authored_surface(if g.village { "orravel" } else { "court" },kind,p,g.court.find("terrace")) }
     let name = if g.room_at.to_u64() < g.walk.len() { g.walk[g.room_at].clone() } else { "" }
     authored_surface(name,kind,p,.None)
 }

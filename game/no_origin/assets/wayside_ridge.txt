@@ -1,13 +1,18 @@
+// Layered dark distant ridgeline silhouettes behind the wayside ruins:
+// angular craggy mountain profiles instead of inflated blobs.
 model wayside_ridge ground=no
-style detail=0
-// Low, layered silhouette behind the near trees. Facets are deliberately
-// broad so the far plane reads as a landscape rather than more props.
-material shale = stone color=#25313d scale_tex=4
-ridge1: rock 4.0 at=(-15,1.0,-2.0) scale=(1.8,1.25,0.7) seed=11 mat=shale color=#283849
-ridge2: rock 4.0 at=(-7.8,0.5,-2.6) scale=(1.7,1.55,0.8) seed=23 mat=shale color=#233244
-ridge3: rock 4.0 at=(0,0.7,-3.0) scale=(2.0,0.82,0.9) seed=31 mat=shale color=#263848
-ridge4: rock 4.0 at=(8.4,1.2,-1.9) scale=(1.8,1.4,0.7) seed=67 mat=shale color=#253542
-ridge5: rock 4.0 at=(16.6,0.4,-3.2) scale=(1.7,1.16,0.7) seed=81 mat=shale color=#253341
-slope1: rock 3.1 at=(-11.4,0.4,0.1) scale=(2.4,0.85,1.0) seed=14 mat=shale color=#192a35
-slope2: rock 3.0 at=(-0.2,0.4,1.0) scale=(2.0,0.65,0.8) seed=37 mat=shale color=#1d2d39
-slope3: rock 3.6 at=(11.8,0.5,-0.2) scale=(2.4,0.83,0.7) seed=61 mat=shale color=#192a35
+style detail=1
+material far_shale = darkstone color=#202e3d scale_tex=5
+material near_shale = darkstone color=#182632 scale_tex=4
+
+// Distant stepped crag peaks forming a natural asymmetric mountain horizon.
+peak_w: hull [(-24,-1,-4),(-9,-1,-4),(-12,5.6,-3.2),(-17.5,7.4,-2.8),(-22,4.2,-3.4),(-24,-1,1),(-9,-1,1),(-12.5,5.2,0.2),(-17.0,6.8,0.4),(-21.5,3.8,0.2)] mat=far_shale
+peak_cw: hull [(-13,-1,-5),(-1,-1,-5),(-4,6.4,-4.2),(-8.6,8.2,-3.8),(-11.5,4.8,-4.4),(-13,-1,0.5),(-1,-1,0.5),(-4.2,6.0,-0.4),(-8.2,7.6,-0.2),(-11.0,4.5,-0.5)] mat=far_shale tint=0.92
+saddle: hull [(-4,-1,-6),(7,-1,-6),(5,4.2,-5.2),(0.8,5.1,-4.8),(-2.5,3.8,-5.2),(-4,-1,-0.5),(7,-1,-0.5),(4.8,3.9,-1.2),(0.6,4.7,-1.0),(-2.4,3.5,-1.2)] mat=far_shale tint=0.96
+peak_ce: hull [(4,-1,-4.5),(16,-1,-4.5),(13.5,6.2,-3.6),(9.2,8.4,-3.2),(5.8,5.0,-3.8),(4,-1,0.8),(16,-1,0.8),(13.0,5.8,-0.2),(8.8,7.8,0.0),(6.0,4.6,-0.2)] mat=far_shale tint=0.94
+peak_e: hull [(12,-1,-5.5),(25,-1,-5.5),(22,5.0,-4.6),(17.2,6.9,-4.2),(13.5,4.2,-4.6),(12,-1,0.2),(25,-1,0.2),(21.5,4.6,-0.6),(16.8,6.3,-0.4),(13.5,3.9,-0.6)] mat=far_shale tint=0.88
+
+// Lower closer foothill shelves giving atmospheric parallax behind the forest.
+foot_w: hull [(-20,-1,-0.5),(-5,-1,-0.5),(-7.5,3.0,-0.2),(-13.2,4.2,0.0),(-18.5,2.6,-0.2),(-20,-1,3.5),(-5,-1,3.5),(-8.0,2.7,2.6),(-13.0,3.8,2.5),(-18.0,2.3,2.6)] mat=near_shale
+foot_c: hull [(-7,-1,0.2),(8,-1,0.2),(5.5,2.4,0.4),(-0.4,3.1,0.6),(-5.4,2.2,0.4),(-7,-1,4.0),(8,-1,4.0),(5.0,2.1,3.0),(-0.2,2.7,3.0),(-5.0,1.9,3.0)] mat=near_shale tint=1.04
+foot_e: hull [(5,-1,-0.4),(21,-1,-0.4),(18.5,3.2,-0.1),(12.4,4.5,0.2),(7.2,2.9,-0.1),(5,-1,3.4),(21,-1,3.4),(18.0,2.9,2.5),(12.0,4.0,2.6),(7.5,2.6,2.5)] mat=near_shale tint=0.96

@@ -1,12 +1,32 @@
+// Organic mossy root mound with clustered bioluminescent woodland fungi:
+// sculpted gnarled roots, moss cushions, and curved lathe mushroom caps.
 model root_spores ground=yes
-style detail=1
-material stemwood = stone color=#707c6a
-floor: rock (0.71,0.095,0.49) at=(0,0.095,0) seed=131 mat=moss color=#56664d
-repeat i 7
-  let x=rand(-0.38,0.38)
-  let z=rand(-0.24,0.24)
-  let h=rand(0.12,0.43)
-  let w=rand(0.10,0.19)
-  stalk: cylinder 0.022 h at=(x,0.06+h/2,z) top=0.035 sides=9 mat=stemwood
-  cap: ball (w,0.07,w) at=(x,0.055+h,z) sides=12 mat=leaf color=#7aa8a0
-  vein: ball (w*0.73,0.025,w*0.73) at=(x,0.004+h,z) sides=10 mat=glow glow=0.6 color=#8fe0c3
+style detail=1 old
+material root_bark = bark color=#3d2f27 scale_tex=1.2
+material moss_bed = moss color=#3e5639
+material stemwood = stone color=#737d6b
+material cap_mat = leaf color=#5e928b
+
+// Sculpted gnarled mossy root base.
+blob mound blend=0.06 cell=0.04 mat=moss_bed bumps=(0.015,0.08)
+  bed: ball (0.58,0.11,0.44) at=(0,0.06,0)
+  knoll: ball (0.28,0.14,0.24) at=(-0.18,0.09,-0.06)
+  cut flat: box (1.6,0.3,1.4) at=(0,-0.15,0) blend=0.01
+
+// Surface roots curling outward across the moss mound.
+root_a: pipe [(-0.18,0.14,-0.04),(0.05,0.12,0.14),(0.36,0.06,0.24),(0.56,0.01,0.26)] r=0.042 size=[1.1,0.85,0.55,0.25] smooth=1 mat=root_bark
+root_b: pipe [(-0.16,0.13,-0.06),(-0.34,0.08,0.12),(-0.54,0.02,0.22)] r=0.036 size=[1.0,0.65,0.25] smooth=1 mat=root_bark
+root_c: pipe [(-0.12,0.12,-0.08),(0.14,0.09,-0.18),(0.44,0.02,-0.22)] r=0.034 size=[1.0,0.6,0.22] smooth=1 mat=root_bark
+
+// Cluster of 8 varied curved forest fungi with glowing pale-teal undersides.
+shape shroom h=0.28 w=0.14 lean=8
+  stalk: cylinder 0.020 h at=(0,h*0.5,0) top=0.015 sides=10 mat=stemwood bend=(y,x,lean)
+  cap: lathe [(0,0.07),(w*0.42,0.062),(w*0.86,0.036),(w,0.008),(w*0.88,0),(w*0.25,0.006),(0,0.006)] smooth=3 sides=16 at=(0,h-0.01,0) mat=cap_mat
+  gills: cylinder w*0.76 0.014 at=(0,h-0.012,0) sides=14 mat=glow glow=0.75 color=#88e8ca
+
+repeat i 8
+  let a = i * 47 + 15
+  let r = rand(0.06,0.34)
+  let h = rand(0.14,0.38)
+  let w = rand(0.085,0.165)
+  m: shroom h=h w=w lean=rand(-12,12) at=(cos(a)*r,0.06,sin(a)*r*0.78) rot=(rand(-7,7),rand(0,360),rand(-7,7))

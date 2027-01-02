@@ -32,8 +32,9 @@ pub struct Game {
     shot_left: u32 = 0
     shot_span: u32 = 1
     shot_kind: str = ""
-    warmed: bool = false
+    warm_step: u32 = 0
     warmed_models: bool = false
+    reveal_radius: f32 = 2.4
     goblin: Goblin
     knockback: math.Vec3 = math.Vec3.ZERO
     hurt_flash: u32 = 0
@@ -127,14 +128,57 @@ fn courier() -> cast.Options {
     }
 }
 
+const NO_ORIGIN_THEME: str = """
+theme Emberward
+bg #090b12
+bg2 #141926
+surface #0d1018eb
+raised #171c28
+well #07090f
+border #c79f5960
+text #f2ead9
+dim #aba396
+accent #e2b15b
+accent2 #b88032
+on_accent #120d07
+good #7dc48d
+warn #f0be5b
+bad #e06c65
+shadow #020308cc
+shadow_blur 26
+shadow_drop 10
+radius 4
+border_width 1.2
+cut true
+button Outline
+ornament Double
+body 0
+strong 3
+display 3
+spacing 0.04
+letters starry
+labels false
+stuff Plain
+motion Drift
+place Left
+mark #f8eed8
+mark2 #d6a452
+edge #07080e
+title_outline 1.8
+title_drop 2.5
+title_glow 0.35
+sound soft low felt tap
+"""
+
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let k = kit.Kit.open(kit.KitDesc {
-        title: "No Origin", tagline: "A word kept lit.", assets: "games/no_origin/assets", theme: "Brass"
-        style: "cel steps=3 line=1.65 inner=0.48 soft=0.06 relief=0.52 calm=6 glow=0.26 creases=0.58 glint=0.43 rim=0.30 pulse=60 tones=1 ink=#0c0a14 warm=#d4e3fa cool=#7185ad"
+        title: "No Origin", tagline: "A word kept lit.", assets: "games/no_origin/assets", theme: NO_ORIGIN_THEME
+        style: "cel steps=3 line=1.50 inner=0.72 soft=0.025 relief=0.86 calm=0.9 glow=0 creases=0.62 glint=0.52 rim=0.34 air=0.72 swell=0.35 pulse=60 tones=1 ink=#0b0912 warm=#d4e3fa cool=#6a7ea8"
         camera: COURT_RIG
-        sky: true, look: "misty_night", mouse_look: false, lean: false, right_button: true
+        sky: true, look: "misty_night", mouse_look: false, lean: true, right_button: true
     })
     k.desc.ears = .Subject
+    k.shadows = 36.0
     k.bind("run", "Run", app.KEY_LSHIFT, kit.PAD_A)
     k.bind("dodge", "Dodge", app.KEY_SPACE, kit.PAD_B)
     k.bind("climb", "Climb ledge", app.KEY_Q, 0xffffffffu32)
@@ -157,8 +201,9 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.ready()
     // Compile contact, shaped lamps, mirrors and decals before the first picture
     // so the first swing or lantern does not hitch while those parts join.
+    // Do not call rhi.reads_depth() unconditionally: forcing a full MSAA depth
+    // copy every frame stalls tile GPUs even when no effect needs scene depth.
     rhi.more()
-    rhi.reads_depth()
     let camera = CourtCamera {}
     if !k.agent.on { let _ = logic.load(CAMERA_SLOT, mut camera) }
     camera.limit()
@@ -167,14 +212,18 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     // and the wardrobe lab still open the training court; opt in to a direct
     // village launch for deterministic route testing.
     let village = village_mode(app.env("NOORIGIN_VILLAGE").is_some(), app.env("KIT_MENU").is_some(), app.env("COURT_CAST").is_some() || app.env("NOORIGIN_COURT").is_some())
-    let court = kit.Level.open(k, if village { "emberhollow" } else { "court" })
+    let slice = !k.agent.on && !k.app.headless
+    let court = kit.Level.open(k, if village { "orravel" } else { "court" })
+    if slice { court.pieces = .Some(12.0) }
     // The descent: the standard way down until the owner decides the seed
     // (CHECKLIST). crypt_walk is the content's; the game only opens it.
     let walk = content.crypt_walk(content.route_for_seed(0))
     let first: str = walk[0].clone()
     let room = kit.Level.open(k, first[5..])
+    if slice { room.pieces = .Some(12.0) }
     let (hero, alternate) = player(mut k, mut court)
     hero.body.d.accel = 30.0
+    hero.body.d.step = 0.44
     hero.look.behind = .Nothing
     hero.look.hold(1.0, 1.0)
     let moves = CourierMotion.new(hero.look.rig)
@@ -190,7 +239,9 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let ice = RoomIce.new(mut k)
     let title_actor = hero.look.clone()
     title_actor.hold(0.0,0.8)
-    let title = TitleStage { level: kit.Level.open(k,"wayside_title"), actor: title_actor }
+    let title_level = kit.Level.open(k,"wayside_title")
+    if slice { title_level.pieces = .Some(12.0) }
+    let title = TitleStage { level: title_level, actor: title_actor }
     Game { village, title, k, trail, live_mantle, npc_gallery, ice, court, room, walk, court_body: hero.body, hero, alternate, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
 }
 
@@ -448,24 +499,34 @@ fn Game.wear(mut g: Game, id: u32) {
 }
 
 fn Game.warm(mut g: Game) {
-    if g.warmed { return }
-    g.warmed = true
+    let total: u32 = content.FX_CUES.len().to_u32() + MAGIC_VISUAL_CUES.len().to_u32() + 10
+    if g.warm_step >= total { return }
     // Far off the court so looping donors never wash the opening picture.
+    // Spread warmup across frames during live play so clicking Begin does not hitch.
     let hide = math.Vec3.new(200.0, 0.4, 200.0)
-    for c in content.FX_CUES {
-        let short = c.cue[4..].clone()
-        let h = g.k.burst(short, hide)
-        g.k.fx.stop(h)
-    }
-    for name in MAGIC_VISUAL_CUES {
-        let h = g.k.burst(name, hide)
-        g.k.fx.stop(h)
-    }
-    for name in ["cinder_bolt", "rime_bolt", "shadow_bolt", "spore_mist", "arrow", "club_hit", "sword_slash", "cast_flash", "bolt_hit", "ward_seal"] {
-        let h = g.k.burst(name, hide)
-        g.k.fx.stop(h)
-        let shot = g.k.shoot(name, hide, hide.add(math.Vec3.new(0.0, 0.0, -1.2)), 18.0)
-        g.k.fx.stop(shot)
+    let budget: u32 = if g.k.agent.on || g.k.app.headless { total } else { 4 }
+    let shots = ["cinder_bolt", "rime_bolt", "shadow_bolt", "spore_mist", "arrow", "club_hit", "sword_slash", "cast_flash", "bolt_hit", "ward_seal"]
+    let n_cues = content.FX_CUES.len().to_u32()
+    let n_magic = MAGIC_VISUAL_CUES.len().to_u32()
+    let end = std.num.min(total, g.warm_step + budget)
+    while g.warm_step < end {
+        let idx = g.warm_step
+        g.warm_step += 1
+        if idx < n_cues {
+            let short = content.FX_CUES[idx.to_u64()].cue[4..].clone()
+            let h = g.k.burst(short, hide)
+            g.k.fx.stop(h)
+        } else if idx < n_cues + n_magic {
+            let name = MAGIC_VISUAL_CUES[(idx - n_cues).to_u64()]
+            let h = g.k.burst(name, hide)
+            g.k.fx.stop(h)
+        } else {
+            let name = shots[(idx - n_cues - n_magic).to_u64()]
+            let h = g.k.burst(name, hide)
+            g.k.fx.stop(h)
+            let shot = g.k.shoot(name, hide, hide.add(math.Vec3.new(0.0, 0.0, -1.2)), 18.0)
+            g.k.fx.stop(shot)
+        }
     }
 }
 
@@ -524,6 +585,7 @@ fn Game.descend(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
 fn Game.enter_room(mut g: Game) needs { plat.Plat } {
     let id: str = g.walk[g.room_at].clone()
     g.room = kit.Level.open(g.k, id[5..])
+    if !g.k.agent.on && !g.k.app.headless { g.room.pieces = .Some(12.0) }
     g.hero.body = g.room.world.character(g.court_body.d)
     g.watch_at = 0 // each room begins its own watch
     g.notice_at(content.room_about(id), 260)
@@ -764,6 +826,11 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
 pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     g.k.desc.taa = g.k.settings.extra("temporal_aa") > 0.5
     if !g.k.begin() { return }
+    // Under cel shading, crisp sun shadows skip per-pixel PCSS blocker search
+    // (sharper AND faster), while far cascades rest longer and AO runs at 1/9 rate.
+    g.k.frame.post.soft_sun = false
+    g.k.frame.post.shadow_rest = 2
+    if g.k.frame.post.ao_step < 3 { g.k.frame.post.ao_step = 3 }
     if title_visible(g.k.menu, g.title.active || !g.court.ready) {
         g.title_frame()
         return
@@ -800,28 +867,89 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         }
     }
     if ready { g.warm() }
-    if ready { rhi.more() }
     if ready { while g.k.tick() {
         g.step()
         if g.dialogue_open() || !g.in_court && !g.room.ready { break }
     } }
     g.contact_audio()
+    // Leave subtle temporary boot imprints on soft grass, earth, and gravel.
+    if g.in_court && g.village {
+        for e in g.contacts.events {
+            if e.kind == .Foot && e.target == 1 && (e.surface == "grass" || e.surface == "earth" || e.surface == "gravel") {
+                g.k.mark("footprint", e.pos, math.Vec3.Y, g.hero.yaw)
+            }
+        }
+    }
     if g.trace_motion {
         for e in g.contacts.events { app.log("contact ${e.tick} ${e.kind.label()} surface=${e.surface} target=${e.target} foot=${e.foot}") }
+    }
+    // Live nocturnal breeze across Orravel's trees, tall wavy grass, braziers, and drifting leaves.
+    if ready && g.in_court {
+        if g.k.settings.access.reduced_motion {
+            g.k.desc.weather.wind = math.Vec3.new(1.4, 0.0, 0.6)
+            g.k.desc.weather.gust = 0.15
+        } else {
+            let wt = g.k.ticks.to_f32() * kit.TICK
+            g.k.desc.weather.wind = math.Vec3.new(5.8 + 2.2 * (wt * 0.38).sin(), 0.0, 2.4 + 1.1 * (wt * 0.29).cos())
+            g.k.desc.weather.gust = 0.72
+        }
     }
     let danger = g.in_court && !g.village && g.goblin.alive() && g.goblin.body.pos.distance(g.hero.body.pos) < 4.0
     g.audio.sync(mut g.k, ready && g.k.playing(), g.in_court, danger)
     if g.in_court { g.film_courier(g.court.world) }
     else { g.film_courier(g.room.world) }
+    // Open roofs over the courier indoors and dither walls between them and the
+    // camera using 4 asymmetric organic lobes (instead of a rigid compass circle)
+    // while keeping shadows and knee-high wall stumps intact.
+    if ready {
+        let at = g.courier_at(g.k.alpha())
+        let filter = phys.Filter { skip: g.hero.body.body, movers: false }
+        let under_roof = if g.in_court { at.y < -0.35 || g.court.world.ray(at.add(math.Vec3.Y.scale(0.8)), math.Vec3.Y, 6.5, filter).is_some() } else { false }
+        let goal_r = if under_roof { 5.4f32 } else { 2.4f32 }
+        let blend = 1.0 - (-g.k.app.dt.clamp(0.0, 0.1) * 10.0).exp()
+        g.reveal_radius += (goal_r - g.reveal_radius) * blend
+        let r = g.reveal_radius
+        let fwd = seq.heading(g.hero.yaw, 0.0)
+        let side = math.Vec3.new(-fwd.z, 0.0, fwd.x)
+        let wave_a = (at.x * 0.55 + at.z * 0.42).sin()
+        let wave_b = (at.z * 0.62 - at.x * 0.38).cos()
+        // Asymmetric 4-lobe organic silhouette: a compact core around the
+        // courier plus three distinct protruding wings so the cutout reads as
+        // an organic scalloped reveal rather than a geometric compass circle.
+        g.k.reveal(at, r * 0.62)
+        g.k.reveal(at.add(fwd.scale(r * 0.56)).add(side.scale(r * (0.20 + 0.14 * wave_a))), r * 0.54)
+        g.k.reveal(at.add(math.Vec3.new(-r * 0.54, 0.10, -r * 0.30)).add(side.scale(r * 0.16 * wave_b)), r * 0.50)
+        g.k.reveal(at.add(math.Vec3.new(r * 0.46, -0.06, r * 0.34)).sub(fwd.scale(r * 0.18)), r * 0.44)
+        let chest = at.add(math.Vec3.Y)
+        let eye = if g.k.view.wide > 0.0 { chest.sub(g.k.view.forward().scale(30.0)) } else { g.k.view.eye }
+        for w in g.k.woods { w.forest.open_view(eye, chest, 1.6) }
+    }
     if !g.k.drawing() { return }
-    if g.in_court { g.court.draw(mut g.k) }
+    if !ready {
+        g.k.ui.panel("loading", ui.Area { anchor: .Center, w: .Px(320.0), pad: 20.0, gap: 8.0 })
+        g.k.ui.heading(if g.in_court && g.village { "Entering Orravel…" } else if g.in_court { "Entering Ward Court…" } else { "Descending…" }, true)
+        g.k.ui.small("Streaming world geometry and lights")
+        g.k.ui.close()
+        g.k.show()
+        return
+    }
+    if g.in_court {
+        g.court.draw(mut g.k)
+        if g.village && g.courier_at(g.k.alpha()).y > -0.45 {
+            if g.court.find("cellar_anchor") is .Some(at) {
+                if g.court.model("orravel_cellar_roof.txt") is .Some(roof_m) {
+                    g.k.batch.push(roof_m, math.Mat4.from_translation(at))
+                }
+            }
+        }
+    }
     else { g.room.draw(mut g.k) }
     g.draw_ice()
     // A level stays loaded when we descend; only the active level may own
     // continuous effects, otherwise its fire appears in a room at the same coordinates.
-    let scene = if g.in_court { if g.village { "emberhollow" } else { "court" } } else { g.walk[g.room_at].clone() }
+    let scene = if g.in_court { if g.village { "orravel" } else { "court" } } else { g.walk[g.room_at].clone() }
     let beacons = if g.in_court { g.court.tagged("beacon_flame") } else { g.room.tagged("beacon_flame") }
-    g.beacon_flames.sync(mut g.k, scene, beacons)
+    g.beacon_flames.sync_near(mut g.k, scene, beacons, g.courier_at(g.k.alpha()), 18.0)
     if g.in_court {
         g.npc_gallery.draw(mut g.k)
         if g.village && g.k.playing() {
@@ -869,14 +997,14 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         let warm = g.pack.ward_stage.to_f32()
         g.k.light(gfx.Light { pos: math.Vec3.new(0.0, 1.7, -4.0), color: math.Vec3.new(1.2, 0.72, 0.36).scale(warm), range: 4.6, shadow: false })
     }
-    // Caption precedence: the transient notice first (2–4 s), then the
-    // grimoire page, then a brief movement hint.
+    // Contextual diegetic world prompts only — no static solid tutorial banner
+    // covering Orravel on arrival (world lanterns and the carved crossroads
+    // signpost guide the player diegetically).
     if g.notice_ticks > 0 { g.k.caption(g.notice) }
     else if ready && g.k.playing() && g.village && g.in_court && g.at_village_gate() { g.k.caption("E   Enter Nereth") }
     else if ready && g.k.playing() && g.village && !g.in_court && g.room_at == 0 && g.at_narthex_exit() { g.k.caption("E   Return to Orravel") }
     else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
-    else if g.village && g.in_court && g.k.playing() && nearby_practice(g.court,g.hero.body.pos) { g.k.caption("Walk low steps · Q climb a safe ledge") }
-    else if g.village && g.in_court && g.k.playing() && g.k.ticks < 280 { g.k.caption("Orravel · Follow the lanterns into Vessan.") }
+    else if g.village && g.in_court && g.k.playing() && nearby_practice(g.court,g.hero.body.pos) { g.k.caption("Q   Climb ledge") }
     else if !g.village && g.k.playing() && g.k.ticks < 280 { g.k.caption("WASD move  Shift run  Space dodge  Q climb  1-7 weapons  C cloak / X cloth  F block  L cast") }
     if ready && g.k.playing() && g.camera_open && !g.reading() { g.camera_panel() }
     g.performance()

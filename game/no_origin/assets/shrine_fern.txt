@@ -1,11 +1,32 @@
+// Lush multi-tier woodland fern with arching tapered blades and natural
+// color gradation from shaded forest base to sunlit olive tips.
 model shrine_fern ground=yes
 style detail=1
-// A little three-dimensional fern: deliberate arching leaves and tips.
-repeat i 5
-  let yaw=i*72+14
-  frond: pipe [(0,0.015,0),(0.07,0.25,0),(0.26,0.41,0),(0.44,0.32,0)] r=0.012 smooth=1 rot=(0,yaw,0) mat=oak color=#637d45
-  repeat j 4
-    let t = j*0.095+0.07
-    let y = 0.25+j*0.024
-    leaf: hull [(-0.015,0,0),(0.035,0.012,0.075),(0.10,0,0.095),(0.06,-0.005,0),(0.04,0.025,0),(0.03,0,-0.01)] at=(t,y,0) rot=(0,yaw,0) mat=leaf color=#82935d tint=rand(0.84,1.12)
-    leaf2: hull [(-0.015,0,0),(0.035,0.012,-0.075),(0.10,0,-0.095),(0.06,-0.005,0),(0.04,0.025,0),(0.03,0,0.01)] at=(t,y,0) rot=(0,yaw,0) mat=leaf color=#708c55 tint=rand(0.84,1.12)
+material frond_dark = leaf color=#365231
+material frond_mid = leaf color=#486a3d
+material crown_soil = moss color=#2a3a26
+
+// Low mossy root rosette anchoring the fronds into the forest floor.
+rosette: rock (0.11,0.045,0.11) at=(0,0.025,0) seed=17 mat=crown_soil
+
+// Curved tapered fern frond built from a smooth contoured sheet with central rib.
+shape blade s=0.55 lean=48 t=1 m=frond_mid
+  leaf: sheet [[(0,0,0),(-0.042*s,0.24*s,0.008*s),(-0.095*s,0.52*s,0.012*s),(-0.068*s,0.80*s,0.006*s),(0,1.02*s,0)],[(0,0,0),(0,0.24*s,0.028*s),(0,0.52*s,0.034*s),(0,0.80*s,0.020*s),(0,1.02*s,0)],[(0,0,0),(0.042*s,0.24*s,0.008*s),(0.095*s,0.52*s,0.012*s),(0.068*s,0.80*s,0.006*s),(0,1.02*s,0)]] thick=0.006 smooth=2 mat=m color=[#223622,#587944] tint=t bend=(y,z,lean)
+
+// Outer whorl: 7 broad low-arching mature fronds spreading close to the ground.
+repeat i 7
+  let a = i * 51.4 + rand(-7,7)
+  let s = rand(0.46,0.62)
+  outer: blade s=s lean=rand(54,68) t=rand(0.78,1.02) m=frond_dark at=(sin(a)*0.035,0.02,cos(a)*0.035) rot=(12,a,0)
+
+// Middle whorl: 6 lush upward-arching fronds filling the silhouette.
+repeat i 6
+  let a = i * 60 + 26 + rand(-8,8)
+  let s = rand(0.38,0.50)
+  mid: blade s=s lean=rand(36,48) t=rand(0.88,1.16) m=frond_mid at=(sin(a)*0.022,0.025,cos(a)*0.022) rot=(6,a,0)
+
+// Inner crown: 4 smaller young upright shoots at the centre.
+repeat i 4
+  let a = i * 90 + 12 + rand(-10,10)
+  let s = rand(0.22,0.30)
+  inner: blade s=s lean=rand(18,28) t=rand(0.95,1.18) m=frond_mid at=(sin(a)*0.012,0.03,cos(a)*0.012) rot=(2,a,0)

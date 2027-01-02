@@ -1,0 +1,37 @@
+// Diegetic timber-and-iron town crossroads signpost for Orravel:
+// carved directional boards pointing physically toward Vessan/Nereth (north),
+// Adventurers' Guild & Arcane Shop (west), Forge & Manor (east), and Cellar (south),
+// topped with a small forged iron lantern hook.
+model orravel_signpost ground=yes
+style detail=1 old
+material post_wood = oak color=#533a28 scale_tex=1.2
+material board_wood = oak color=#76583e scale_tex=1.1
+material iron_fit = iron color=#343840
+material plinth_stone = stone color=#5a5d62 scale_tex=1.2 cracks=0.45
+
+// Mossy octagonal stone footing plinth anchoring the timber post.
+plinth: cylinder 0.28 0.22 at=(0,0.11,0) sides=8 mat=plinth_stone paint=(top,#3e523a) bevel=0.02
+collar: cylinder 0.18 0.08 at=(0,0.24,0) sides=8 mat=iron_fit
+
+// Weathered chamfered timber post with subtle grain and iron cap.
+post: box (0.14,2.45,0.14) at=(0,1.42,0) mat=post_wood bevel=0.018 noise=(0.008,0.14)
+cap: pyramid 0.11 0.13 at=(0,2.70,0) mat=iron_fit
+
+// Four carved pointed directional signboards (N, W, E, S) at staggered heights.
+shape arm dir=0 y=1.85 len=0.72
+  group g at=(0,y,0) rot=(0,dir,0)
+    plank: extrude points=[(0,-0.085),(len-0.14,-0.085),(len,0),(len-0.14,0.085),(0,0.085)] depth=0.036 at=(0.05,0,0) mat=board_wood bevel=0.008
+    band: box (0.04,0.18,0.046) at=(0.08,0,0) mat=iron_fit bevel=0.004
+
+arm_n: arm dir=90 y=2.24 len=0.74
+arm_w: arm dir=180 y=2.00 len=0.78
+arm_e: arm dir=0 y=1.80 len=0.76
+arm_s: arm dir=-90 y=1.58 len=0.68
+
+// Forged iron lantern arm & warm glowing crossroads lantern hanging on the east side.
+hook_bar: cylinder 0.014 from=(0.06,2.44,0) to=(0.44,2.44,0) sides=8 mat=iron_fit
+hook_brace: cylinder 0.012 from=(0.06,2.24,0) to=(0.30,2.44,0) sides=8 mat=iron_fit
+chain: cylinder 0.008 from=(0.42,2.44,0) to=(0.42,2.28,0) sides=6 mat=iron_fit
+lan_top: cone 0.095 0.07 at=(0.42,2.24,0) sides=6 mat=iron_fit
+lan_glass: cylinder 0.065 0.14 at=(0.42,2.14,0) sides=6 mat=glow color=#ffbe64 glow=2.6
+lan_bot: cylinder 0.078 0.03 at=(0.42,2.06,0) sides=6 mat=iron_fit

@@ -1,10 +1,24 @@
-// Low, weathered paired trail stones; engraved chevrons point onward,
-// keeping the silhouette below a courier's waist.
+// Ancient carved trail waymark monolith for Vessan's forest road:
+// weathered mossy plinth, tapered slate obelisk, recessed carved chevron,
+// and nestled base stones below waist height.
 model forest_waymark ground=yes
-style detail=1
-material slate = stone color=#555f63 scale_tex=1.2
-base: box (0.38,0.13,0.40) at=(0,0.065,0) mat=slate bevel=0.025
-pillar: box (0.23,0.54,0.22) at=(0,0.38,0) taper=(y,1.08,0.76) mat=slate noise=(0.019,0.1) bevel=0.018
-crown: rock (0.13,0.13,0.11) at=(0,0.70,0) seed=33 mat=slate
-left: box (0.013,0.105,0.009) at=(-0.023,0.44,0.122) rot=(0,0,-29) mat=gold color=#967a4e
-right: box (0.013,0.105,0.009) at=(0.023,0.44,0.122) rot=(0,0,29) mat=gold color=#967a4e
+style detail=1 old
+material slate = stone color=#566065 scale_tex=1.2 cracks=0.55
+material dark = darkstone color=#343c42 scale_tex=1.1 cracks=0.6
+
+// Stepped weathered footing plinth with mossy top rim.
+base: box (0.44,0.11,0.44) at=(0,0.055,0) mat=dark paint=(top,#3b5038) bevel=0.022 noise=(0.010,0.12)
+plinth: box (0.34,0.08,0.34) at=(0,0.14,0) mat=slate bevel=0.018 noise=(0.008,0.11)
+
+// Tapered standing monolith with chiseled bevels and organic surface wear.
+pillar: box (0.24,0.56,0.22) at=(0,0.45,0) taper=(y,1.08,0.74) rot=(1.5,-2,1.2) mat=slate paint=(top,#3f543b) noise=(0.016,0.11) bevel=0.022
+crown: pyramid 0.13 0.16 at=(0,0.78,0) rot=(1.5,43,1.2) mat=slate paint=(top,#40553c) noise=(0.010,0.09)
+
+// Recessed carved panel and soft aged-gold chevron pointing onward.
+recess: box (0.14,0.22,0.024) at=(0,0.46,0.106) mat=dark bevel=0.005
+left: box (0.016,0.11,0.012) at=(-0.025,0.47,0.122) rot=(0,0,-29) mat=glow color=#c49a52 glow=0.32
+right: box (0.016,0.11,0.012) at=(0.025,0.47,0.122) rot=(0,0,29) mat=glow color=#c49a52 glow=0.32
+
+// Small weathered footing stones tucked at the plinth corners.
+chip_a: rock (0.11,0.055,0.09) at=(-0.23,0.03,0.18) seed=31 mat=dark
+chip_b: rock (0.09,0.045,0.08) at=(0.24,0.025,-0.14) seed=47 mat=slate

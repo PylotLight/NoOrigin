@@ -1,12 +1,31 @@
-// Low village circular hearth; the live beacon emitter owns flames, not the model.
+// Hand-laid fieldstone village hearth for Orravel; the live beacon emitter
+// owns the flame, while weathered stone, charred split logs and embers ground it.
 model village_hearth ground=yes
-style detail=1
-material granite = stone color=#77716c scale_tex=1.4
-bed: cylinder 0.72 0.16 at=(0,0.08,0) sides=20 mat=granite color=#5b5c5f
-burnt: cylinder 0.57 0.07 at=(0,0.18,0) sides=20 mat=darkstone color=#2c2528
-ring i 10 r=0.55
-  block: box (0.36,0.24,0.28) at=(0,0.19,0) mat=granite tint=rand(0.86,1.10) bevel=0.025 noise=(0.015,0.09)
-log_a: cylinder 0.085 from=(-0.39,0.24,-0.13) to=(0.36,0.24,0.17) sides=10 mat=oak color=#382b27 noise=(0.012,0.1)
-log_b: cylinder 0.095 from=(-0.12,0.27,0.38) to=(0.22,0.27,-0.34) sides=10 mat=oak color=#392c29 noise=(0.011,0.1)
-repeat i 5
-  coal: rock (0.055,0.035,0.06) at=(rand(-0.23,0.23),0.22,rand(-0.23,0.23)) seed=17+i mat=glow color=#d05725 glow=0.28
+style detail=1 old
+material granite = stone color=#6a6560 scale_tex=1.3 cracks=0.5
+material ash_bed = darkstone color=#282325 scale_tex=1.2
+material char_wood = bark color=#352722
+
+// Sunken stone apron and charred ash bed.
+bed: cylinder 0.78 0.14 at=(0,0.07,0) sides=24 mat=granite color=#515154 bevel=0.02 noise=(0.012,0.14)
+burnt: cylinder 0.56 0.08 at=(0,0.15,0) sides=20 mat=ash_bed noise=(0.015,0.10)
+
+// Irregular ring of hand-fitted fieldstones with varied height, tilt and wear.
+ring i 11 r=0.56
+  block: box (0.33,rand(0.21,0.28),0.27) at=(0,0.18,0) rot=(rand(-5,5),rand(-7,7),rand(-4,4)) mat=granite tint=rand(0.84,1.12) bevel=0.030 noise=(0.018,0.12)
+
+// Outer stabilizing wedge stones & subtle ground moss along the cool rim.
+repeat i 4
+  let a = i * 90 + 35
+  wedge: rock (0.14,0.07,0.12) at=(cos(a)*0.76,0.04,sin(a)*0.76) seed=21+i mat=granite color=#595a58 paint=(top,#3e523a)
+
+// Crossed split firewood logs nestled over the glowing coal core.
+log_a: cylinder 0.082 from=(-0.40,0.21,-0.14) to=(0.36,0.24,0.16) sides=10 mat=char_wood noise=(0.014,0.10)
+log_b: cylinder 0.088 from=(-0.14,0.25,0.38) to=(0.24,0.22,-0.35) sides=10 mat=char_wood noise=(0.014,0.10)
+log_c: cylinder 0.068 from=(0.28,0.20,0.26) to=(-0.22,0.28,-0.24) sides=10 mat=char_wood noise=(0.012,0.09)
+
+// Glowing ember coals tucked under the crossed timber.
+repeat i 8
+  let a = i * 45 + rand(-12,12)
+  let d = rand(0.05,0.26)
+  coal: rock (rand(0.04,0.07),rand(0.025,0.045),rand(0.04,0.07)) at=(cos(a)*d,0.20,sin(a)*d) seed=17+i mat=glow color=#d85d24 glow=0.42

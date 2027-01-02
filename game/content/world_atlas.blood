@@ -11,7 +11,7 @@ namespace content
 // ---------------------------------------------------------------------------
 
 pub struct ZoneDef {
-    pub id: str // "zone.ebblands"
+    pub id: str // "zone.auvren"
     pub parent: str // "" at the top, else the parent zone id
     pub depth: u32
     pub name: str
@@ -34,35 +34,35 @@ pub struct PlaceDef {
 // ---- zones ----------------------------------------------------------------
 
 pub const ZONES: [ZoneDef; 17] = [
-    ZoneDef { id: "zone.ebblands", parent: "", depth: 0, name: "Auvren", about: "One vale, one forested hill, and the edges of the map the jam will not fill. The land remembers a tide: the water went out when the words did, and has not come back." },
-    ZoneDef { id: "zone.emberhollow", parent: "zone.ebblands", depth: 1, name: "Orravel", about: "The village. Hearth green, lantern row, the workshop and practice yard, the bricked-over well, the wayside arch on the hill road. A place the player wants to preserve." },
-    ZoneDef { id: "zone.warden_hill", parent: "zone.ebblands", depth: 1, name: "Vessan", about: "The forested hill above Nereth. The old chapel predates the modern trail. The capel gate, the pilgrim stair, and the hole in the hill road." },
-    ZoneDef { id: "zone.reedwater", parent: "zone.ebblands", depth: 1, name: "Rellun", about: "The flooded fen to the east where the river's bed slipped. Eel traps, a smuggler's tide-road, villages on mounds. Future zone." },
-    ZoneDef { id: "zone.chalk_reach", parent: "zone.ebblands", depth: 1, name: "Serev", about: "Downland to the west: sheep, and standing stones with half-spoken words on them. Shepherds who pay in cheese and warnings. Future zone." },
-    ZoneDef { id: "zone.winter_line", parent: "zone.ebblands", depth: 1, name: "The Winter Line", about: "The ridge to the north where the cold holds hardest, because someone once held it there and the holding never slipped. Rime country. Future zone." },
-    ZoneDef { id: "zone.emberhollow.hearth", parent: "zone.emberhollow", depth: 2, name: "The hearth green", about: "The great brazier, Maren's hearth and workshop, and the bricked-over well. The village's one warm answer to the Slipping." },
-    ZoneDef { id: "zone.emberhollow.row", parent: "zone.emberhollow", depth: 2, name: "Lantern row and the hill road", about: "The lane of re-oiled lanterns and the road up the hill: the wayside arch stands where the two meet." },
-    ZoneDef { id: "zone.emberhollow.works", parent: "zone.emberhollow", depth: 2, name: "The workshop and practice yard", about: "The forge with its banked ward-heat, and the practice dummy that teaches the first word. Where capability is made." },
-    ZoneDef { id: "zone.warden_hill.gate", parent: "zone.warden_hill", depth: 2, name: "The capel gate and pilgrim stair", about: "The lintel with its unread held sentence, and the stair that floods at spring tide. The village's oldest maintenance job." },
-    ZoneDef { id: "zone.underchapel", parent: "zone.warden_hill", depth: 2, name: "Nereth", about: "The drowned chapel below: a church over a shrine over something older. Three glyph scripts, three eras, and the Holding thickest where it was spoken longest." },
-    ZoneDef { id: "zone.underchapel.narthex", parent: "zone.underchapel", depth: 3, name: "The narthex", about: "The cracked entrance hall. The glyph wall lives here; it teaches Rime to anyone who reads it." },
-    ZoneDef { id: "zone.underchapel.nave", parent: "zone.underchapel", depth: 3, name: "The flooded nave", about: "Shallow marked water over the old sockets. The pool's marks are guides; the rime ward fits them exactly." },
-    ZoneDef { id: "zone.underchapel.vault", parent: "zone.underchapel", depth: 3, name: "The root vault", about: "Roots through the floor: spore beds, damp moss, emberroot seams. The beds regrow within a season if two puffs are left." },
-    ZoneDef { id: "zone.underchapel.vestry", parent: "zone.underchapel", depth: 3, name: "The sunken vestry", about: "A locked chest whose lock is a ward socket, loose stone, and marks of other blank arrivals. The HOLD-ON word is here, or was." },
-    ZoneDef { id: "zone.underchapel.shrine", parent: "zone.underchapel", depth: 3, name: "The shrine pool", about: "The rare crypt shrine: an inscription pool where oil floats in letters, and the ONWARD word's last inscription." },
-    ZoneDef { id: "zone.underchapel.sanctum", parent: "zone.underchapel", depth: 3, name: "Ossair", about: "Where the water stands in the shape of a choir. The cantor conducts it; the seal stone is warm; the verses are questions." },
+    ZoneDef { id: "zone.auvren", parent: "", depth: 0, name: "Auvren", about: "One vale, one forested hill, and the edges of the map the jam will not fill. The land remembers a tide: the water went out when the words did, and has not come back." },
+    ZoneDef { id: "zone.orravel", parent: "zone.auvren", depth: 1, name: "Orravel", about: "The village. Hearth green, lantern row, the workshop and practice yard, the bricked-over well, the wayside arch on the hill road. A place the player wants to preserve." },
+    ZoneDef { id: "zone.vessan", parent: "zone.auvren", depth: 1, name: "Vessan", about: "The forested hill above Nereth. The old chapel predates the modern trail. The capel gate, the pilgrim stair, and the hole in the hill road." },
+    ZoneDef { id: "zone.rellun", parent: "zone.auvren", depth: 1, name: "Rellun", about: "The flooded fen to the east where the river's bed slipped. Eel traps, a smuggler's tide-road, villages on mounds. Future zone." },
+    ZoneDef { id: "zone.serev", parent: "zone.auvren", depth: 1, name: "Serev", about: "Downland to the west: sheep, and standing stones with half-spoken words on them. Shepherds who pay in cheese and warnings. Future zone." },
+    ZoneDef { id: "zone.winter_line", parent: "zone.auvren", depth: 1, name: "The Winter Line", about: "The ridge to the north where the cold holds hardest, because someone once held it there and the holding never slipped. Rime country. Future zone." },
+    ZoneDef { id: "zone.orravel.hearth", parent: "zone.orravel", depth: 2, name: "The hearth green", about: "The great brazier, Maren's hearth and workshop, and the bricked-over well. The village's one warm answer to the Slipping." },
+    ZoneDef { id: "zone.orravel.row", parent: "zone.orravel", depth: 2, name: "Lantern row and the hill road", about: "The lane of re-oiled lanterns and the road up the hill: the wayside arch stands where the two meet." },
+    ZoneDef { id: "zone.orravel.works", parent: "zone.orravel", depth: 2, name: "The workshop and practice yard", about: "The forge with its banked ward-heat, and the practice dummy that teaches the first word. Where capability is made." },
+    ZoneDef { id: "zone.vessan.gate", parent: "zone.vessan", depth: 2, name: "The capel gate and pilgrim stair", about: "The lintel with its unread held sentence, and the stair that floods at spring tide. The village's oldest maintenance job." },
+    ZoneDef { id: "zone.nereth", parent: "zone.vessan", depth: 2, name: "Nereth", about: "The drowned chapel below: a church over a shrine over something older. Three glyph scripts, three eras, and the Holding thickest where it was spoken longest." },
+    ZoneDef { id: "zone.nereth.narthex", parent: "zone.nereth", depth: 3, name: "The narthex", about: "The cracked entrance hall. The glyph wall lives here; it teaches Rime to anyone who reads it." },
+    ZoneDef { id: "zone.nereth.nave", parent: "zone.nereth", depth: 3, name: "The flooded nave", about: "Shallow marked water over the old sockets. The pool's marks are guides; the rime ward fits them exactly." },
+    ZoneDef { id: "zone.nereth.vault", parent: "zone.nereth", depth: 3, name: "The root vault", about: "Roots through the floor: spore beds, damp moss, emberroot seams. The beds regrow within a season if two puffs are left." },
+    ZoneDef { id: "zone.nereth.vestry", parent: "zone.nereth", depth: 3, name: "The sunken vestry", about: "A locked chest whose lock is a ward socket, loose stone, and marks of other blank arrivals. The HOLD-ON word is here, or was." },
+    ZoneDef { id: "zone.nereth.shrine", parent: "zone.nereth", depth: 3, name: "The shrine pool", about: "The rare crypt shrine: an inscription pool where oil floats in letters, and the ONWARD word's last inscription." },
+    ZoneDef { id: "zone.nereth.ossair", parent: "zone.nereth", depth: 3, name: "Ossair", about: "Where the water stands in the shape of a choir. The cantor conducts it; the seal stone is warm; the verses are questions." },
 ]
 
 // ---- places (place cards) --------------------------------------------------
 
 pub const PLACES: [PlaceDef; 21] = [
     PlaceDef {
-        id: "place.underchapel.threshold"
-        zone: "zone.underchapel"
+        id: "place.nereth.threshold"
+        zone: "zone.nereth"
         name: "The chapel threshold"
         kind: .Gate
         depth: 4
-        hooks: ["zone.underchapel", "track.chapel", "place.gate.capel", "", ""]
+        hooks: ["zone.nereth", "track.chapel", "place.gate.capel", "", ""]
         hook_count: 3
         detail: "The door is gone; the frame is a held sentence with the held part missing, and the missing part is where the door was."
         secret: "The cantor trims the water at the threshold every night. The trim-marks are a ledger too."
@@ -70,7 +70,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.hearth.brazier"
-        zone: "zone.emberhollow.hearth"
+        zone: "zone.orravel.hearth"
         name: "The great brazier"
         kind: .Hearth
         depth: 4
@@ -82,7 +82,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.hearth.maren"
-        zone: "zone.emberhollow.hearth"
+        zone: "zone.orravel.hearth"
         name: "Maren's hearth and workshop"
         kind: .Workshop
         depth: 4
@@ -94,7 +94,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.green.well"
-        zone: "zone.emberhollow.hearth"
+        zone: "zone.orravel.hearth"
         name: "The well green"
         kind: .Well
         depth: 4
@@ -106,7 +106,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.row.arch"
-        zone: "zone.emberhollow.row"
+        zone: "zone.orravel.row"
         name: "The wayside arch"
         kind: .Arch
         depth: 4
@@ -118,7 +118,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.row.lanterns"
-        zone: "zone.emberhollow.row"
+        zone: "zone.orravel.row"
         name: "Lantern row"
         kind: .Lane
         depth: 4
@@ -130,7 +130,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.works.dummy"
-        zone: "zone.emberhollow.works"
+        zone: "zone.orravel.works"
         name: "The practice dummy"
         kind: .Yard
         depth: 4
@@ -142,7 +142,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.works.forge"
-        zone: "zone.emberhollow.works"
+        zone: "zone.orravel.works"
         name: "The forge"
         kind: .Workshop
         depth: 4
@@ -154,7 +154,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.gate.capel"
-        zone: "zone.warden_hill.gate"
+        zone: "zone.vessan.gate"
         name: "Nereth gate"
         kind: .Gate
         depth: 4
@@ -166,7 +166,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.gate.stair"
-        zone: "zone.warden_hill.gate"
+        zone: "zone.vessan.gate"
         name: "The pilgrim stair"
         kind: .Stair
         depth: 4
@@ -178,7 +178,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.narthex.glyphwall"
-        zone: "zone.underchapel.narthex"
+        zone: "zone.nereth.narthex"
         name: "The glyph wall"
         kind: .Narthex
         depth: 4
@@ -190,7 +190,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.nave.pool"
-        zone: "zone.underchapel.nave"
+        zone: "zone.nereth.nave"
         name: "The flooded nave pool"
         kind: .Nave
         depth: 4
@@ -202,7 +202,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.nave.altar"
-        zone: "zone.underchapel.nave"
+        zone: "zone.nereth.nave"
         name: "The drowned altar"
         kind: .Nave
         depth: 4
@@ -214,7 +214,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.vault.sporebeds"
-        zone: "zone.underchapel.vault"
+        zone: "zone.nereth.vault"
         name: "The root vault spore beds"
         kind: .Vault
         depth: 4
@@ -226,7 +226,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.vestry.chest"
-        zone: "zone.underchapel.vestry"
+        zone: "zone.nereth.vestry"
         name: "The sunken vestry chest"
         kind: .Vestry
         depth: 4
@@ -238,7 +238,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.shrine.pool"
-        zone: "zone.underchapel.shrine"
+        zone: "zone.nereth.shrine"
         name: "The shrine pool"
         kind: .Shrine
         depth: 4
@@ -250,7 +250,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.sanctum.choir"
-        zone: "zone.underchapel.sanctum"
+        zone: "zone.nereth.ossair"
         name: "Ossair"
         kind: .Sanctum
         depth: 4
@@ -262,7 +262,7 @@ pub const PLACES: [PlaceDef; 21] = [
     },
     PlaceDef {
         id: "place.sanctum.seal"
-        zone: "zone.underchapel.sanctum"
+        zone: "zone.nereth.ossair"
         name: "The seal stone"
         kind: .Sanctum
         depth: 4
@@ -273,24 +273,24 @@ pub const PLACES: [PlaceDef; 21] = [
         about: "Where the Glyph Seal is written. The title's second meaning, and the ending's hinge."
     },
     PlaceDef {
-        id: "place.reedwater.mounds"
-        zone: "zone.reedwater"
+        id: "place.rellun.mounds"
+        zone: "zone.rellun"
         name: "The mound villages"
         kind: .Fen
         depth: 4
-        hooks: ["zone.reedwater", "track.ledger", "", "", ""]
+        hooks: ["zone.rellun", "track.ledger", "", "", ""]
         hook_count: 2
         detail: "Eel traps on a smuggler's tide-road; the villages sit on mounds the Slipping left."
         secret: "They pay in cheese and warnings — and they know the brazier's stage-one light by heart."
         about: "Future zone: the vale's neighbours, and the first place a restored ward would be reported."
     },
     PlaceDef {
-        id: "place.chalk.stones"
-        zone: "zone.chalk_reach"
+        id: "place.serev.stones"
+        zone: "zone.serev"
         name: "The half-spoken stones"
         kind: .Down
         depth: 4
-        hooks: ["zone.chalk_reach", "track.chapel", "", "", ""]
+        hooks: ["zone.serev", "track.chapel", "", "", ""]
         hook_count: 2
         detail: "Standing stones with words half-spoken on them; the shepherds read them as weather."
         secret: "The words are an older copy of the village ledger's. Both are kept; neither arbitrates."

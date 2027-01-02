@@ -12,6 +12,20 @@ test "title camera drifts only when motion is enabled and loops continuously" {
     assert portrait.fov > a.fov
 }
 
+test "title idle actor stands still instead of walking in place" {
+    let m = title_idle_move()
+    assert m.forward == 0.0 && m.right == 0.0 && m.turn == 0.0
+    let r = anim.HumanDesc { height: 1.68, detail: 0 }.make().rig
+    let w = title_walker(TITLE_ACTOR)
+    let pose = r.rest.clone()
+    let world = r.rest.clone()
+    for _ in 0..30u32 {
+        w.tick(r, m, kit.TICK, mut pose, mut world, { _, _ => 0.0 })
+    }
+    assert w.go.forward.abs() < 0.001
+    assert w.at.distance(TITLE_ACTOR) < 0.001
+}
+
 test "title visibility follows settings origin without swallowing pause menus" {
     assert title_visible(.Title,false)
     assert title_visible(.Settings,true)
@@ -40,18 +54,30 @@ test "wayside title scene is isolated from gameplay and declares a real light em
 }
 
 test "the title buttons lay out at desktop and phone widths without gameplay text" {
-    for size in [(1280u32,720u32),(640u32,360u32),(390u32,844u32)] {
-        let u = ui.Ui.new()
-        u.begin(app.Input.new(), ui.Pad.new(),size.0,size.1,0.016)
-        let _ = title_buttons(mut u)
-        u.finish()
-        let faults = std.text.join([x.text.clone() for x in u.check()],"; ")
-        assert faults == ""
-        let rendered = u.dump()
-        assert rendered.contains("Begin")
-        assert rendered.contains("No Origin")
-        assert rendered.contains("A word kept lit")
-        assert !rendered.contains("WASD")
-        assert !rendered.contains("Ward court")
+    let custom = match ui.Theme.parse(NO_ORIGIN_THEME) {
+        .Ok(t) => t
+        .Err(why) => {
+            assert why == ""
+            ui.Theme {}
+        }
+    }
+    assert custom.name == "Emberward"
+    for mode in [0u32, 1u32, 2u32] {
+        for size in [(1280u32,720u32),(640u32,360u32),(390u32,844u32)] {
+            let u = ui.Ui.new()
+            if mode == 1 { u.set_look(custom.clone(), ui.Access {}) }
+            else if mode == 2 { u.set_look(custom.clone(), ui.Access { high_contrast: true }) }
+            u.begin(app.Input.new(), ui.Pad.new(),size.0,size.1,0.016)
+            let _ = title_buttons(mut u)
+            u.finish()
+            let faults = std.text.join([x.text.clone() for x in u.check()],"; ")
+            assert faults == ""
+            let rendered = u.dump()
+            assert rendered.contains("Begin")
+            assert rendered.contains("No Origin")
+            assert !rendered.contains("A word kept lit")
+            assert !rendered.contains("WASD")
+            assert !rendered.contains("Ward court")
+        }
     }
 }

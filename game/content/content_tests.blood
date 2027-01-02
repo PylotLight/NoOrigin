@@ -531,9 +531,9 @@ test "the content version is stamped" {
 }
 
 test "approved place names are consistent in the atlas and gameplay regions" {
-    for (id, name) in [("zone.ebblands","Auvren"),("zone.emberhollow","Orravel"),("zone.warden_hill","Vessan"),("zone.underchapel","Nereth"),("zone.underchapel.sanctum","Ossair"),("zone.reedwater","Rellun"),("zone.chalk_reach","Serev")] {
+    for (id, name) in [("zone.auvren","Auvren"),("zone.orravel","Orravel"),("zone.vessan","Vessan"),("zone.nereth","Nereth"),("zone.nereth.ossair","Ossair"),("zone.rellun","Rellun"),("zone.serev","Serev")] {
         assert ZONES.any({ z => z.id == id && z.name == name })
     }
-    assert REGIONS.any({ r => r.id == "region.emberhollow" && r.name == "Orravel" })
-    assert REGIONS.any({ r => r.id == "region.underchapel" && r.name == "Nereth" })
+    assert REGIONS.any({ r => r.id == "region.orravel" && r.name == "Orravel" })
+    assert REGIONS.any({ r => r.id == "region.nereth" && r.name == "Nereth" })
 }

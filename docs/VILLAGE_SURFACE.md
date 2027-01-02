@@ -1,6 +1,6 @@
 # Orravel → Vessan → Nereth
 
-Stable asset/scene ID: `emberhollow`. Display name: Orravel. The forest is Vessan, and the cave is Nereth. The surface is an actual Bones level, not the court test arena and not a static illustration. The authored prototype preserves the same equipment and effects registry so the ordinary player controller can enter and exit it.
+Scene ID: `orravel` (`orravel.scene`). Display name: Orravel. The forest is Vessan, and the cave is Nereth. The surface is an actual Bones level, not the court test arena and not a static illustration. The authored prototype preserves the same equipment and effects registry so the ordinary player controller can enter and exit it.
 
 ![Actual native terrain overview, without the gameplay character or custom cel shader](renders/orravel-terrain-overview.jpg)
 

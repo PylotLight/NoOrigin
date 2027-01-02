@@ -1,57 +1,160 @@
-// Walkable surface village: cabin clearing -> lantern path -> pine forest ->
-// closed cave door. Its display name belongs to narrative data, not asset IDs.
-scene emberhollow min=-36,-5,-42 max=36,29,27
+// Walkable surface town of Orravel -> Vessan forest trail -> Nereth cave door.
+// Expansive dark-fantasy town on a level plateau (zero terrain clipping through
+// building floors), featuring varied architectural styles, 2-storey buildings
+// with walkable interior stairs, a forge, magic shop, adventurers' guild,
+// brick manor, worn-down shacks, chapel, watchtower, and underground cellar.
+scene orravel min=-52,-6,-44 max=52,32,52
 
 entity air
   sun azimuth=300 height=-12 power=0.04 color=#9aaed2 width=5 contact=0.30
-  sky look=moonlit black=0.40 fog=0.020 fog_near=#273c4b fog_far=#101a29 exposure=1.1 roofs=0.15 ao=0.46 ao_radius=0.42
+  sky look=moonlit black=0.40 fog=0.018 fog_near=#273c4b fog_far=#101a29 exposure=1.1 roofs=0.0 ao=0.46 ao_radius=0.42
 
-// Real 201x201 native heightfield, 0.5m samples. The small cottage clearing
-// stays near level, then the actual ground climbs more than six metres
-// along the forest trail. The surrounding hills rise higher than the road.
-entity ground at=0,0,7
-  terrain size=100 relief=10 scale=25 flat=8 seed=220 color=#34463c second=#243731
-  material say=grass
-  cover kind=forest thick=0.65 height=0.18 flowers=0.18 stones=0.52 reach=44
+// Real native heightfield: 53m-diameter level town plateau (flat=26.5 around
+// z=20.0) keeps every single town building and cellar at y=0.000m, while the
+// north road through Vessan climbs >6.1m smoothly to Nereth's sealed cave.
+// Omitting `material say=grass` enables Bones' native forest sward + ragged
+// trodden-earth path transitions.
+entity ground at=0,0,20.0
+  terrain size=140 relief=10.5 scale=24 flat=26.5 seed=274 color=#2a3a30 second=#212a25
+  cover kind=meadow thick=1.65 height=0.38 tips=#567848 flowers=0.05 stones=0.16 reach=52
   vary how=none
 
+// Temporary boot imprint decal laid softly onto grass and dirt as the courier walks.
+entity footprint_decal tags=ghost
+  decal name=footprint file=materials/footprint.mat lay=no grain=256
+
+// Sculpted irregular ancient flagstones grounding Orravel's hearth square & crossroads.
+entity hearth_flags at=-0.4,0,6.2 tags=ghost
+  model file=orravel_flags.glb
+  vary how=none
+entity crossroads_flags at=0,0,15.5 yaw=42 tags=ghost
+  model file=orravel_flags.glb
+  vary how=none
+
+// Diegetic timber-and-iron crossroads signpost pointing physically to Vessan,
+// Guild & Arcane Quarter, Forge & Manor, and the underground cellar.
+entity crossroads_sign at=-2.35,0,14.1
+  model file=orravel_signpost.txt
+  vary how=none
+
+// Subtle wind-borne leaves and ember motes drifting across the town square.
+entity town_wind at=0,0.4,11.0 tags=ghost
+  effect name=wind_drift file=wind_drift.vfx play=yes
+
+// Natural ragged trodden-earth village streets and woodland trails (no repeating
+// stone-pancake grid; forest grass, pebbles and leaves feather softly along edges).
 entity village_lane
-  path points=0,16;0,12;0,7;0.2,2;1.2,-4;2.1,-9 width=2.8 of=cobbles color=#777063
+  path points=0,36;0,25;0,15.5;0,12;0,7;0.2,2;1.2,-4;2.1,-9 width=3.1 of=earth
 entity forest_trail
-  path points=2.1,-9;1.9,-13;0.3,-17;0,-22.55;0,-24.1 width=2.45 of=stones color=#6b6c64
+  path points=2.1,-9;1.9,-13;0.3,-17;0,-22.55;0,-24.1 width=2.55 of=earth
+entity west_street
+  path points=0,15.5;-8.5,15.5;-17.5,15.5;-22,15.5 width=2.6 of=earth
+entity east_street
+  path points=0,15.5;8.5,15.5;17.5,15.5;22,15.5 width=2.6 of=earth
 entity hearth_path
-  path points=0,6;-2.15,5.7;-5.6,5.7 width=1.35 of=stones color=#7c786b
+  path points=0,6;-2.15,5.7;-5.6,5.7 width=1.6 of=earth
 entity workshop_path
-  path points=0.6,-1.0;3.3,-1.8;5.8,-2.0 width=1.65 of=cobbles color=#756b5d
+  path points=0.6,-0.6;3.3,-0.8;5.2,-0.8 width=1.75 of=earth
+entity cellar_path
+  path points=0,22.2;-1.6,22.2;-2.4,22.2 width=1.8 of=earth
+entity south_street
+  path points=-18,27.5;-8,27.5;0,27.5;8,27.5;18,27.5 width=2.3 of=earth
 
 entity start at=0,0.14,12 yaw=0
   spawn who=player
-entity return at=0,6.330,-21.4 yaw=180
+entity return at=0,6.067,-21.4 yaw=180
   spawn who=return
 
-// Side-on buildings leave the northbound route open and the player visible.
-entity west_cottage at=-7.1,0,8.7 yaw=90
+// === HEARTH QUARTER (Core Square — generous sightline along main lane) ===
+entity west_cottage at=-8.0,0,9.0 yaw=90
   building kind=cottage style=timber seed=37 storeys=1
   place on ground
-entity east_cottage at=7.5,0,8.1 yaw=-90
-  building kind=cottage style=nordic seed=29 storeys=1
+// Double-storey Nordic house right beside spawn for immediate stair traversal.
+entity east_cottage at=9.4,0,8.6 yaw=-90
+  building kind=house style=nordic seed=29 storeys=2
   place on ground
-entity west_longhouse at=-8.0,0,-1.7 yaw=90
-  building kind=cottage style=timber seed=11 storeys=1
+entity west_longhouse at=-7.4,0,0.8 yaw=90
+  building kind=cottage style=colonial seed=11 storeys=1
   place on ground
-entity workshop at=8.1,0,-1.7 yaw=-90
-  building kind=smithy style=stone seed=8 storeys=1
+entity workshop at=7.4,0,-0.8 yaw=-90
+  building kind=cottage style=stone seed=8 storeys=1
   place on ground
 
-// Warm windows/lantern-row contrast with cool forest. Only the near hearth
-// and the final cave lamp request local shadows; no fake baked GI references.
-entity window_west at=-4.6,1.6,8.7 tags=ghost
+// === ADVENTURERS' GUILD & ARCANE QUARTER (West Street) ===
+// Grand 2-storey timber guild hall / tavern facing north onto West Street.
+entity adventurers_guild at=-17.2,0,22.8 yaw=180
+  building kind=inn style=timber seed=52 storeys=2
+  place on ground
+// 2-storey alpine arcane & apothecary shop across from the guild hall.
+entity magic_shop at=-16.6,0,10.2 yaw=0
+  building kind=shop style=alpine seed=64 storeys=2
+  place on ground
+// Stone chapel with pointed arches facing north onto South Street.
+entity old_chapel at=-17.6,0,33.2 yaw=180
+  building kind=chapel style=stone seed=108
+  place on ground
+
+// === FORGE, BARN & MANOR QUARTER (East Street) ===
+// Open-bay stone blacksmith forge with brick chimney, barrel & water trough.
+entity town_forge at=16.2,0,10.2 yaw=0
+  building kind=smithy style=stone seed=19 storeys=1
+  place on ground
+// Timber gambrel-roofed supply barn facing East Street (set back for clear lane view).
+entity town_barn at=8.6,0,23.6 yaw=180
+  building kind=barn style=timber seed=44 storeys=1
+  place on ground
+// Grand 2-storey brick-and-stone manor house on the east boulevard.
+entity east_manor at=18.2,0,23.2 yaw=180
+  building kind=hall style=brick seed=83 storeys=2
+  place on ground
+// Stone lookout watchtower guarding the south-east approach.
+entity watch_tower at=17.4,0,32.8 yaw=180
+  building kind=tower style=stone seed=121
+  place on ground
+
+// === WORN-DOWN SHACKS & OVERGROWN RUIN (South Outskirts) ===
+// Abandoned weathered timber shack with missing roof tiles & shutters.
+entity worn_shack at=-7.6,0,32.2 yaw=90
+  building kind=cottage style=timber seed=71 storeys=1 ruined=0.26
+  place on ground
+// Half-collapsed overgrown stone ruin shack with rubble & weeds inside.
+entity ruined_shack at=7.8,0,32.4 yaw=-90
+  building kind=cottage style=stone seed=94 storeys=1 ruined=0.52
+  place on ground
+
+// === UNDERGROUND STONE CELLAR (South-West Lane) ===
+// Hidden deep excavation carves the terrain beneath the stone cellar floor
+// (y=-2.4m), while the vaulted turf roof lifts cleanly once the courier descends.
+entity cellar_pit at=-5.3,-3.35,22.2 tags=ghost
+  water size=6.8,3.8 depth=0.15 waves=0.0 color=#080a0c
+entity orravel_cellar at=-5.8,0,22.2 tags=sunk
+  model file=orravel_cellar.txt
+  vary how=none
+entity cellar_anchor at=-5.8,0,22.2 tags=ghost
+entity cellar_roof_stock tags=stock
+  model file=orravel_cellar_roof.txt
+entity cellar_light at=-6.0,-0.75,20.5 tags=ghost
+  light point power=14 range=6.5 color=#ffad5e shadow=no
+  script name=flicker amount=0.09
+
+// === LOCAL WARM & ARCANE TOWN LIGHTING (capped at 2 shadow casters total) ===
+entity window_west at=-4.6,1.6,9.0 tags=ghost
   light point power=10 range=5.0 color=#ffb36a shadow=no
-entity window_east at=4.8,1.6,8.1 tags=ghost
+entity window_east at=4.8,1.6,9.0 tags=ghost
   light point power=10 range=5.0 color=#ffbd7e shadow=no
-entity workshop_window at=5.1,1.73,-1.7 tags=ghost
-  light point power=9 range=5 color=#ffb96c shadow=no
+entity workshop_window at=4.8,1.73,-0.8 tags=ghost
+  light point power=9 range=5.0 color=#ffb96c shadow=no
+entity guild_lantern at=-17.2,2.2,17.8 tags=ghost
+  light point power=13 range=7.2 color=#ffb468 shadow=no
+entity magic_glow at=-16.6,2.0,14.2 tags=ghost
+  light point power=11 range=6.4 color=#7ac8e0 shadow=no
+entity forge_glow at=16.2,1.6,14.0 tags=ghost
+  light point power=15 range=7.0 color=#ff8838 shadow=no
+  script name=flicker amount=0.12
+entity manor_lantern at=17.2,2.2,18.2 tags=ghost
+  light point power=11 range=6.8 color=#ffc27e shadow=no
 
+// === HEARTH, RESIDENTS & GATHER PATCHES ===
 entity hearth_anchor at=-2.65,0,5.15 tags=hearth_anchor
   model file=village_hearth.txt
 entity hearth_fire at=-2.65,0.31,5.15 tags=ghost,beacon_flame
@@ -59,12 +162,15 @@ entity hearth_fire at=-2.65,0.31,5.15 tags=ghost,beacon_flame
   light point power=17.5 range=5.8 color=#ff983c offset=0,0.55,0 shadow=yes contact=0.24
   script name=flicker amount=0.09
 entity maren_anchor at=-2.3,0,6.5 yaw=30 tags=ghost,maren_anchor
-entity pell_anchor at=2.8,0.382,-4.7 yaw=180 tags=ghost,pell_anchor
-// The gather demo finds stock by entity ID. Keep its visible plant patch
-// beside the lane; hidden model registration is a different entity.
+entity pell_anchor at=2.8,0.0,-4.7 yaw=180 tags=ghost,pell_anchor
+// Visible gather stock beside the lane (distinct from hidden staff_stock).
 entity stock at=2.5,0,6.15 tags=ghost
   model file=root_spores.txt
+// Arcane herb display outside the magic shop.
+entity magic_herbs at=-13.2,0,13.8 yaw=45 tags=ghost
+  model file=root_spores.txt
 
+// === STREET BRAZIERS & WAYSIDE LAMPS ===
 prefab lane_lamp power=7 casts=no
   entity stone
     model file=shrine/brazier.glb
@@ -74,16 +180,18 @@ prefab lane_lamp power=7 casts=no
     light point power=$power range=5.7 color=#ffac69 offset=0,0.54,0 shadow=$casts contact=0.15
     script name=flicker amount=0.08
 end
-entity south_lamp of=lane_lamp at=2.6,0,10.1
-entity northern_lamp of=lane_lamp at=-2.0,0.152,-3.4
-entity way_lamp of=lane_lamp at=4.0,2.389,-11.1
-entity cave_lamp of=lane_lamp at=-2.4,6.15,-21.8 power=12 casts=yes
+entity south_lamp of=lane_lamp at=2.4,0,13.4
+entity crossroads_lamp of=lane_lamp at=-2.4,0,17.8
+entity guild_lamp of=lane_lamp at=-12.2,0,17.4
+entity forge_lamp of=lane_lamp at=11.8,0,13.6
+entity south_gate_lamp of=lane_lamp at=2.4,0,28.8
+entity northern_lamp of=lane_lamp at=-2.0,0.0,-3.4
+entity way_lamp of=lane_lamp at=4.0,1.063,-11.1
+entity cave_lamp of=lane_lamp at=-2.4,6.103,-21.8 power=12 casts=yes
 
-// Workshop storage and practice corner: optional progression from the
-// ordinary walk-up step to a clear, low static ledge. All roofs/props are
-// away from the tops and the main route remains open.
+// === WORKSHOP PRACTICE YARD ===
 entity practice_step at=4.1,0,3.1 tags=practice
-  mesh box size=0.85,0.22,1.20 color=#777069
+  mesh box size=0.85,0.22,1.20 color=#6b6862
   material say=stone
 entity practice_crate at=5.45,0,3.1 tags=practice
   model file=village_practice_crate.txt with="h=0.62 w=1.15 d=1.20"
@@ -92,55 +200,46 @@ entity practice_high at=6.85,0,3.1 tags=practice
   model file=village_practice_crate.txt with="h=0.8 w=1.30 d=1.35"
   vary how=none
 
-// Tall foliage is kept several metres off the deliberate camera/readability
-// corridor. Hand-authored specimens form a forest edge; native groves
-// beyond it add believable wind, different heights and leafy depth.
-entity grove_west tags=soft at=-15,0,-16
-  plants kinds="pine 3,spruce 2,fern 0.8,bush 0.6" spacing=4.6 thick=0.65 bare=0.26 size=0.85 solid=yes reach=11 seed=78
-entity grove_east tags=soft at=16,0,-15
-  plants kinds="pine 2,spruce 3,fern 0.8,bush 0.6" spacing=4.5 thick=0.63 bare=0.27 size=0.85 solid=yes reach=11 seed=93
+// === TOWN DRESSING: LOW RUIN WALLS, BOULDERS, CRATES & FERNS ===
+entity plaza_wall_sw at=-12.2,0,29.8 yaw=90
+  model file=wall.txt
+entity plaza_wall_se at=12.4,0,29.8 yaw=-90
+  model file=wall.txt
+entity chapel_ward at=-14.0,0,28.8 yaw=180
+  model file=shrine/ward.glb
+  vary how=none
+entity forge_crate at=12.6,0,13.4 yaw=14
+  model file=village_practice_crate.txt with="h=0.58 w=0.95 d=0.95"
+  vary how=none
+entity barn_crate at=10.6,0,20.2 yaw=-18
+  model file=village_practice_crate.txt with="h=0.64 w=1.05 d=1.05"
+  vary how=none
+entity shack_rubble at=4.4,0,34.4 yaw=35 scale=1.2
+  model file=crypt_rubble.txt
+entity chapel_rubble at=-13.8,0,36.2 yaw=-40 scale=1.1
+  model file=crypt_rubble.txt
+entity cellar_fern_n at=-3.2,0,18.7 yaw=25 scale=1.1 tags=ghost,soft
+  model file=shrine_fern.txt
+entity cellar_fern_s at=-3.2,0,25.7 yaw=-40 scale=1.05 tags=ghost,soft
+  model file=shrine_fern.txt
+entity shack_fern at=-4.2,0,34.6 yaw=60 scale=1.2 tags=ghost
+  model file=shrine_fern.txt
+
+// === SURROUNDING NATIVE BONES WOODLAND GROVES (clear of town & camera corridor) ===
+entity grove_west tags=soft at=-13.5,0,-16
+  plants kinds="pine 3,spruce 2,fern 0.8,bush 0.6" spacing=4.4 thick=0.68 bare=0.22 size=0.85 solid=yes reach=10.0 seed=78
+entity grove_east tags=soft at=16.5,0,-15
+  plants kinds="pine 2,spruce 3,fern 0.8,bush 0.6" spacing=4.4 thick=0.66 bare=0.22 size=0.85 solid=yes reach=9.5 seed=93
 entity pines_beyond at=0,0,-33 tags=soft
   plants kinds="spruce 3,pine 2,bush 0.4" spacing=4.4 thick=0.60 bare=0.27 size=0.95 solid=yes reach=10 seed=191
+entity grove_town_west tags=soft at=-31.0,0,18.0
+  plants kinds="pine 2,spruce 2,oak 1,fern 0.6,bush 0.5" spacing=4.8 thick=0.66 bare=0.18 size=0.90 solid=yes reach=9.0 seed=112
+entity grove_town_east tags=soft at=31.0,0,18.0
+  plants kinds="spruce 2,pine 2,oak 1,fern 0.6,bush 0.5" spacing=4.8 thick=0.64 bare=0.18 size=0.90 solid=yes reach=9.0 seed=127
+entity grove_town_south tags=soft at=0.0,0,44.5
+  plants kinds="pine 2,spruce 2,oak 1,bush 0.6" spacing=5.0 thick=0.62 bare=0.22 size=0.90 solid=yes reach=11.0 seed=143
 
-entity pine_00 at=-6.4,0,-9.8 yaw=24 scale=1.0
-  model file=village_pine.txt
-  place on ground
-entity pine_01 at=-8.9,0,-13.8 yaw=60 scale=0.93
-  model file=village_pine.txt
-  place on ground
-entity pine_02 at=-5.9,0,-16.5 yaw=107 scale=0.84
-  model file=village_pine.txt
-  place on ground
-entity pine_03 at=-10.4,0,-19.3 yaw=19 scale=1.17
-  model file=village_pine.txt
-  place on ground
-entity pine_04 at=-6.9,0,-21.9 yaw=72 scale=0.98
-  model file=village_pine.txt
-  place on ground
-entity pine_05 at=6.9,0,-9.3 yaw=48 scale=0.95
-  model file=village_pine.txt
-  place on ground
-entity pine_06 at=8.4,0,-13.1 yaw=89 scale=1.15
-  model file=village_pine.txt
-  place on ground
-entity pine_07 at=6.7,0,-17.3 yaw=17 scale=0.85
-  model file=village_pine.txt
-  place on ground
-entity pine_08 at=10.4,0,-21.7 yaw=94 scale=1.07
-  model file=village_pine.txt
-  place on ground
-entity pine_09 at=6.1,0,-24.6 yaw=29 scale=0.97
-  model file=village_pine.txt
-  place on ground
-entity pine_10 at=-13.8,0,12.5 yaw=22 scale=0.98
-  model file=village_pine.txt
-  place on ground
-entity pine_11 at=13.6,0,12.1 yaw=47 scale=0.91
-  model file=village_pine.txt
-  place on ground
-
-// Cliff outcrops embedded into the already steep physical terrain on the
-// shoulders, not floating cosmetic mountains. The 2.45m trail remains clear.
+// === VESSAN FOREST CLIFFS, WAYMARKS & NERETH CAVE APPROACH ===
 entity cliff_west_low at=-7.7,0,-12.8 yaw=90
   model file=village_cliff.txt
   place on ground sunk 0.18
@@ -157,7 +256,6 @@ entity cliff_cave_flank at=5.5,0,-28.1 yaw=-34 scale=1.12
   model file=village_cliff.txt
   place on ground sunk 0.24
 
-// Hand-positioned low roots/ferns and rubble on the path shoulders only.
 entity ferns_w1 at=-2.8,0,-13.7 tags=ghost
   model file=shrine_fern.txt
   place on ground
@@ -180,37 +278,33 @@ entity rubble_right at=4.8,0,-22.2
   model file=crypt_rubble.txt
   place on ground
 
-// North endpoint: dark stone slopes wrap the actual architectural doorway.
-// Door faces the village (+z) and is closed by geometry; the interaction
-// anchor is on the path in front of its collision, never inside the door.
-entity cave_mound at=0,6.80,-25.5
+// North endpoint: craggy slate cliff wraps Nereth's sealed doorway.
+entity cave_mound at=0,6.680,-25.5
   model file=village_cave.txt
-entity cave_arch at=0,6.97,-24.9
+entity cave_arch at=0,6.563,-24.9
   model file=shrine/threshold.glb
   vary how=none
-entity cave_door at=0,6.97,-25.24
+entity cave_door at=0,6.563,-25.24
   model file=village_door.txt
-entity cave_moon at=0,10.12,-23.7 tags=ghost
+entity cave_moon at=0,9.8,-23.7 tags=ghost
   light point power=3.0 range=5.4 color=#87b0d7 shadow=no
-entity dungeon_gate at=0,6.475,-22.55 tags=dungeon_gate,ghost
+entity dungeon_gate at=0,6.186,-22.55 tags=dungeon_gate,ghost
   goal name=dungeon_gate
 
-// The courtyard asset registry is also taught by the village so the same
-// weapons, effect names and original sound palette survive surface changes.
-
+// === COURTYARD GAMEPLAY ASSET, VFX & SOUND REGISTRY ===
 entity staff_stock tags=stock
   model file=staff.txt
-entity club_prop at=0,-5,0
+entity club_prop tags=stock
   model file=goblin_club.txt
-entity sword_prop at=0,-5,0
+entity sword_prop tags=stock
   model file=sword.txt
-entity shield_prop at=0,-5,0
+entity shield_prop tags=stock
   model file=shield.txt
-entity bow_prop at=0,-5,0
+entity bow_prop tags=stock
   model file=bow.txt
-entity wand_prop at=0,-5,0
+entity wand_prop tags=stock
   model file=wand.txt
-entity arrow_prop at=0,-5,0
+entity arrow_prop tags=stock
   model file=arrow.txt
 
 entity gear tags=stock
@@ -273,7 +367,6 @@ entity fx
   effect name=bolt_hit file=bolt_hit.vfx play=no
   effect name=ward_seal file=ward_seal.vfx play=no
 
-// Essence-specific committed windup and contact effects, registered once.
   effect name=cinder_charge file=cinder_charge.vfx play=no
   effect name=rime_charge file=rime_charge.vfx play=no
   effect name=spore_charge file=spore_charge.vfx play=no

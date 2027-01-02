@@ -40,7 +40,7 @@ pub const CHARACTERS: [CharacterDef; 4] = [
         name: "The Courier"
         role: "courier"
         rig: "courier"
-        home: "region.emberhollow"
+        home: "region.orravel"
         dialogue: ["(The courier listens more than speaks.)", "The lantern is lit. That is answer enough.", "…Where does this road go?"]
         dialogue_count: 3
         beats: ["", "", "", ""]
@@ -52,7 +52,7 @@ pub const CHARACTERS: [CharacterDef; 4] = [
         name: "Maren Holt"
         role: "hearthkeeper"
         rig: "villager_stock"
-        home: "region.emberhollow"
+        home: "region.orravel"
         dialogue: ["The brazier's been cold since the forgetting. You carry light — spend some of it.", "Emberroot, rimecap, sporepuff. Read what burns, what holds, what returns.", "Go gently. The chapel down there remembers being a church."]
         dialogue_count: 3
         beats: ["beat.first_light", "beat.quiet_arch", "beat.drowned_choir", "beat.homecoming"]
@@ -64,7 +64,7 @@ pub const CHARACTERS: [CharacterDef; 4] = [
         name: "Pell"
         role: "warder's apprentice"
         rig: "villager_stock"
-        home: "region.emberhollow"
+        home: "region.orravel"
         dialogue: ["I counted the arch's glow. It's warmer when you're near!", "Don't let the burrowers steal your boots again.", "Maren says the seal is a name. A whole name, worn like a key."]
         dialogue_count: 3
         beats: ["", "", "", ""]
@@ -76,7 +76,7 @@ pub const CHARACTERS: [CharacterDef; 4] = [
         name: "The Hollow Courier"
         role: "other delver"
         rig: "courier"
-        home: "region.underchapel"
+        home: "region.nereth"
         dialogue: ["(They answer with a question. So do you.)", "My lantern? It went out at the shrine. I kept the word.", "Don't read the vestry marks. You'll want to."]
         dialogue_count: 3
         beats: ["", "", "", ""]

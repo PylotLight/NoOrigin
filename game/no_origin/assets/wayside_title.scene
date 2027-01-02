@@ -1,88 +1,102 @@
 scene wayside_title min=-24,-4,-29 max=24,14,16
 
 // A new camera world, not the training court in pause. The wayside arch
-// precedes the story's opening in Emberhollow; no quests or enemies run here.
+// precedes the story's opening in Orravel; no quests or enemies run here.
 // The title has no baked probe volume yet, so do not borrow the court's GI.
 entity air
-  sun azimuth=132 height=-24 width=5 contact=0.46
-  sky look=dark_night black=0.94 fog=0.048 fog_near=#253947 fog_far=#0a1622 roofs=0.30 ao=0.58 ao_radius=0.40
+  sun azimuth=138 height=-20 width=4 contact=0.48
+  sky look=dark_night black=0.92 fog=0.024 fog_near=#1d2e3d fog_far=#070f1a roofs=0.30 ao=0.66 ao_radius=0.45
+
+// Thick wavy woodland meadow grass that ripples in the wind and frames the
+// ragged trodden-earth approach and sculpted weathered flagstones.
 entity earth
-  terrain size=36 relief=1.1 scale=14 flat=12 seed=41 color=#21312c second=#18252b
-  material say=grass
-  cover kind=none
+  terrain size=44 relief=1.35 scale=14 flat=11 seed=41 color=#1f2e27 second=#162020
+  cover kind=meadow thick=1.50 height=0.35 tips=#4c6840 flowers=0.03 stones=0.24 reach=28
+
+// Natural ragged trodden-earth wayside road dressed with deeply sculpted,
+// irregular fractured flagstones (5-to-8-sided slabs, cracked splits, PBR stone atlas).
 entity old_road
-  path points=0.6,12;0.6,4.4;1.15,-0.2;1.45,-2.8;0.4,-11 width=2.25 of=cobbles
+  path points=0.6,12;0.6,4.4;1.15,-0.2;1.45,-2.8;0.4,-11 width=2.35 of=earth
+entity ancient_flags at=0,0,0 yaw=180 tags=ghost
+  model file=wayside_path.glb
+  vary how=none
+
 entity arch at=1.45,0,-2.8
   model file=shrine/threshold.glb
   vary how=none
-entity ruin_left at=-0.7,0,-2.95
+// Low ashlar walls abut cleanly against the outer faces of the arch piers
+// (left pier outer edge x=-0.19, right pier outer edge x=+3.09; wall half-width 1.67m).
+entity ruin_left at=-1.82,0,-2.82
   model file=wall.txt
   vary how=none
-entity ruin_right at=4.05,0,-2.90 yaw=180
+entity ruin_right at=4.72,0,-2.82 yaw=180
   model file=wall.txt
   vary how=none
 entity cold_brazier at=-0.55,0,-0.60
   model file=shrine/brazier.glb
   vary how=none
-entity worn_word at=3.15,0,-1.55
+entity worn_word at=2.92,0,-1.78
   model file=shrine/ward.glb
   vary how=none
-entity lamp at=3.85,0,0.45
+entity lamp at=3.12,0,-0.28
   model file=shrine/brazier.glb
   vary how=none
-entity flame at=3.85,1.32,0.45 tags=ghost,beacon_flame
+entity flame at=3.12,1.32,-0.28 tags=ghost,beacon_flame
   effect name=beacon_flame file=beacon_flame.vfx play=no
-  light point power=24 range=5.8 color=#ffaa62 offset=0,0.48,0 shadow=yes contact=0.28
+  light point power=28 range=6.4 color=#ff9d47 offset=0,0.48,0 shadow=yes contact=0.30
   script name=flicker amount=0.13
-entity arch_rim at=1.45,2.85,-4.1
-  light point power=7.0 range=4.8 color=#7496d8 shadow=no
-entity right_foliage at=4.9,0,-1.6
+entity arch_rim at=1.45,3.05,-4.0
+  light point power=12.0 range=6.4 color=#7ea6ee shadow=no
+
+// Lush woodland ferns nestled naturally against the ruin bases and path shoulders.
+entity right_foliage at=5.45,0,-1.75 yaw=32 scale=1.12
   model file=shrine_fern.txt
-entity left_ferns at=-2.6,0,-2.9 scale=1.1
+entity left_ferns at=-3.35,0,-2.55 yaw=-24 scale=1.18
   model file=shrine_fern.txt
-entity fern_road at=2.6,0,2.6 scale=1.4
+entity fern_road at=2.85,0,2.55 yaw=48 scale=1.22
   model file=shrine_fern.txt
-entity pebble at=-2.75,0,1.6
+entity fern_low_left at=-3.25,0,4.15 yaw=-42 scale=1.28
+  model file=shrine_fern.txt
+entity fern_low_right at=3.45,0,3.85 yaw=15 scale=0.96
+  model file=shrine_fern.txt
+entity fern_brazier at=-1.15,0,-0.35 yaw=70 scale=0.82
+  model file=shrine_fern.txt
+
+// Fractured mossy slate boulder clusters tucked organically at wall feet and
+// road shoulders instead of isolated blobs sitting in empty turf.
+entity pebble at=-2.65,0,1.65 yaw=22 scale=1.18
   model file=crypt_rubble.txt
-entity rubble at=4.8,0,-3.6
+entity rubble at=5.55,0,-3.25 yaw=-35 scale=1.25
   model file=crypt_rubble.txt
-// Irregular far silhouettes. No tree is planted between the camera and
-// courier or arch; an enclosing ring would obscure the title at this angle.
-entity tree_far_a at=-10.0,0,-9.0 scale=0.95
-  model file=tree.txt
-entity tree_far_b at=-6.2,0,-10.8 scale=1.12
-  model file=tree.txt
-entity tree_far_c at=-2.3,0,-8.0 scale=0.90
-  model file=tree.txt
-entity tree_far_d at=1.2,0,-12.6 scale=1.14
-  model file=tree.txt
-entity tree_far_e at=4.8,0,-8.1 scale=0.98
-  model file=tree.txt
-entity tree_far_f at=9.8,0,-10.0 scale=1.15
-  model file=tree.txt
-entity tree_far_g at=-9.6,0,-15.5 scale=1.05
-  model file=tree.txt
-entity tree_far_h at=6.7,0,-15.1 scale=1.20
-  model file=tree.txt
-entity tree_right at=7.4,0,-1.5 scale=1.08
-  model file=tree.txt
-entity tree_left at=-7.8,0,-3.8 scale=1.18
-  model file=tree.txt
-entity forest_inner at=-4.3,0,-7.2 scale=1.04
-  model file=tree.txt
+entity worn_edge at=-1.05,0,2.65 yaw=115 scale=0.85
+  model file=crypt_rubble.txt
+entity ruin_scree_l at=-3.15,0,-2.15 yaw=52 scale=0.95
+  model file=crypt_rubble.txt
+entity ruin_scree_r at=4.95,0,-0.55 yaw=-78 scale=0.92
+  model file=crypt_rubble.txt
+
+// Native Bones foliage groves frame the wayside clearing with detailed branches,
+// needles, undergrowth and wind sway while keeping the camera, courier, arch
+// and title text corridor completely clear.
+entity grove_back_left at=-7.4,0,-11.2
+  plants kinds="spruce 3,pine 2,oak 1,bush 0.8,fern 0.6" spacing=3.3 thick=0.82 bare=0.14 size=0.96 solid=no reach=6.4 seed=41
+entity grove_back_center at=1.5,0,-13.8
+  plants kinds="spruce 3,pine 3,dead_tree 0.5,bush 0.5" spacing=3.5 thick=0.80 bare=0.16 size=1.02 solid=no reach=5.4 seed=57
+entity grove_back_right at=9.4,0,-10.2
+  plants kinds="spruce 3,pine 2,oak 1,bush 0.8,fern 0.6" spacing=3.3 thick=0.82 bare=0.14 size=0.96 solid=no reach=6.4 seed=73
+entity grove_flank_right at=8.6,0,-1.8
+  plants kinds="spruce 2,pine 1,bush 1.2,fern 0.9" spacing=2.9 thick=0.76 bare=0.15 size=0.86 solid=no reach=3.5 seed=89
+entity grove_flank_left at=-8.2,0,-3.4
+  plants kinds="spruce 2,oak 1,bush 1.0,fern 0.8" spacing=3.0 thick=0.76 bare=0.15 size=0.86 solid=no reach=3.5 seed=103
+
 entity props tags=stock
   model file=lantern.txt
 entity ambience
   sound name=nr_village_breeze_01 file=audio/runtime/village_breeze_01.ogg loop=no
+entity wayside_wind at=1.2,0.2,-0.5 tags=ghost
+  effect name=wind_drift file=wind_drift.vfx play=yes
 
-// A receding ridge, not a sky-coloured flat horizon. Source is a small
-// deterministic model of weathered silhouettes and no invisible colliders.
+// Layered craggy ridgeline behind the forest silhouettes; no invisible colliders.
 entity background_hills at=0,0,-21 tags=ghost
   model file=wayside_ridge.txt
   vary how=none
-entity fern_low_left at=-3.5,0,4.4 scale=1.35
-  model file=shrine_fern.txt
-entity fern_low_right at=3.1,0,4.0
-  model file=shrine_fern.txt
-entity worn_edge at=-0.95,0,2.8 scale=0.72
-  model file=crypt_rubble.txt
