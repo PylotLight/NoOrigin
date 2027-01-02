@@ -1,0 +1,2202 @@
+[
+  {
+    "name": "stone_tile",
+    "variant": 1,
+    "dur": 0.376,
+    "size": 0.44,
+    "vel": 0.6,
+    "seed": 73000,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "stone_tile",
+    "variant": 2,
+    "dur": 0.4,
+    "size": 0.5,
+    "vel": 0.66,
+    "seed": 73019,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "stone_tile",
+    "variant": 3,
+    "dur": 0.424,
+    "size": 0.56,
+    "vel": 0.72,
+    "seed": 73038,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "grass",
+    "variant": 1,
+    "dur": 0.376,
+    "size": 0.44,
+    "vel": 0.6,
+    "seed": 73137,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "grass",
+    "variant": 2,
+    "dur": 0.4,
+    "size": 0.5,
+    "vel": 0.66,
+    "seed": 73156,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "grass",
+    "variant": 3,
+    "dur": 0.424,
+    "size": 0.56,
+    "vel": 0.72,
+    "seed": 73175,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "gravel",
+    "variant": 1,
+    "dur": 0.376,
+    "size": 0.44,
+    "vel": 0.61,
+    "seed": 73274,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "gravel",
+    "variant": 2,
+    "dur": 0.4,
+    "size": 0.5,
+    "vel": 0.67,
+    "seed": 73293,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "gravel",
+    "variant": 3,
+    "dur": 0.424,
+    "size": 0.56,
+    "vel": 0.73,
+    "seed": 73312,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_floor",
+    "variant": 1,
+    "dur": 0.357,
+    "size": 0.44,
+    "vel": 0.59,
+    "seed": 73411,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_floor",
+    "variant": 2,
+    "dur": 0.38,
+    "size": 0.5,
+    "vel": 0.65,
+    "seed": 73430,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_floor",
+    "variant": 3,
+    "dur": 0.403,
+    "size": 0.56,
+    "vel": 0.71,
+    "seed": 73449,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "mud",
+    "variant": 1,
+    "dur": 0.432,
+    "size": 0.46,
+    "vel": 0.6,
+    "seed": 73548,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "mud",
+    "variant": 2,
+    "dur": 0.46,
+    "size": 0.52,
+    "vel": 0.66,
+    "seed": 73567,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "mud",
+    "variant": 3,
+    "dur": 0.488,
+    "size": 0.58,
+    "vel": 0.72,
+    "seed": 73586,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "puddle",
+    "variant": 1,
+    "dur": 0.432,
+    "size": 0.44,
+    "vel": 0.61,
+    "seed": 73685,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "puddle",
+    "variant": 2,
+    "dur": 0.46,
+    "size": 0.5,
+    "vel": 0.67,
+    "seed": 73704,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "puddle",
+    "variant": 3,
+    "dur": 0.488,
+    "size": 0.56,
+    "vel": 0.73,
+    "seed": 73723,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_grate",
+    "variant": 1,
+    "dur": 0.395,
+    "size": 0.44,
+    "vel": 0.59,
+    "seed": 73822,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_grate",
+    "variant": 2,
+    "dur": 0.42,
+    "size": 0.5,
+    "vel": 0.65,
+    "seed": 73841,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_grate",
+    "variant": 3,
+    "dur": 0.445,
+    "size": 0.56,
+    "vel": 0.71,
+    "seed": 73860,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "snow",
+    "variant": 1,
+    "dur": 0.395,
+    "size": 0.44,
+    "vel": 0.59,
+    "seed": 73959,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "snow",
+    "variant": 2,
+    "dur": 0.42,
+    "size": 0.5,
+    "vel": 0.65,
+    "seed": 73978,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "snow",
+    "variant": 3,
+    "dur": 0.445,
+    "size": 0.56,
+    "vel": 0.71,
+    "seed": 73997,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "fabric_rustle",
+    "variant": 1,
+    "dur": 0.357,
+    "size": 0.39,
+    "vel": 0.57,
+    "seed": 74096,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "fabric_rustle",
+    "variant": 2,
+    "dur": 0.38,
+    "size": 0.45,
+    "vel": 0.63,
+    "seed": 74115,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "fabric_rustle",
+    "variant": 3,
+    "dur": 0.403,
+    "size": 0.51,
+    "vel": 0.69,
+    "seed": 74134,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "leather_creak",
+    "variant": 1,
+    "dur": 0.451,
+    "size": 0.46,
+    "vel": 0.64,
+    "seed": 74233,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "leather_creak",
+    "variant": 2,
+    "dur": 0.48,
+    "size": 0.52,
+    "vel": 0.7,
+    "seed": 74252,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "leather_creak",
+    "variant": 3,
+    "dur": 0.509,
+    "size": 0.58,
+    "vel": 0.76,
+    "seed": 74271,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "cape_whip",
+    "variant": 1,
+    "dur": 0.338,
+    "size": 0.46,
+    "vel": 0.72,
+    "seed": 74370,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "cape_whip",
+    "variant": 2,
+    "dur": 0.36,
+    "size": 0.52,
+    "vel": 0.78,
+    "seed": 74389,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "cape_whip",
+    "variant": 3,
+    "dur": 0.382,
+    "size": 0.58,
+    "vel": 0.84,
+    "seed": 74408,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "jacket_move",
+    "variant": 1,
+    "dur": 0.395,
+    "size": 0.44,
+    "vel": 0.59,
+    "seed": 74507,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "jacket_move",
+    "variant": 2,
+    "dur": 0.42,
+    "size": 0.5,
+    "vel": 0.65,
+    "seed": 74526,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "jacket_move",
+    "variant": 3,
+    "dur": 0.445,
+    "size": 0.56,
+    "vel": 0.71,
+    "seed": 74545,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "swish",
+    "variant": 1,
+    "dur": 0.263,
+    "size": 0.44,
+    "vel": 0.74,
+    "seed": 74644,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "swish",
+    "variant": 2,
+    "dur": 0.28,
+    "size": 0.5,
+    "vel": 0.8,
+    "seed": 74663,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "swish",
+    "variant": 3,
+    "dur": 0.297,
+    "size": 0.56,
+    "vel": 0.86,
+    "seed": 74682,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "whoosh",
+    "variant": 1,
+    "dur": 0.414,
+    "size": 0.59,
+    "vel": 0.79,
+    "seed": 74781,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "whoosh",
+    "variant": 2,
+    "dur": 0.44,
+    "size": 0.65,
+    "vel": 0.85,
+    "seed": 74800,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "whoosh",
+    "variant": 3,
+    "dur": 0.466,
+    "size": 0.71,
+    "vel": 0.91,
+    "seed": 74819,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "whip_snap",
+    "variant": 1,
+    "dur": 0.244,
+    "size": 0.49,
+    "vel": 0.8,
+    "seed": 74918,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "whip_snap",
+    "variant": 2,
+    "dur": 0.26,
+    "size": 0.55,
+    "vel": 0.86,
+    "seed": 74937,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "whip_snap",
+    "variant": 3,
+    "dur": 0.276,
+    "size": 0.61,
+    "vel": 0.92,
+    "seed": 74956,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "deep_sub_pass",
+    "variant": 1,
+    "dur": 0.62,
+    "size": 0.62,
+    "vel": 0.74,
+    "seed": 75055,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "deep_sub_pass",
+    "variant": 2,
+    "dur": 0.66,
+    "size": 0.68,
+    "vel": 0.8,
+    "seed": 75074,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "deep_sub_pass",
+    "variant": 3,
+    "dur": 0.7,
+    "size": 0.74,
+    "vel": 0.86,
+    "seed": 75093,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "reverse_whoosh",
+    "variant": 1,
+    "dur": 0.423,
+    "size": 0.49,
+    "vel": 0.71,
+    "seed": 75192,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "reverse_whoosh",
+    "variant": 2,
+    "dur": 0.45,
+    "size": 0.55,
+    "vel": 0.77,
+    "seed": 75211,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "reverse_whoosh",
+    "variant": 3,
+    "dur": 0.477,
+    "size": 0.61,
+    "vel": 0.83,
+    "seed": 75230,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "glass_sweep",
+    "variant": 1,
+    "dur": 0.564,
+    "size": 0.49,
+    "vel": 0.67,
+    "seed": 75329,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "glass_sweep",
+    "variant": 2,
+    "dur": 0.6,
+    "size": 0.55,
+    "vel": 0.73,
+    "seed": 75348,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "glass_sweep",
+    "variant": 3,
+    "dur": 0.636,
+    "size": 0.61,
+    "vel": 0.79,
+    "seed": 75367,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "silk_cloth",
+    "variant": 1,
+    "dur": 0.414,
+    "size": 0.42,
+    "vel": 0.61,
+    "seed": 75466,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "silk_cloth",
+    "variant": 2,
+    "dur": 0.44,
+    "size": 0.48,
+    "vel": 0.67,
+    "seed": 75485,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "silk_cloth",
+    "variant": 3,
+    "dur": 0.466,
+    "size": 0.54,
+    "vel": 0.73,
+    "seed": 75504,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_light",
+    "variant": 1,
+    "dur": 0.301,
+    "size": 0.46,
+    "vel": 0.74,
+    "seed": 75603,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_light",
+    "variant": 2,
+    "dur": 0.32,
+    "size": 0.52,
+    "vel": 0.8,
+    "seed": 75622,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_light",
+    "variant": 3,
+    "dur": 0.339,
+    "size": 0.58,
+    "vel": 0.86,
+    "seed": 75641,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_heavy",
+    "variant": 1,
+    "dur": 0.517,
+    "size": 0.64,
+    "vel": 0.79,
+    "seed": 75740,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_heavy",
+    "variant": 2,
+    "dur": 0.55,
+    "size": 0.7,
+    "vel": 0.85,
+    "seed": 75759,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_heavy",
+    "variant": 3,
+    "dur": 0.583,
+    "size": 0.76,
+    "vel": 0.91,
+    "seed": 75778,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_anvil",
+    "variant": 1,
+    "dur": 0.489,
+    "size": 0.49,
+    "vel": 0.79,
+    "seed": 75877,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_anvil",
+    "variant": 2,
+    "dur": 0.52,
+    "size": 0.55,
+    "vel": 0.85,
+    "seed": 75896,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_anvil",
+    "variant": 3,
+    "dur": 0.551,
+    "size": 0.61,
+    "vel": 0.91,
+    "seed": 75915,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_sheet",
+    "variant": 1,
+    "dur": 0.47,
+    "size": 0.39,
+    "vel": 0.74,
+    "seed": 76014,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_sheet",
+    "variant": 2,
+    "dur": 0.5,
+    "size": 0.45,
+    "vel": 0.8,
+    "seed": 76033,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_sheet",
+    "variant": 3,
+    "dur": 0.53,
+    "size": 0.51,
+    "vel": 0.86,
+    "seed": 76052,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "stone_drop",
+    "variant": 1,
+    "dur": 0.47,
+    "size": 0.54,
+    "vel": 0.74,
+    "seed": 76151,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "stone_drop",
+    "variant": 2,
+    "dur": 0.5,
+    "size": 0.6,
+    "vel": 0.8,
+    "seed": 76170,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "stone_drop",
+    "variant": 3,
+    "dur": 0.53,
+    "size": 0.66,
+    "vel": 0.86,
+    "seed": 76189,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "heavy_thud",
+    "variant": 1,
+    "dur": 0.517,
+    "size": 0.66,
+    "vel": 0.77,
+    "seed": 76288,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "heavy_thud",
+    "variant": 2,
+    "dur": 0.55,
+    "size": 0.72,
+    "vel": 0.83,
+    "seed": 76307,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "heavy_thud",
+    "variant": 3,
+    "dur": 0.583,
+    "size": 0.78,
+    "vel": 0.89,
+    "seed": 76326,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "body_fall",
+    "variant": 1,
+    "dur": 0.536,
+    "size": 0.62,
+    "vel": 0.72,
+    "seed": 76425,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "body_fall",
+    "variant": 2,
+    "dur": 0.57,
+    "size": 0.68,
+    "vel": 0.78,
+    "seed": 76444,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "body_fall",
+    "variant": 3,
+    "dur": 0.604,
+    "size": 0.74,
+    "vel": 0.84,
+    "seed": 76463,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "crate_crash",
+    "variant": 1,
+    "dur": 0.639,
+    "size": 0.59,
+    "vel": 0.8,
+    "seed": 76562,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "crate_crash",
+    "variant": 2,
+    "dur": 0.68,
+    "size": 0.65,
+    "vel": 0.86,
+    "seed": 76581,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "crate_crash",
+    "variant": 3,
+    "dur": 0.721,
+    "size": 0.71,
+    "vel": 0.92,
+    "seed": 76600,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "concrete_slam",
+    "variant": 1,
+    "dur": 0.545,
+    "size": 0.59,
+    "vel": 0.79,
+    "seed": 76699,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "concrete_slam",
+    "variant": 2,
+    "dur": 0.58,
+    "size": 0.65,
+    "vel": 0.85,
+    "seed": 76718,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "concrete_slam",
+    "variant": 3,
+    "dur": 0.615,
+    "size": 0.71,
+    "vel": 0.91,
+    "seed": 76737,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ice_crack",
+    "variant": 1,
+    "dur": 0.583,
+    "size": 0.5,
+    "vel": 0.72,
+    "seed": 76836,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ice_crack",
+    "variant": 2,
+    "dur": 0.62,
+    "size": 0.56,
+    "vel": 0.78,
+    "seed": 76855,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ice_crack",
+    "variant": 3,
+    "dur": 0.657,
+    "size": 0.62,
+    "vel": 0.84,
+    "seed": 76874,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "shard_scatter",
+    "variant": 1,
+    "dur": 0.357,
+    "size": 0.44,
+    "vel": 0.66,
+    "seed": 76973,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "shard_scatter",
+    "variant": 2,
+    "dur": 0.38,
+    "size": 0.5,
+    "vel": 0.72,
+    "seed": 76992,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "shard_scatter",
+    "variant": 3,
+    "dur": 0.403,
+    "size": 0.56,
+    "vel": 0.78,
+    "seed": 77011,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ceramic_mug",
+    "variant": 1,
+    "dur": 0.414,
+    "size": 0.44,
+    "vel": 0.65,
+    "seed": 77110,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ceramic_mug",
+    "variant": 2,
+    "dur": 0.44,
+    "size": 0.5,
+    "vel": 0.71,
+    "seed": 77129,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ceramic_mug",
+    "variant": 3,
+    "dur": 0.466,
+    "size": 0.56,
+    "vel": 0.77,
+    "seed": 77148,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "small_pop",
+    "variant": 1,
+    "dur": 0.301,
+    "size": 0.39,
+    "vel": 0.66,
+    "seed": 77247,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "small_pop",
+    "variant": 2,
+    "dur": 0.32,
+    "size": 0.45,
+    "vel": 0.72,
+    "seed": 77266,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "small_pop",
+    "variant": 3,
+    "dur": 0.339,
+    "size": 0.51,
+    "vel": 0.78,
+    "seed": 77285,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "fireball",
+    "variant": 1,
+    "dur": 0.705,
+    "size": 0.52,
+    "vel": 0.72,
+    "seed": 77384,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "fireball",
+    "variant": 2,
+    "dur": 0.75,
+    "size": 0.58,
+    "vel": 0.78,
+    "seed": 77403,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "fireball",
+    "variant": 3,
+    "dur": 0.795,
+    "size": 0.64,
+    "vel": 0.84,
+    "seed": 77422,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "tight_blast",
+    "variant": 1,
+    "dur": 0.658,
+    "size": 0.54,
+    "vel": 0.74,
+    "seed": 77521,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "tight_blast",
+    "variant": 2,
+    "dur": 0.7,
+    "size": 0.6,
+    "vel": 0.8,
+    "seed": 77540,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "tight_blast",
+    "variant": 3,
+    "dur": 0.742,
+    "size": 0.66,
+    "vel": 0.86,
+    "seed": 77559,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "distant_rumble",
+    "variant": 1,
+    "dur": 1.316,
+    "size": 0.56,
+    "vel": 0.64,
+    "seed": 77658,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "distant_rumble",
+    "variant": 2,
+    "dur": 1.4,
+    "size": 0.62,
+    "vel": 0.7,
+    "seed": 77677,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "distant_rumble",
+    "variant": 3,
+    "dur": 1.484,
+    "size": 0.68,
+    "vel": 0.76,
+    "seed": 77696,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "shockwave_crack",
+    "variant": 1,
+    "dur": 0.78,
+    "size": 0.5,
+    "vel": 0.74,
+    "seed": 77795,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "shockwave_crack",
+    "variant": 2,
+    "dur": 0.83,
+    "size": 0.56,
+    "vel": 0.8,
+    "seed": 77814,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "shockwave_crack",
+    "variant": 3,
+    "dur": 0.88,
+    "size": 0.62,
+    "vel": 0.86,
+    "seed": 77833,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "electric_spark",
+    "variant": 1,
+    "dur": 0.329,
+    "size": 0.39,
+    "vel": 0.6,
+    "seed": 77932,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "electric_spark",
+    "variant": 2,
+    "dur": 0.35,
+    "size": 0.45,
+    "vel": 0.66,
+    "seed": 77951,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "electric_spark",
+    "variant": 3,
+    "dur": 0.371,
+    "size": 0.51,
+    "vel": 0.72,
+    "seed": 77970,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "steam_hiss",
+    "variant": 1,
+    "dur": 0.545,
+    "size": 0.5,
+    "vel": 0.66,
+    "seed": 78069,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "steam_hiss",
+    "variant": 2,
+    "dur": 0.58,
+    "size": 0.56,
+    "vel": 0.72,
+    "seed": 78088,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "steam_hiss",
+    "variant": 3,
+    "dur": 0.615,
+    "size": 0.62,
+    "vel": 0.78,
+    "seed": 78107,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "chain_rattle",
+    "variant": 1,
+    "dur": 0.517,
+    "size": 0.46,
+    "vel": 0.63,
+    "seed": 78206,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "chain_rattle",
+    "variant": 2,
+    "dur": 0.55,
+    "size": 0.52,
+    "vel": 0.69,
+    "seed": 78225,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "chain_rattle",
+    "variant": 3,
+    "dur": 0.583,
+    "size": 0.58,
+    "vel": 0.75,
+    "seed": 78244,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "door_creak",
+    "variant": 1,
+    "dur": 0.78,
+    "size": 0.57,
+    "vel": 0.66,
+    "seed": 78343,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "door_creak",
+    "variant": 2,
+    "dur": 0.83,
+    "size": 0.63,
+    "vel": 0.72,
+    "seed": 78362,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "door_creak",
+    "variant": 3,
+    "dur": 0.88,
+    "size": 0.69,
+    "vel": 0.78,
+    "seed": 78381,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "door_slam",
+    "variant": 1,
+    "dur": 0.62,
+    "size": 0.58,
+    "vel": 0.75,
+    "seed": 78480,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "door_slam",
+    "variant": 2,
+    "dur": 0.66,
+    "size": 0.64,
+    "vel": 0.81,
+    "seed": 78499,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "door_slam",
+    "variant": 3,
+    "dur": 0.7,
+    "size": 0.7,
+    "vel": 0.87,
+    "seed": 78518,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_scrape",
+    "variant": 1,
+    "dur": 0.583,
+    "size": 0.44,
+    "vel": 0.64,
+    "seed": 78617,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_scrape",
+    "variant": 2,
+    "dur": 0.62,
+    "size": 0.5,
+    "vel": 0.7,
+    "seed": 78636,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_scrape",
+    "variant": 3,
+    "dur": 0.657,
+    "size": 0.56,
+    "vel": 0.76,
+    "seed": 78655,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "single_drip",
+    "variant": 1,
+    "dur": 0.489,
+    "size": 0.34,
+    "vel": 0.58,
+    "seed": 78754,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "single_drip",
+    "variant": 2,
+    "dur": 0.52,
+    "size": 0.4,
+    "vel": 0.64,
+    "seed": 78773,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "single_drip",
+    "variant": 3,
+    "dur": 0.551,
+    "size": 0.46,
+    "vel": 0.7,
+    "seed": 78792,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "splash_small",
+    "variant": 1,
+    "dur": 0.451,
+    "size": 0.4,
+    "vel": 0.64,
+    "seed": 78891,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "splash_small",
+    "variant": 2,
+    "dur": 0.48,
+    "size": 0.46,
+    "vel": 0.7,
+    "seed": 78910,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "splash_small",
+    "variant": 3,
+    "dur": 0.509,
+    "size": 0.52,
+    "vel": 0.76,
+    "seed": 78929,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "splash_heavy",
+    "variant": 1,
+    "dur": 0.611,
+    "size": 0.59,
+    "vel": 0.69,
+    "seed": 79028,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "splash_heavy",
+    "variant": 2,
+    "dur": 0.65,
+    "size": 0.65,
+    "vel": 0.75,
+    "seed": 79047,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "splash_heavy",
+    "variant": 3,
+    "dur": 0.689,
+    "size": 0.71,
+    "vel": 0.81,
+    "seed": 79066,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "water_pour",
+    "variant": 1,
+    "dur": 0.846,
+    "size": 0.42,
+    "vel": 0.66,
+    "seed": 79165,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "water_pour",
+    "variant": 2,
+    "dur": 0.9,
+    "size": 0.48,
+    "vel": 0.72,
+    "seed": 79184,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "water_pour",
+    "variant": 3,
+    "dur": 0.954,
+    "size": 0.54,
+    "vel": 0.78,
+    "seed": 79203,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wet_splat",
+    "variant": 1,
+    "dur": 0.357,
+    "size": 0.49,
+    "vel": 0.68,
+    "seed": 79302,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wet_splat",
+    "variant": 2,
+    "dur": 0.38,
+    "size": 0.55,
+    "vel": 0.74,
+    "seed": 79321,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wet_splat",
+    "variant": 3,
+    "dur": 0.403,
+    "size": 0.61,
+    "vel": 0.8,
+    "seed": 79340,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "bubbles",
+    "variant": 1,
+    "dur": 0.583,
+    "size": 0.44,
+    "vel": 0.61,
+    "seed": 79439,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "bubbles",
+    "variant": 2,
+    "dur": 0.62,
+    "size": 0.5,
+    "vel": 0.67,
+    "seed": 79458,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "bubbles",
+    "variant": 3,
+    "dur": 0.657,
+    "size": 0.56,
+    "vel": 0.73,
+    "seed": 79477,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "glass_tap",
+    "variant": 1,
+    "dur": 0.432,
+    "size": 0.39,
+    "vel": 0.59,
+    "seed": 79576,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "glass_tap",
+    "variant": 2,
+    "dur": 0.46,
+    "size": 0.45,
+    "vel": 0.65,
+    "seed": 79595,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "glass_tap",
+    "variant": 3,
+    "dur": 0.488,
+    "size": 0.51,
+    "vel": 0.71,
+    "seed": 79614,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_tap",
+    "variant": 1,
+    "dur": 0.282,
+    "size": 0.34,
+    "vel": 0.59,
+    "seed": 79713,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_tap",
+    "variant": 2,
+    "dur": 0.3,
+    "size": 0.4,
+    "vel": 0.65,
+    "seed": 79732,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "wood_tap",
+    "variant": 3,
+    "dur": 0.318,
+    "size": 0.46,
+    "vel": 0.71,
+    "seed": 79751,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_tap",
+    "variant": 1,
+    "dur": 0.338,
+    "size": 0.34,
+    "vel": 0.59,
+    "seed": 79850,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_tap",
+    "variant": 2,
+    "dur": 0.36,
+    "size": 0.4,
+    "vel": 0.65,
+    "seed": 79869,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "metal_tap",
+    "variant": 3,
+    "dur": 0.382,
+    "size": 0.46,
+    "vel": 0.71,
+    "seed": 79888,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "pop_in",
+    "variant": 1,
+    "dur": 0.207,
+    "size": 0.34,
+    "vel": 0.59,
+    "seed": 79987,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "pop_in",
+    "variant": 2,
+    "dur": 0.22,
+    "size": 0.4,
+    "vel": 0.65,
+    "seed": 80006,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "pop_in",
+    "variant": 3,
+    "dur": 0.233,
+    "size": 0.46,
+    "vel": 0.71,
+    "seed": 80025,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ui_click",
+    "variant": 1,
+    "dur": 0.132,
+    "size": 0.29,
+    "vel": 0.59,
+    "seed": 80124,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ui_click",
+    "variant": 2,
+    "dur": 0.14,
+    "size": 0.35,
+    "vel": 0.65,
+    "seed": 80143,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "ui_click",
+    "variant": 3,
+    "dur": 0.148,
+    "size": 0.41,
+    "vel": 0.71,
+    "seed": 80162,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "lock_latch",
+    "variant": 1,
+    "dur": 0.376,
+    "size": 0.39,
+    "vel": 0.64,
+    "seed": 80261,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "lock_latch",
+    "variant": 2,
+    "dur": 0.4,
+    "size": 0.45,
+    "vel": 0.7,
+    "seed": 80280,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "lock_latch",
+    "variant": 3,
+    "dur": 0.424,
+    "size": 0.51,
+    "vel": 0.76,
+    "seed": 80299,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "paper_slide",
+    "variant": 1,
+    "dur": 0.395,
+    "size": 0.39,
+    "vel": 0.59,
+    "seed": 80398,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "paper_slide",
+    "variant": 2,
+    "dur": 0.42,
+    "size": 0.45,
+    "vel": 0.65,
+    "seed": 80417,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "paper_slide",
+    "variant": 3,
+    "dur": 0.445,
+    "size": 0.51,
+    "vel": 0.71,
+    "seed": 80436,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "micro_riser",
+    "variant": 1,
+    "dur": 0.658,
+    "size": 0.44,
+    "vel": 0.64,
+    "seed": 80535,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "micro_riser",
+    "variant": 2,
+    "dur": 0.7,
+    "size": 0.5,
+    "vel": 0.7,
+    "seed": 80554,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "micro_riser",
+    "variant": 3,
+    "dur": 0.742,
+    "size": 0.56,
+    "vel": 0.76,
+    "seed": 80573,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "sub_drop",
+    "variant": 1,
+    "dur": 0.799,
+    "size": 0.49,
+    "vel": 0.66,
+    "seed": 80672,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "sub_drop",
+    "variant": 2,
+    "dur": 0.85,
+    "size": 0.55,
+    "vel": 0.72,
+    "seed": 80691,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "sub_drop",
+    "variant": 3,
+    "dur": 0.901,
+    "size": 0.61,
+    "vel": 0.78,
+    "seed": 80710,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "page_turn",
+    "variant": 1,
+    "dur": 0.489,
+    "size": 0.39,
+    "vel": 0.62,
+    "seed": 80809,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "page_turn",
+    "variant": 2,
+    "dur": 0.52,
+    "size": 0.45,
+    "vel": 0.68,
+    "seed": 80828,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "page_turn",
+    "variant": 3,
+    "dur": 0.551,
+    "size": 0.51,
+    "vel": 0.74,
+    "seed": 80847,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "gulp",
+    "variant": 1,
+    "dur": 0.47,
+    "size": 0.37,
+    "vel": 0.56,
+    "seed": 80946,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "gulp",
+    "variant": 2,
+    "dur": 0.5,
+    "size": 0.43,
+    "vel": 0.62,
+    "seed": 80965,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "gulp",
+    "variant": 3,
+    "dur": 0.53,
+    "size": 0.49,
+    "vel": 0.68,
+    "seed": 80984,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "inhale",
+    "variant": 1,
+    "dur": 0.517,
+    "size": 0.44,
+    "vel": 0.59,
+    "seed": 81083,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "inhale",
+    "variant": 2,
+    "dur": 0.55,
+    "size": 0.5,
+    "vel": 0.65,
+    "seed": 81102,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "inhale",
+    "variant": 3,
+    "dur": 0.583,
+    "size": 0.56,
+    "vel": 0.71,
+    "seed": 81121,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "sigh",
+    "variant": 1,
+    "dur": 0.611,
+    "size": 0.42,
+    "vel": 0.54,
+    "seed": 81220,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "sigh",
+    "variant": 2,
+    "dur": 0.65,
+    "size": 0.48,
+    "vel": 0.6,
+    "seed": 81239,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "sigh",
+    "variant": 3,
+    "dur": 0.689,
+    "size": 0.54,
+    "vel": 0.66,
+    "seed": 81258,
+    "kind": "catalog",
+    "loop": false
+  },
+  {
+    "name": "sword_draw",
+    "variant": 1,
+    "dur": 0.611,
+    "size": 0.45,
+    "vel": 0.76,
+    "seed": 81357,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_draw",
+    "variant": 2,
+    "dur": 0.65,
+    "size": 0.51,
+    "vel": 0.82,
+    "seed": 81376,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_draw",
+    "variant": 3,
+    "dur": 0.689,
+    "size": 0.57,
+    "vel": 0.88,
+    "seed": 81395,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_clash",
+    "variant": 1,
+    "dur": 0.602,
+    "size": 0.51,
+    "vel": 0.78,
+    "seed": 81494,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_clash",
+    "variant": 2,
+    "dur": 0.64,
+    "size": 0.57,
+    "vel": 0.84,
+    "seed": 81513,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_clash",
+    "variant": 3,
+    "dur": 0.678,
+    "size": 0.63,
+    "vel": 0.9,
+    "seed": 81532,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_sheathe",
+    "variant": 1,
+    "dur": 0.592,
+    "size": 0.46,
+    "vel": 0.67,
+    "seed": 81631,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_sheathe",
+    "variant": 2,
+    "dur": 0.63,
+    "size": 0.52,
+    "vel": 0.73,
+    "seed": 81650,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "sword_sheathe",
+    "variant": 3,
+    "dur": 0.668,
+    "size": 0.58,
+    "vel": 0.79,
+    "seed": 81669,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "bow_release",
+    "variant": 1,
+    "dur": 0.414,
+    "size": 0.44,
+    "vel": 0.72,
+    "seed": 81768,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "bow_release",
+    "variant": 2,
+    "dur": 0.44,
+    "size": 0.5,
+    "vel": 0.78,
+    "seed": 81787,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "bow_release",
+    "variant": 3,
+    "dur": 0.466,
+    "size": 0.56,
+    "vel": 0.84,
+    "seed": 81806,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "arrow_impact",
+    "variant": 1,
+    "dur": 0.329,
+    "size": 0.44,
+    "vel": 0.72,
+    "seed": 81905,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "arrow_impact",
+    "variant": 2,
+    "dur": 0.35,
+    "size": 0.5,
+    "vel": 0.78,
+    "seed": 81924,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "arrow_impact",
+    "variant": 3,
+    "dur": 0.371,
+    "size": 0.56,
+    "vel": 0.84,
+    "seed": 81943,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "punch_heavy",
+    "variant": 1,
+    "dur": 0.414,
+    "size": 0.49,
+    "vel": 0.8,
+    "seed": 82042,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "punch_heavy",
+    "variant": 2,
+    "dur": 0.44,
+    "size": 0.55,
+    "vel": 0.86,
+    "seed": 82061,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "punch_heavy",
+    "variant": 3,
+    "dur": 0.466,
+    "size": 0.61,
+    "vel": 0.92,
+    "seed": 82080,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "punch_quick",
+    "variant": 1,
+    "dur": 0.301,
+    "size": 0.4,
+    "vel": 0.71,
+    "seed": 82179,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "punch_quick",
+    "variant": 2,
+    "dur": 0.32,
+    "size": 0.46,
+    "vel": 0.77,
+    "seed": 82198,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "punch_quick",
+    "variant": 3,
+    "dur": 0.339,
+    "size": 0.52,
+    "vel": 0.83,
+    "seed": 82217,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "armor_clank",
+    "variant": 1,
+    "dur": 0.705,
+    "size": 0.49,
+    "vel": 0.7,
+    "seed": 82316,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "armor_clank",
+    "variant": 2,
+    "dur": 0.75,
+    "size": 0.55,
+    "vel": 0.76,
+    "seed": 82335,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "armor_clank",
+    "variant": 3,
+    "dur": 0.795,
+    "size": 0.61,
+    "vel": 0.82,
+    "seed": 82354,
+    "kind": "combat",
+    "loop": false
+  },
+  {
+    "name": "owl_hoot",
+    "variant": 1,
+    "dur": 3.572,
+    "size": 0.49,
+    "vel": 0.64,
+    "seed": 82453,
+    "kind": "fauna",
+    "loop": false
+  },
+  {
+    "name": "owl_hoot",
+    "variant": 2,
+    "dur": 3.8,
+    "size": 0.55,
+    "vel": 0.7,
+    "seed": 82472,
+    "kind": "fauna",
+    "loop": false
+  },
+  {
+    "name": "owl_hoot",
+    "variant": 3,
+    "dur": 4.028,
+    "size": 0.61,
+    "vel": 0.76,
+    "seed": 82491,
+    "kind": "fauna",
+    "loop": false
+  },
+  {
+    "name": "crow_caw",
+    "variant": 1,
+    "dur": 2.632,
+    "size": 0.44,
+    "vel": 0.64,
+    "seed": 82590,
+    "kind": "fauna",
+    "loop": false
+  },
+  {
+    "name": "crow_caw",
+    "variant": 2,
+    "dur": 2.8,
+    "size": 0.5,
+    "vel": 0.7,
+    "seed": 82609,
+    "kind": "fauna",
+    "loop": false
+  },
+  {
+    "name": "crow_caw",
+    "variant": 3,
+    "dur": 2.968,
+    "size": 0.56,
+    "vel": 0.76,
+    "seed": 82628,
+    "kind": "fauna",
+    "loop": false
+  },
+  {
+    "name": "wind_breeze",
+    "variant": 1,
+    "dur": 8.0,
+    "size": 0.55,
+    "vel": 0.65,
+    "seed": 97000,
+    "kind": "catalog",
+    "loop": true
+  },
+  {
+    "name": "indoor_draft",
+    "variant": 1,
+    "dur": 8.0,
+    "size": 0.55,
+    "vel": 0.65,
+    "seed": 97137,
+    "kind": "catalog",
+    "loop": true
+  },
+  {
+    "name": "fire_hearth",
+    "variant": 1,
+    "dur": 8.0,
+    "size": 0.55,
+    "vel": 0.65,
+    "seed": 97274,
+    "kind": "catalog",
+    "loop": true
+  },
+  {
+    "name": "fire_torch",
+    "variant": 1,
+    "dur": 8.0,
+    "size": 0.55,
+    "vel": 0.65,
+    "seed": 97411,
+    "kind": "catalog",
+    "loop": true
+  },
+  {
+    "name": "stream",
+    "variant": 1,
+    "dur": 10.0,
+    "size": 0.55,
+    "vel": 0.65,
+    "seed": 97548,
+    "kind": "catalog",
+    "loop": true
+  },
+  {
+    "name": "night_crickets",
+    "variant": 1,
+    "dur": 10.0,
+    "size": 0.55,
+    "vel": 0.65,
+    "seed": 97685,
+    "kind": "catalog",
+    "loop": true
+  },
+  {
+    "name": "rain_foliage",
+    "variant": 1,
+    "dur": 10.0,
+    "size": 0.55,
+    "vel": 0.65,
+    "seed": 97822,
+    "kind": "catalog",
+    "loop": true
+  }
+]
