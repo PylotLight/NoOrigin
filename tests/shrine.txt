@@ -1,0 +1,12 @@
+# Five descents along the standard graph, then hold the 120% game camera.
+# frame kind code x y (Return = USB/SDL scancode 40)
+4 1 40 0 0
+5 2 40 0 0
+12 1 40 0 0
+13 2 40 0 0
+20 1 40 0 0
+21 2 40 0 0
+28 1 40 0 0
+29 2 40 0 0
+36 1 40 0 0
+37 2 40 0 0

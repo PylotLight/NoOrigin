@@ -74,3 +74,11 @@ fn CourierMotion.apply_recoil(mut m: CourierMotion, r: anim.Rig, mut joints: [an
         anim.turn_to(r, mut m.current, mut joints, j, q)
     }
 }
+
+// Damped start/stop weight shift, up to ~7 degrees. Input is actual
+// collision-driven velocity change over one simulation tick, not raw WASD.
+fn weight_lean(was: math.Vec3, delta: math.Vec3) -> math.Vec3 {
+    let goal = delta.scale(0.8)
+    if goal.length() > 0.12 { goal = goal.normalize_or_zero().scale(0.12) }
+    was.lerp(goal,1.0-(-kit.TICK*10.0).exp())
+}

@@ -1,0 +1,98 @@
+Q1 golden shrine, Linux cloud, pinned Bones 0.11.0 / Blood 0.0.28
+
+Command: sh tools/court.sh check
+ok: no_origin type checks (25.8 s), and its 96 recipes read well
+ok listed=0 picked=75 executed=75 passed=75 failed=0 skipped=0 refused=0
+ok: 42 tests pass in games/no_origin
+
+Command: python3 tools/check_shrine_kit.py
+Total 16062 triangles, 3808996 bytes; all 7 modules validated.
+
+Command: timeout 120 sh tools/rebake_gi.sh shrine
+Bake shrine: 2 cascades, spacing 0.70 m, centre 0,1.4,0
+Exit 124 (timeout while compiling scene_view-native; no staged or final BGI).
+Original and unchanged shrine.bgi SHA256:
+afd844bf33ebfb65ee82606fda6349b4dcb2f88b1589ed7e8c81419d5c183012
+
+Command: BONES_HEADLESS=1 BONES_DRAW=1 KIT_MENU=play BONES_SIZE=960x720 BONES_FRAMES=48 BONES_SCRIPT=tests/shrine.txt sh tools/court.sh play
+built build/agent/quality-shrine-shot/bin/no_origin
+[bones] This machine has no graphics card: the processor draws (llvmpipe (LLVM 19.1.7, 256 bits)), and Bones makes the picture plainer by itself. BONES_GPU=card shows what players with a card see, only slowly
+Ash: fitted courier and mantle loaded
+level: court.bgi lights the scene with 3 probe cascades
+level: 61 things, 61 built, 3037 ms (ground 1420, models 1093, things 287, ways 236)
+
+Command: BONES_HEADLESS=1 BONES_DRAW=0 KIT_MENU=play BONES_SIZE=640x480 BONES_FRAMES=48 BONES_SCRIPT=tests/shrine.txt [same built no_origin binary]
+Ash: fitted courier and mantle loaded
+level: court.bgi lights the scene with 3 probe cascades
+level: 61 things, 61 built, 1488 ms (ground 449, models 717, things 209, ways 111)
+level: narthex.bgi lights the scene with 2 probe cascades
+level: 18 things, 18 built, 290 ms (ground 94, models 64, things 102, ways 29)
+level: combat_cell.bgi lights the scene with 2 probe cascades
+level: 21 things, 21 built, 322 ms (ground 85, models 195, things 3, ways 37)
+level: junction.bgi lights the scene with 2 probe cascades
+level: 19 things, 19 built, 361 ms (ground 108, models 204, things 4, ways 44)
+level: root_vault.bgi lights the scene with 2 probe cascades
+level: 21 things, 21 built, 260 ms (ground 84, models 127, things 2, ways 46)
+level: shrine.bgi lights the scene with 2 probe cascades
+level: 27 things, 27 built, 470 ms (ground 280, models 159, things 3, ways 27)
+Exit 0; the standard route reached shrine, all 27 things built.
+
+Command: same native executable / 14 frames / accelerated Return-only route / BONES_DRAW=1 BONES_GPU=software BONES_LAZY=1 BONES_SIZE=640x360 BONES_SHOT=/tmp/noorigin-golden-shrine-fast.png
+[bones] This machine has no graphics card: the processor draws (llvmpipe (LLVM 19.1.7, 256 bits)), and Bones makes the picture plainer by itself. BONES_GPU=card shows what players with a card see, only slowly
+[bones] without WebGPU particles of `vfx` are moved by the processor, and those with `collide scene` meet only the ground
+Ash: fitted courier and mantle loaded
+level: cannot load court.bgi, using sky lighting
+level: 61 things, 61 built, 1172 ms (ground 368, models 611, things 119, ways 73)
+level: cannot load narthex.bgi, using sky lighting
+level: 18 things, 18 built, 14402 ms (ground 14237, models 57, things 76, ways 31)
+level: cannot load combat_cell.bgi, using sky lighting
+level: 21 things, 21 built, 301 ms (ground 101, models 159, things 3, ways 36)
+level: cannot load junction.bgi, using sky lighting
+level: 19 things, 19 built, 308 ms (ground 181, models 86, things 5, ways 35)
+level: cannot load root_vault.bgi, using sky lighting
+level: 21 things, 21 built, 290 ms (ground 87, models 145, things 4, ways 53)
+level: cannot load shrine.bgi, using sky lighting
+level: 27 things, 27 built, 527 ms (ground 313, models 184, things 3, ways 25)
+Exit 0, real 640x360 software fallback frame captured. GI unavailable by design in this fallback; arrival overlay and camera settling compromise visual comparison.
+
+Completed regular software GPU gameplay capture (960x720, 48 frames):
+built build/agent/quality-shrine-shot/bin/no_origin
+[bones] This machine has no graphics card: the processor draws (llvmpipe (LLVM 19.1.7, 256 bits)), and Bones makes the picture plainer by itself. BONES_GPU=card shows what players with a card see, only slowly
+Ash: fitted courier and mantle loaded
+level: court.bgi lights the scene with 3 probe cascades
+level: 61 things, 61 built, 3037 ms (ground 1420, models 1093, things 287, ways 236)
+level: narthex.bgi lights the scene with 2 probe cascades
+level: 18 things, 18 built, 429 ms (ground 85, models 176, things 126, ways 41)
+level: combat_cell.bgi lights the scene with 2 probe cascades
+level: 21 things, 21 built, 333 ms (ground 94, models 148, things 7, ways 83)
+level: junction.bgi lights the scene with 2 probe cascades
+level: 19 things, 19 built, 269 ms (ground 113, models 109, things 7, ways 38)
+level: root_vault.bgi lights the scene with 2 probe cascades
+level: 21 things, 21 built, 373 ms (ground 179, models 135, things 13, ways 44)
+level: shrine.bgi lights the scene with 2 probe cascades
+level: 27 things, 27 built, 471 ms (ground 289, models 149, things 3, ways 27)
+Exit 0; real frame saved, old probe volume loaded. Not production hardware. Large arrival particles, dark floor and camera framing are remaining defects.
+
+Visual QA investigated very dark slate in the above pre-correction game frames.
+Packed dry slate sample was RGB (24,31,35), evidence of double sRGB decode.
+Corrected generator writes encoded sRGB RGB atlas, normal and ORM stay linear.
+Command: python3 tools/check_shrine_kit.py (adds raw PNG pixel regression guard)
+Total 16062 triangles, 4019668 bytes; all 7 modules validated.
+
+Command: same native executable / 54 frames / BONES_DRAW=1 BONES_GPU=software BONES_LAZY=1 BONES_SIZE=800x450 BONES_SCRIPT=tests/shrine_settled.txt
+[bones] This machine has no graphics card: the processor draws (llvmpipe (LLVM 19.1.7, 256 bits)), and Bones makes the picture plainer by itself. BONES_GPU=card shows what players with a card see, only slowly
+[bones] without WebGPU particles of `vfx` are moved by the processor, and those with `collide scene` meet only the ground
+Ash: fitted courier and mantle loaded
+level: cannot load court.bgi, using sky lighting
+level: 61 things, 61 built, 1608 ms (ground 481, models 759, things 219, ways 147)
+level: cannot load narthex.bgi, using sky lighting
+level: 18 things, 18 built, 332 ms (ground 155, models 63, things 87, ways 25)
+level: cannot load combat_cell.bgi, using sky lighting
+level: 21 things, 21 built, 201 ms (ground 69, models 100, things 4, ways 27)
+level: cannot load junction.bgi, using sky lighting
+level: 19 things, 19 built, 266 ms (ground 162, models 72, things 3, ways 28)
+level: cannot load root_vault.bgi, using sky lighting
+level: 21 things, 21 built, 170 ms (ground 81, models 58, things 2, ways 27)
+level: cannot load shrine.bgi, using sky lighting
+level: 27 things, 27 built, 481 ms (ground 281, models 164, things 3, ways 31)
+Exit 0. Corrected atlas visible in matched software fallback shot: slate bands and inlay now distinguishable. No GI in this fallback. Huge persistent gold arrival effect and spawn camera framing remain issues.

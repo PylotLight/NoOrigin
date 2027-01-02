@@ -1,0 +1,10 @@
+about Dark damp mortar beneath the worn shrine flags, no competing tile grid
+size = 2
+depth = 0.016
+broad = fbm(4, octaves=3)
+fine = fbm(19, octaves=4)
+moss = smooth(broad*0.8+fine*0.2, 0.66, 0.86)
+base = ramp(broad, #222d36, #33434b, #48595c)
+color = mix(base*(0.88+fine*0.19), #4a6253, moss*0.55)
+height = 0.32+broad*0.08+fine*0.06
+rough = 0.90-moss*0.13

@@ -31,7 +31,8 @@ fn Game.record_blade(mut g: Game) {
     }
     let n = std.num.min(g.trail.count, 6u64)
     for i in 0..n { g.trail.samples[n-i] = g.trail.samples[n-i-1] }
-    g.trail.samples[0] = BladePass { at: g.weapon_point(edge_length(g.weapon)*0.71), edge: g.weapon_point(edge_length(g.weapon)) }
+    let q = g.moves.curr_staff_q.slerp(g.contacts.hero_hold.q,g.contacts.hero_hold.weight())
+    g.trail.samples[0] = BladePass { at: g.weapon_point_q(edge_length(g.weapon)*0.71,q), edge: g.weapon_point_q(edge_length(g.weapon),q) }
     g.trail.count = n + 1
 }
 

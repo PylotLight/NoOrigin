@@ -232,6 +232,7 @@ struct CourierMotion {
     // a relaxed lantern bend while keeping full organic shoulder/arm swing.
     walker: anim.Walker = anim.Walker { grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
     lantern: LanternSwing = LanternSwing {}
+    weight_lean: math.Vec3 = math.Vec3.ZERO
     recoil_dir: math.Vec3 = math.Vec3.ZERO
     recoil_age: u32 = 18
     crossing: f32 = 0.0
@@ -469,7 +470,10 @@ fn CourierMotion.tick(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], 
 }
 
 fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], pos: math.Vec3, velocity: math.Vec3, age: u32, dodge: motion.Dodge) {
+    let before = m.lantern.travel
+    let fresh = m.lantern.rest
     m.lantern.tick(velocity)
+    m.weight_lean = weight_lean(m.weight_lean,if fresh { math.Vec3.ZERO } else { m.lantern.travel.sub(before) })
     m.prev_staff_q = m.curr_staff_q
     m.prev_guard = m.guard
     m.guard += ((if m.blocking { 1.0f32 } else { 0.0 }) - m.guard) * 0.32
@@ -506,6 +510,15 @@ fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: 
         m.face.pose(r, mut m.current, mut joints)
         m.cross_step(r, mut joints, legs)
         m.plant(r, mut joints, age)
+        // Only the idle/moving torso leans into acceleration or brakes.
+        // The authored combat windup and leg locks remain unchanged.
+        if age >= m.period && m.cast_age >= motion.CAST_PERIOD && !m.blocking {
+            let local = math.Quat.from_rotation_y(-m.face.yaw).mul_vec3(m.weight_lean)
+            let bend = math.Quat.from_rotation_z(-local.x).mul(math.Quat.from_rotation_x(local.z))
+            let spine = r.of(anim.SPINE).to_u64()
+            let q = bend.mul(joints[spine].q)
+            anim.turn_to(r,mut m.current,mut joints,spine,q)
+        }
         m.apply_recoil(r, mut joints)
         m.apply_upper_body(r, mut joints, age)
         if m.swap_left > 0 {
@@ -522,6 +535,7 @@ fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: 
 
 fn Game.spawn_motion(mut g: Game) {
     g.live_mantle.sim.reset()
+    g.contacts.reset()
     let pos = g.hero.body.pos
     let yaw = g.hero.yaw
     g.moves.walker = anim.Walker { at: pos, yaw, grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
@@ -540,6 +554,7 @@ fn Game.spawn_motion(mut g: Game) {
     g.moves.blocking = false
     g.moves.crossing = 0.0
     g.moves.lantern = LanternSwing {}
+    g.moves.weight_lean = math.Vec3.ZERO
     g.moves.recoil_age = 18
     g.moves.pass = 0.0
     g.moves.guard = 0.0
@@ -604,8 +619,8 @@ fn Game.step_courier(mut g: Game, go: math.Vec3, aim_yaw: f32) {
     g.hero.yaw = g.moves.face.yaw
     g.moves.blocking = g.blocking
     g.moves.tick_with_dodge(g.hero.look.rig, mut g.hero.look.world, feet, v, g.strike.age, g.dodge)
+    // Presentation holds are applied only after damage and contact tests.
     g.hero.look.pose = g.moves.current.clone()
-    g.hero.look.settle(feet, g.hero.yaw)
 }
 
 fn Game.courier_at(g: Game, alpha: f32) -> math.Vec3 {
@@ -620,8 +635,10 @@ fn Game.courier_stand(g: Game) -> math.Mat4 {
 
 fn Game.film_courier(mut g: Game, world: phys.World) {
     let skip = g.hero.body.body
+    let at = g.courier_at(g.k.alpha())
+    let shrine = !g.in_court && g.room_at.to_u64() < g.walk.len() && g.walk[g.room_at] == "room.shrine"
     let who = seq.Subject {
-        pos: g.courier_at(g.k.alpha()),
+        pos: if shrine { shrine_focus(at) } else { at },
         yaw: g.hero.yaw,
         size: math.Vec3.new(0.6, g.hero.body.d.height, 0.4),
         vel: g.hero.body.vel,
@@ -633,8 +650,9 @@ fn Game.film_courier(mut g: Game, world: phys.World) {
 
 fn Game.draw_courier(mut g: Game) -> math.Mat4 {
     let at = g.courier_stand()
+    let flash = g.k.settings.extra("hit_flash") * (if g.k.settings.access.reduced_motion { 0.3f32 } else { 1.0 })
     g.hero.look.tint = if g.hurt_flash > 0 {
-        math.Vec4.new(1.8, 0.55, 0.45, 1.0)
+        math.Vec4.ONE.lerp(math.Vec4.new(1.8, 0.55, 0.45, 1.0),flash)
     } else if g.dodge.invulnerable() {
         math.Vec4.new(1.16, 1.22, 1.36, 1.0)
     } else {

@@ -41,3 +41,10 @@ test "live mantle pins to the posed Ash chest and stays bounded through sprint a
         assert sim.body.bodies.len() == 0 && sim.last_joints.len() == 0
     }
 }
+
+test "cloth collider impulses remain bounded at an abrupt pose discontinuity" {
+    let cap = mantle_velocity(math.Vec3.new(30.0,10.0,-12.0))
+    assert (cap.length()-12.0).abs() < 0.001
+    let small = math.Vec3.new(0.04,0.0,0.0)
+    assert mantle_velocity(small).distance(small.scale(1.0/kit.TICK)) < 0.001
+}
