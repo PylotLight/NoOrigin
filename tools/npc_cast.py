@@ -163,7 +163,8 @@ class Actor:
         # original compact UV swatches, not photographs/noise on skin.
         if k in ('coat','fold','apron','cloth','trim','belt','boots'):
             n=64;im=bpy.data.images.new(self.kind+'_'+k+'_Paint',width=n,height=n,alpha=False)
-            # Blender pixels are linear; the packed PNG will be encoded as sRGB.
+            # Byte-backed image packing preserves the supplied numeric channels.
+            # Base-color PNGs must contain sRGB values; the runtime decodes once.
             pixels=array('f')
             for y in range(n):
                 for x in range(n):
@@ -172,7 +173,7 @@ class Actor:
                     fiber=.012*cos(tau*(u*19+v*3))+.009*sin(tau*(v*13+u*1.8))
                     if k=='apron' and self.kind=='maren': shape+=.035*cos(tau*(v*4+.12*sin(tau*u)))
                     fac=shape+fiber
-                    pixels.extend(tuple(lin(min(1,max(0,c*fac))) for c in rgb)+(1,))
+                    pixels.extend(tuple(min(1,max(0,c*fac)) for c in rgb)+(1,))
             im.pixels.foreach_set(pixels);im.pack();tex=m.node_tree.nodes.new('ShaderNodeTexImage');tex.image=im
             m.node_tree.links.new(tex.outputs['Color'],p.inputs['Base Color'])
         return m

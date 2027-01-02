@@ -40,8 +40,8 @@ recipe.
 
 | Id | Kind | Name | Light | Role |
 |---|---|---|---|---|
-| `region.emberhollow` | Village | **Emberhollow** | warm hearth, lantern amber | The sanctuary: crooked timber, worn cobbles, a cold great brazier. A place the player wants to preserve, not a menu between runs. |
-| `region.underchapel` | Crypt | **The Underchapel** | cold teal, bioluminescence | The drowned chapel under the hill: layered stone, roots through the floor, isolated torchlight. Deep, personal, readable. |
+| `region.emberhollow` | Village | **Orravel** | warm hearth, lantern amber | The sanctuary: crooked timber, worn cobbles, a cold great brazier. A place the player wants to preserve, not a menu between runs. |
+| `region.underchapel` | Crypt | **Nereth** | cold teal, bioluminescence | The drowned chapel under the hill: layered stone, roots through the floor, isolated torchlight. Deep, personal, readable. |
 
 ### The crypt room graph (authored first, procedural later)
 

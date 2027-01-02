@@ -14,7 +14,7 @@ Narrative premise, cast and endings: [STORY.md](STORY.md). Rules of voice:
 
 ## Level 0 — the world in one sentence
 
-**The Ebblands:** one vale, one hill, and the edges of the map the jam will
+**Auvren:** one vale, one hill, and the edges of the map the jam will
 not fill — a country where the language that held things in place went
 unused, and the water followed.
 
@@ -25,23 +25,21 @@ unused, and the water followed.
                      "the cold holds hardest here,
                       because someone held it"
                             │
-   THE CHALK REACH ─────────┼──────────── REEDWATER
+   SEREV ─────────┼──────────── RELLUN
    (west) downland, sheep,  │            (east) flooded fen,
    standing stones with     │            eel traps, villages
    half-spoken words        │            on mounds
                             │
-        ══════════════ THE EBBLANDS VALE ══════════════
+        ══════════════ AUVREN VALE ══════════════
                             │
               ┌─────────────┴─────────────┐
               │                           │
-        EMBERHOLLOW                  WARDEN HILL
-        (the village)                (the hill the chapel
-                                      sits under; named
-                                      after it, not the
-                                      other way round)
+        ORRAVEL                  VESSAN
+        (the village)                (wooded hill above
+                                      the hidden chapel)
                                             │
                                             ▼
-                                      THE UNDERCHAPEL
+                                      NERETH
                                       (the drowned chapel:
                                       narthex → nave →
                                       vault/vestry/shrine →
@@ -50,7 +48,7 @@ unused, and the water followed.
 
 | Zone | Depth | Parent | What it is |
 |---|---|---|---|
-| `zone.ebblands` | 0 | — | The world slice. The name is a tide, not a metaphor. |
+| `zone.ebblands` | 0 | — | The world slice. The drowned vale recalls a vanished tide. |
 | `zone.emberhollow` | 1 | ebblands | The village: a place the player wants to preserve. |
 | `zone.warden_hill` | 1 | ebblands | The capel gate, the pilgrim stair, the hole in the hill road. |
 | `zone.reedwater` | 1 | ebblands | Future zone: the vale's neighbours, cheese and warnings. |
@@ -59,13 +57,13 @@ unused, and the water followed.
 
 ## Level 2 — the zones inside each region
 
-- **Emberhollow** → `hearth` (the hearth green), `row` (lantern row and the
+- **Orravel** → `hearth` (the hearth green), `row` (lantern row and the
   hill road), `works` (the workshop and practice yard).
-- **Warden Hill** → `gate` (the capel gate and pilgrim stair).
-- **The Underchapel** → `narthex`, `nave`, `vault` (root vault), `vestry`
-  (sunken vestry), `shrine` (shrine pool), `sanctum` (the cantor's sanctum).
+- **Vessan** → `gate` (the capel gate and pilgrim stair).
+- **Nereth** → `narthex`, `nave`, `vault` (root vault), `vestry`
+  (sunken vestry), `shrine` (shrine pool), `sanctum` (Ossair, the cantor's sanctum).
 
-The Underchapel is a church over a shrine over something older: three glyph
+Nereth is a church over a shrine over something older: three glyph
 scripts, three eras. **Depth is vocabulary** — what answers at each stratum
 is in DEPTH_TIERS:
 
@@ -81,11 +79,11 @@ Twenty-one places. Each card: **detail** (the one specific thing), **secret**
 (the one secret), **hooks** (what the systems read). Full data in
 `PLACES`; here are the cards that carry the game:
 
-### Emberhollow
+### Orravel
 
 - **The great brazier** — *detail:* the old fire's soot-ring is still bright
   where the ward was last renewed; the ring is the ledger's oldest mark.
-  *secret:* stage-one light is visible from Reedwater on a clear night.
+  *secret:* stage-one light is visible from Rellun on a clear night.
 - **Maren's hearth and workshop** — *detail:* the ward-renewal ledger,
   twenty winters of marks, no paid-in-full column. *secret:* her mentor's
   mark is on the arch's list, not the ledger's; she counts the arch instead.
@@ -106,7 +104,7 @@ Twenty-one places. Each card: **detail** (the one specific thing), **secret**
   ward-heat, and it smokes the west door. *secret:* blueprints need a mark
   from below; Maren can read them, she cannot guess them.
 
-### Warden Hill
+### Vessan
 
 - **The capel gate** — *detail:* the lintel carries a held sentence no one
   reads: STAY, in the chapel's own script. *secret:* read it aloud with a
@@ -115,7 +113,7 @@ Twenty-one places. Each card: **detail** (the one specific thing), **secret**
   stumps are worn smooth on one side, from being held. *secret:* the flooded
   step hides the STAY fragment and the long-wick mark; both are patient.
 
-### The Underchapel
+### Nereth
 
 - **The chapel threshold** — *detail:* the door is gone; the frame is a held
   sentence with the held part missing. *secret:* the cantor trims the water
@@ -147,9 +145,9 @@ Twenty-one places. Each card: **detail** (the one specific thing), **secret**
 
 ### Beyond the jam's edge (future zones)
 
-- **The mound villages** (Reedwater) — eel traps on a smuggler's tide-road;
+- **The mound villages** (Rellun) — eel traps on a smuggler's tide-road;
   they know the brazier's stage-one light by heart.
-- **The half-spoken stones** (Chalk Reach) — the shepherds read them as
+- **The half-spoken stones** (Serev) — the shepherds read them as
   weather; the words are an older copy of the ledger.
 - **The held cold** (Winter Line) — the cold holds hardest here because
   someone held it; the rimecap economy starts on this ridge.

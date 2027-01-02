@@ -529,3 +529,11 @@ test "loot rolls follow weights and never pick a parked slot" {
 test "the content version is stamped" {
     assert content_version() == CONTENT_VERSION && CONTENT_VERSION.len() > 0
 }
+
+test "approved place names are consistent in the atlas and gameplay regions" {
+    for (id, name) in [("zone.ebblands","Auvren"),("zone.emberhollow","Orravel"),("zone.warden_hill","Vessan"),("zone.underchapel","Nereth"),("zone.underchapel.sanctum","Ossair"),("zone.reedwater","Rellun"),("zone.chalk_reach","Serev")] {
+        assert ZONES.any({ z => z.id == id && z.name == name })
+    }
+    assert REGIONS.any({ r => r.id == "region.emberhollow" && r.name == "Orravel" })
+    assert REGIONS.any({ r => r.id == "region.underchapel" && r.name == "Nereth" })
+}

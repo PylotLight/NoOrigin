@@ -1,0 +1,13 @@
+model wayside_ridge ground=no
+style detail=0
+// Low, layered silhouette behind the near trees. Facets are deliberately
+// broad so the far plane reads as a landscape rather than more props.
+material shale = stone color=#25313d scale_tex=4
+ridge1: rock 4.0 at=(-15,1.0,-2.0) scale=(1.8,1.25,0.7) seed=11 mat=shale color=#283849
+ridge2: rock 4.0 at=(-7.8,0.5,-2.6) scale=(1.7,1.55,0.8) seed=23 mat=shale color=#233244
+ridge3: rock 4.0 at=(0,0.7,-3.0) scale=(2.0,0.82,0.9) seed=31 mat=shale color=#263848
+ridge4: rock 4.0 at=(8.4,1.2,-1.9) scale=(1.8,1.4,0.7) seed=67 mat=shale color=#253542
+ridge5: rock 4.0 at=(16.6,0.4,-3.2) scale=(1.7,1.16,0.7) seed=81 mat=shale color=#253341
+slope1: rock 3.1 at=(-11.4,0.4,0.1) scale=(2.4,0.85,1.0) seed=14 mat=shale color=#192a35
+slope2: rock 3.0 at=(-0.2,0.4,1.0) scale=(2.0,0.65,0.8) seed=37 mat=shale color=#1d2d39
+slope3: rock 3.6 at=(11.8,0.5,-0.2) scale=(2.4,0.83,0.7) seed=61 mat=shale color=#192a35

@@ -1,0 +1,7 @@
+# Start title at 640x360 without a running round. A real menu Enter begins
+# the court; a second Enter deliberately descends only after release.
+# frame kind code x y
+12 1 40 0 0
+13 2 40 0 0
+20 1 40 0 0
+21 2 40 0 0

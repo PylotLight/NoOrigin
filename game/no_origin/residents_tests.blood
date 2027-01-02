@@ -1,0 +1,45 @@
+namespace no_origin
+
+test "each resident's day advances deterministically and wraps" {
+    assert resident_stop(.Maren,0).activity == .Tend
+    assert resident_stop(.Maren,1000).activity == .Work
+    assert resident_stop(.Maren,2400).activity == .Rest
+    assert resident_stop(.Maren,RESIDENT_DAY).activity == .Tend
+    assert resident_stop(.Pell,0).activity == .Inspect
+    assert resident_stop(.Pell,1100).activity == .Patrol
+    assert resident_stop(.Pell,2400).activity == .Rest
+}
+
+test "Maren choices branch, remember advice and return without granting a quest" {
+    let facts = ResidentFacts {}
+    let d = Dialogue { open: true, speaker: .Maren }
+    let p = sim.new_pack()
+    assert dialog_page(d,facts,p).choices.len() == 3
+    assert !d.choose(mut facts,p,9)
+    assert d.choose(mut facts,p,0)
+    assert d.node == 1 && facts.heard_roots
+    assert d.choose(mut facts,p,0)
+    assert d.node == 0 && d.open
+    assert d.choose(mut facts,p,1)
+    assert d.node == 2 && facts.heard_archive
+    assert d.choose(mut facts,p,1)
+    assert !d.open
+    assert p.beat_count == 0 && p.knowledge_count == 0
+}
+
+test "Pell explains the ward and crafting progress unlocks specific dialogue" {
+    let facts = ResidentFacts {}
+    let d = Dialogue { open: true, speaker: .Pell, node: 10 }
+    let p = sim.new_pack()
+    assert d.choose(mut facts,p,0)
+    assert d.node == 11 && facts.heard_ward
+    assert d.choose(mut facts,p,0)
+    assert d.node == 10
+    assert d.choose(mut facts,p,1)
+    assert d.node == 12 && facts.heard_archive
+    d = Dialogue { open: true, speaker: .Maren, node: 0 }
+    p.known_count = 1
+    assert dialog_page(d,facts,p).choices.len() == 4
+    assert d.choose(mut facts,p,2)
+    assert d.node == 3
+}

@@ -8,9 +8,15 @@
 
 [Golden-room production pass](docs/GOLDEN_ROOM_PASS.md) · new authored shrine, elemental FX, original sound palette, contact feedback, ice and quality controls.
 
+## Play No Origin
+
+[Live title](docs/TITLE_SCENE.md) · [Orravel, Vessan and Nereth surface route](docs/VILLAGE_SURFACE.md) · [Playable opening roadmap](docs/PLAYABLE_INTRO_ROADMAP.md) · [World naming](docs/WORLD_NAMES.md) · [Night lighting and fire](docs/NIGHT_LIGHTING.md) · [Terrain traversal](docs/TERRAIN_TRAVERSAL.md) · [Residents](docs/ORRAVEL_RESIDENTS.md).
+
+The ordinary title **Begin** opens the walkable village and woodland path. Walk to the cave and press E near the door to enter Nereth. E near the entrance in the narthex returns to the village. The trail climbs about 6.5m; walk low steps and use Q on a suitable static ledge. Maren and Pell follow actual routines; T opens a nearby conversation and number keys or click choose a reply. Quest and crafting progression remain work-in-progress.
+
 ## Play the 3D movement test
 
-On the configured Mac, run `sh tools/court.sh` from the repository root. This builds and opens the native Bones game. Enter starts play. Move with WASD or arrows and hold Shift to run. Move the mouse to face the cursor independently of travel. Click or press J to swing in that direction. Before the first mouse movement, the courier faces the direction of travel. C toggles the mantle and Esc pauses.
+On the configured Mac, run `NOORIGIN_COURT=1 sh tools/court.sh` from the repository root to open the original test court via the title. Enter starts play. Move with WASD or arrows and hold Shift to run. Move the mouse to face the cursor independently of travel. Click or press J to swing in that direction. Before the first mouse movement, the courier faces the direction of travel. C toggles the mantle and Esc pauses.
 
 **F3** toggles the performance readout. **F4** adds recent p95/p99, GPU timing when available, quality tier and render scale. The Graphics settings tab has optional temporal antialiasing; Hits has camera shake and flash intensity. Every half second it shows average FPS, mean frame time and the slowest frame in that window. These are intervals between pictures, including presentation waits. They do not measure GPU execution time alone.
 

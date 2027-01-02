@@ -1,0 +1,372 @@
+// Walkable surface village: cabin clearing -> lantern path -> pine forest ->
+// closed cave door. Its display name belongs to narrative data, not asset IDs.
+scene emberhollow min=-36,-5,-42 max=36,29,27
+
+entity air
+  sun azimuth=300 height=-12 power=0.04 color=#9aaed2 width=5 contact=0.30
+  sky look=moonlit black=0.40 fog=0.020 fog_near=#273c4b fog_far=#101a29 exposure=1.1 roofs=0.15 ao=0.46 ao_radius=0.42
+
+// Real 201x201 native heightfield, 0.5m samples. The small cottage clearing
+// stays near level, then the actual ground climbs more than six metres
+// along the forest trail. The surrounding hills rise higher than the road.
+entity ground at=0,0,7
+  terrain size=100 relief=10 scale=25 flat=8 seed=220 color=#34463c second=#243731
+  material say=grass
+  cover kind=forest thick=0.65 height=0.18 flowers=0.18 stones=0.52 reach=44
+  vary how=none
+
+entity village_lane
+  path points=0,16;0,12;0,7;0.2,2;1.2,-4;2.1,-9 width=2.8 of=cobbles color=#777063
+entity forest_trail
+  path points=2.1,-9;1.9,-13;0.3,-17;0,-22.55;0,-24.1 width=2.45 of=stones color=#6b6c64
+entity hearth_path
+  path points=0,6;-2.15,5.7;-5.6,5.7 width=1.35 of=stones color=#7c786b
+entity workshop_path
+  path points=0.6,-1.0;3.3,-1.8;5.8,-2.0 width=1.65 of=cobbles color=#756b5d
+
+entity start at=0,0.14,12 yaw=0
+  spawn who=player
+entity return at=0,6.330,-21.4 yaw=180
+  spawn who=return
+
+// Side-on buildings leave the northbound route open and the player visible.
+entity west_cottage at=-7.1,0,8.7 yaw=90
+  building kind=cottage style=timber seed=37 storeys=1
+  place on ground
+entity east_cottage at=7.5,0,8.1 yaw=-90
+  building kind=cottage style=nordic seed=29 storeys=1
+  place on ground
+entity west_longhouse at=-8.0,0,-1.7 yaw=90
+  building kind=cottage style=timber seed=11 storeys=1
+  place on ground
+entity workshop at=8.1,0,-1.7 yaw=-90
+  building kind=smithy style=stone seed=8 storeys=1
+  place on ground
+
+// Warm windows/lantern-row contrast with cool forest. Only the near hearth
+// and the final cave lamp request local shadows; no fake baked GI references.
+entity window_west at=-4.6,1.6,8.7 tags=ghost
+  light point power=10 range=5.0 color=#ffb36a shadow=no
+entity window_east at=4.8,1.6,8.1 tags=ghost
+  light point power=10 range=5.0 color=#ffbd7e shadow=no
+entity workshop_window at=5.1,1.73,-1.7 tags=ghost
+  light point power=9 range=5 color=#ffb96c shadow=no
+
+entity hearth_anchor at=-2.65,0,5.15 tags=hearth_anchor
+  model file=village_hearth.txt
+entity hearth_fire at=-2.65,0.31,5.15 tags=ghost,beacon_flame
+  effect name=beacon_flame file=beacon_flame.vfx play=no
+  light point power=17.5 range=5.8 color=#ff983c offset=0,0.55,0 shadow=yes contact=0.24
+  script name=flicker amount=0.09
+entity maren_anchor at=-2.3,0,6.5 yaw=30 tags=ghost,maren_anchor
+entity pell_anchor at=2.8,0.382,-4.7 yaw=180 tags=ghost,pell_anchor
+// The gather demo finds stock by entity ID. Keep its visible plant patch
+// beside the lane; hidden model registration is a different entity.
+entity stock at=2.5,0,6.15 tags=ghost
+  model file=root_spores.txt
+
+prefab lane_lamp power=7 casts=no
+  entity stone
+    model file=shrine/brazier.glb
+    vary how=none
+  entity flame at=0,1.32,0 tags=ghost,beacon_flame
+    effect name=beacon_flame file=beacon_flame.vfx play=no
+    light point power=$power range=5.7 color=#ffac69 offset=0,0.54,0 shadow=$casts contact=0.15
+    script name=flicker amount=0.08
+end
+entity south_lamp of=lane_lamp at=2.6,0,10.1
+entity northern_lamp of=lane_lamp at=-2.0,0.152,-3.4
+entity way_lamp of=lane_lamp at=4.0,2.389,-11.1
+entity cave_lamp of=lane_lamp at=-2.4,6.15,-21.8 power=12 casts=yes
+
+// Workshop storage and practice corner: optional progression from the
+// ordinary walk-up step to a clear, low static ledge. All roofs/props are
+// away from the tops and the main route remains open.
+entity practice_step at=4.1,0,3.1 tags=practice
+  mesh box size=0.85,0.22,1.20 color=#777069
+  material say=stone
+entity practice_crate at=5.45,0,3.1 tags=practice
+  model file=village_practice_crate.txt with="h=0.62 w=1.15 d=1.20"
+  vary how=none
+entity practice_high at=6.85,0,3.1 tags=practice
+  model file=village_practice_crate.txt with="h=0.8 w=1.30 d=1.35"
+  vary how=none
+
+// Tall foliage is kept several metres off the deliberate camera/readability
+// corridor. Hand-authored specimens form a forest edge; native groves
+// beyond it add believable wind, different heights and leafy depth.
+entity grove_west tags=soft at=-15,0,-16
+  plants kinds="pine 3,spruce 2,fern 0.8,bush 0.6" spacing=4.6 thick=0.65 bare=0.26 size=0.85 solid=yes reach=11 seed=78
+entity grove_east tags=soft at=16,0,-15
+  plants kinds="pine 2,spruce 3,fern 0.8,bush 0.6" spacing=4.5 thick=0.63 bare=0.27 size=0.85 solid=yes reach=11 seed=93
+entity pines_beyond at=0,0,-33 tags=soft
+  plants kinds="spruce 3,pine 2,bush 0.4" spacing=4.4 thick=0.60 bare=0.27 size=0.95 solid=yes reach=10 seed=191
+
+entity pine_00 at=-6.4,0,-9.8 yaw=24 scale=1.0
+  model file=village_pine.txt
+  place on ground
+entity pine_01 at=-8.9,0,-13.8 yaw=60 scale=0.93
+  model file=village_pine.txt
+  place on ground
+entity pine_02 at=-5.9,0,-16.5 yaw=107 scale=0.84
+  model file=village_pine.txt
+  place on ground
+entity pine_03 at=-10.4,0,-19.3 yaw=19 scale=1.17
+  model file=village_pine.txt
+  place on ground
+entity pine_04 at=-6.9,0,-21.9 yaw=72 scale=0.98
+  model file=village_pine.txt
+  place on ground
+entity pine_05 at=6.9,0,-9.3 yaw=48 scale=0.95
+  model file=village_pine.txt
+  place on ground
+entity pine_06 at=8.4,0,-13.1 yaw=89 scale=1.15
+  model file=village_pine.txt
+  place on ground
+entity pine_07 at=6.7,0,-17.3 yaw=17 scale=0.85
+  model file=village_pine.txt
+  place on ground
+entity pine_08 at=10.4,0,-21.7 yaw=94 scale=1.07
+  model file=village_pine.txt
+  place on ground
+entity pine_09 at=6.1,0,-24.6 yaw=29 scale=0.97
+  model file=village_pine.txt
+  place on ground
+entity pine_10 at=-13.8,0,12.5 yaw=22 scale=0.98
+  model file=village_pine.txt
+  place on ground
+entity pine_11 at=13.6,0,12.1 yaw=47 scale=0.91
+  model file=village_pine.txt
+  place on ground
+
+// Cliff outcrops embedded into the already steep physical terrain on the
+// shoulders, not floating cosmetic mountains. The 2.45m trail remains clear.
+entity cliff_west_low at=-7.7,0,-12.8 yaw=90
+  model file=village_cliff.txt
+  place on ground sunk 0.18
+entity cliff_west_high at=-8.9,0,-18.3 yaw=72 scale=1.17
+  model file=village_cliff.txt
+  place on ground sunk 0.24
+entity cliff_east_low at=11.4,0,-8.6 yaw=-75 scale=0.88
+  model file=village_cliff.txt
+  place on ground sunk 0.15
+entity cliff_east_high at=11.2,0,-18.9 yaw=-102 scale=1.06
+  model file=village_cliff.txt
+  place on ground sunk 0.16
+entity cliff_cave_flank at=5.5,0,-28.1 yaw=-34 scale=1.12
+  model file=village_cliff.txt
+  place on ground sunk 0.24
+
+// Hand-positioned low roots/ferns and rubble on the path shoulders only.
+entity ferns_w1 at=-2.8,0,-13.7 tags=ghost
+  model file=shrine_fern.txt
+  place on ground
+entity ferns_e1 at=3.9,0,-17.1 tags=ghost
+  model file=shrine_fern.txt
+  place on ground
+entity ferns_w2 at=-3.3,0,-20.4 tags=ghost
+  model file=shrine_fern.txt
+  place on ground
+entity waymark_west at=-2.25,0,-18.7
+  model file=village_waymark.txt
+  place on ground
+entity waymark_east at=2.20,0,-19.8
+  model file=village_waymark.txt
+  place on ground
+entity rubble_left at=-4.9,0,-20.0
+  model file=crypt_rubble.txt
+  place on ground
+entity rubble_right at=4.8,0,-22.2
+  model file=crypt_rubble.txt
+  place on ground
+
+// North endpoint: dark stone slopes wrap the actual architectural doorway.
+// Door faces the village (+z) and is closed by geometry; the interaction
+// anchor is on the path in front of its collision, never inside the door.
+entity cave_mound at=0,6.80,-25.5
+  model file=village_cave.txt
+entity cave_arch at=0,6.97,-24.9
+  model file=shrine/threshold.glb
+  vary how=none
+entity cave_door at=0,6.97,-25.24
+  model file=village_door.txt
+entity cave_moon at=0,10.12,-23.7 tags=ghost
+  light point power=3.0 range=5.4 color=#87b0d7 shadow=no
+entity dungeon_gate at=0,6.475,-22.55 tags=dungeon_gate,ghost
+  goal name=dungeon_gate
+
+// The courtyard asset registry is also taught by the village so the same
+// weapons, effect names and original sound palette survive surface changes.
+
+entity staff_stock tags=stock
+  model file=staff.txt
+entity club_prop at=0,-5,0
+  model file=goblin_club.txt
+entity sword_prop at=0,-5,0
+  model file=sword.txt
+entity shield_prop at=0,-5,0
+  model file=shield.txt
+entity bow_prop at=0,-5,0
+  model file=bow.txt
+entity wand_prop at=0,-5,0
+  model file=wand.txt
+entity arrow_prop at=0,-5,0
+  model file=arrow.txt
+
+entity gear tags=stock
+  model file=lantern.txt
+  model file=lantern_dark.txt
+  model file=bowstring.txt
+  model file=cinder.txt
+  model file=shortsword.txt
+  model file=greatsword.txt
+
+entity fx
+  effect name=cast file=spirit_fire.vfx play=no
+  sound name=cast file=spell_fire.sfx loop=no
+  effect name=gather file=pickup_glint.vfx play=no
+  sound name=gather file=gem_pickup.sfx loop=no
+  effect name=inscribe file=level_up_beam.vfx play=no
+  sound name=inscribe file=level_up.sfx loop=no
+  effect name=ward file=summoning_circle.vfx play=no
+  sound name=ward file=church_bell.sfx loop=no
+  effect name=descend file=dust_devil.vfx play=no
+  sound name=descend file=warp_in.sfx loop=no
+  effect name=lantern_dark file=campfire_out.vfx play=no
+  sound name=lantern_dark file=power_down_machine.sfx loop=no
+  effect name=lantern_refuel file=candle_flame.vfx play=no
+  sound name=lantern_refuel file=coin_pile.sfx loop=no
+  effect name=burn_sporebed file=poison_cloud.vfx play=no
+  sound name=burn_sporebed file=slime_squish.sfx loop=no
+  effect name=rime_wetground file=frost_burst.vfx play=no
+  sound name=rime_wetground file=spell_ice.sfx loop=no
+  effect name=rime_deepwater file=rising_bubbles.vfx play=no
+  sound name=rime_deepwater file=spell_ice.sfx loop=no
+  effect name=cinder_moss file=chimney_smoke.vfx play=no
+  sound name=cinder_moss file=stone_crumble.sfx loop=no
+  effect name=shadow_glyph file=teleport_flash.vfx play=no
+  sound name=shadow_glyph file=secret_found.sfx loop=no
+  effect name=chain_water file=water_fountain.vfx play=no
+  sound name=chain_water file=spell_ice.sfx loop=no
+  effect name=spread_web file=fire_slash.vfx play=no
+  sound name=spread_web file=spell_fire.sfx loop=no
+  effect name=aura_lantern file=stardust_trail.vfx play=no
+  sound name=aura_lantern file=bee_buzz.sfx loop=no
+  effect name=burn_frozen file=steam_vent.vfx play=no
+  sound name=burn_frozen file=spell_fire.sfx loop=no
+  effect name=frost_oil file=frost_burst.vfx play=no
+  sound name=frost_oil file=spell_ice.sfx loop=no
+  effect name=shadow_litward file=shield_bubble.vfx play=no
+  sound name=shadow_litward file=secret_found.sfx loop=no
+  effect name=chain_burrower file=club_hit.vfx play=no
+  sound name=chain_burrower file=land_heavy.sfx loop=no
+  effect name=burn_emberroot file=ember_drift.vfx play=no
+  sound name=burn_emberroot file=bubble_pop.sfx loop=no
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no
+  effect name=bolt_hit file=bolt_hit.vfx play=no
+  effect name=ward_seal file=ward_seal.vfx play=no
+
+// Essence-specific committed windup and contact effects, registered once.
+  effect name=cinder_charge file=cinder_charge.vfx play=no
+  effect name=rime_charge file=rime_charge.vfx play=no
+  effect name=spore_charge file=spore_charge.vfx play=no
+  effect name=shadow_charge file=shadow_charge.vfx play=no
+  effect name=cinder_hit file=cinder_hit.vfx play=no
+  effect name=rime_hit file=rime_hit.vfx play=no
+  effect name=spore_hit file=spore_hit.vfx play=no
+  effect name=shadow_hit file=shadow_hit.vfx play=no
+
+entity sound_palette tags=ghost
+  sound name=nr_footstep_stone_tile_01 file=audio/runtime/footstep_stone_tile_01.ogg loop=no
+  sound name=nr_footstep_stone_tile_02 file=audio/runtime/footstep_stone_tile_02.ogg loop=no
+  sound name=nr_run_stone_tile_01 file=audio/runtime/run_stone_tile_01.ogg loop=no
+  sound name=nr_run_stone_tile_02 file=audio/runtime/run_stone_tile_02.ogg loop=no
+  sound name=nr_footstep_grass_01 file=audio/runtime/footstep_grass_01.ogg loop=no
+  sound name=nr_footstep_grass_02 file=audio/runtime/footstep_grass_02.ogg loop=no
+  sound name=nr_run_grass_01 file=audio/runtime/run_grass_01.ogg loop=no
+  sound name=nr_run_grass_02 file=audio/runtime/run_grass_02.ogg loop=no
+  sound name=nr_footstep_gravel_01 file=audio/runtime/footstep_gravel_01.ogg loop=no
+  sound name=nr_footstep_gravel_02 file=audio/runtime/footstep_gravel_02.ogg loop=no
+  sound name=nr_run_gravel_01 file=audio/runtime/run_gravel_01.ogg loop=no
+  sound name=nr_run_gravel_02 file=audio/runtime/run_gravel_02.ogg loop=no
+  sound name=nr_footstep_puddle_01 file=audio/runtime/footstep_puddle_01.ogg loop=no
+  sound name=nr_footstep_puddle_02 file=audio/runtime/footstep_puddle_02.ogg loop=no
+  sound name=nr_run_puddle_01 file=audio/runtime/run_puddle_01.ogg loop=no
+  sound name=nr_run_puddle_02 file=audio/runtime/run_puddle_02.ogg loop=no
+  sound name=nr_dodge_01 file=audio/runtime/dodge_01.ogg loop=no
+  sound name=nr_dodge_02 file=audio/runtime/dodge_02.ogg loop=no
+  sound name=nr_staff_swing_light_01 file=audio/runtime/staff_swing_light_01.ogg loop=no
+  sound name=nr_staff_swing_light_02 file=audio/runtime/staff_swing_light_02.ogg loop=no
+  sound name=nr_blade_swing_light_01 file=audio/runtime/blade_swing_light_01.ogg loop=no
+  sound name=nr_blade_swing_light_02 file=audio/runtime/blade_swing_light_02.ogg loop=no
+  sound name=nr_blade_swing_heavy_01 file=audio/runtime/blade_swing_heavy_01.ogg loop=no
+  sound name=nr_blade_swing_heavy_02 file=audio/runtime/blade_swing_heavy_02.ogg loop=no
+  sound name=nr_strike_flesh_light_01 file=audio/runtime/strike_flesh_light_01.ogg loop=no
+  sound name=nr_strike_flesh_light_02 file=audio/runtime/strike_flesh_light_02.ogg loop=no
+  sound name=nr_strike_flesh_heavy_01 file=audio/runtime/strike_flesh_heavy_01.ogg loop=no
+  sound name=nr_strike_flesh_heavy_02 file=audio/runtime/strike_flesh_heavy_02.ogg loop=no
+  sound name=nr_strike_armor_01 file=audio/runtime/strike_armor_01.ogg loop=no
+  sound name=nr_strike_armor_02 file=audio/runtime/strike_armor_02.ogg loop=no
+  sound name=nr_strike_stone_01 file=audio/runtime/strike_stone_01.ogg loop=no
+  sound name=nr_strike_stone_02 file=audio/runtime/strike_stone_02.ogg loop=no
+  sound name=nr_strike_wood_01 file=audio/runtime/strike_wood_01.ogg loop=no
+  sound name=nr_strike_wood_02 file=audio/runtime/strike_wood_02.ogg loop=no
+  sound name=nr_shield_block_01 file=audio/runtime/shield_block_01.ogg loop=no
+  sound name=nr_shield_block_02 file=audio/runtime/shield_block_02.ogg loop=no
+  sound name=nr_bow_release_01 file=audio/runtime/bow_release_01.ogg loop=no
+  sound name=nr_bow_release_02 file=audio/runtime/bow_release_02.ogg loop=no
+  sound name=nr_arrow_impact_01 file=audio/runtime/arrow_impact_01.ogg loop=no
+  sound name=nr_arrow_impact_02 file=audio/runtime/arrow_impact_02.ogg loop=no
+  sound name=nr_enemy_death_01 file=audio/runtime/enemy_death_01.ogg loop=no
+  sound name=nr_enemy_death_02 file=audio/runtime/enemy_death_02.ogg loop=no
+  sound name=nr_player_hurt_01 file=audio/runtime/player_hurt_01.ogg loop=no
+  sound name=nr_player_hurt_02 file=audio/runtime/player_hurt_02.ogg loop=no
+  sound name=nr_cinder_charge_01 file=audio/runtime/cinder_charge_01.ogg loop=no
+  sound name=nr_cinder_charge_02 file=audio/runtime/cinder_charge_02.ogg loop=no
+  sound name=nr_cinder_release_01 file=audio/runtime/cinder_release_01.ogg loop=no
+  sound name=nr_cinder_release_02 file=audio/runtime/cinder_release_02.ogg loop=no
+  sound name=nr_cinder_impact_01 file=audio/runtime/cinder_impact_01.ogg loop=no
+  sound name=nr_cinder_impact_02 file=audio/runtime/cinder_impact_02.ogg loop=no
+  sound name=nr_cinder_ward_01 file=audio/runtime/cinder_ward_01.ogg loop=no
+  sound name=nr_cinder_ward_02 file=audio/runtime/cinder_ward_02.ogg loop=no
+  sound name=nr_frost_charge_01 file=audio/runtime/frost_charge_01.ogg loop=no
+  sound name=nr_frost_charge_02 file=audio/runtime/frost_charge_02.ogg loop=no
+  sound name=nr_frost_release_01 file=audio/runtime/frost_release_01.ogg loop=no
+  sound name=nr_frost_release_02 file=audio/runtime/frost_release_02.ogg loop=no
+  sound name=nr_frost_impact_01 file=audio/runtime/frost_impact_01.ogg loop=no
+  sound name=nr_frost_impact_02 file=audio/runtime/frost_impact_02.ogg loop=no
+  sound name=nr_spore_charge_01 file=audio/runtime/spore_charge_01.ogg loop=no
+  sound name=nr_spore_charge_02 file=audio/runtime/spore_charge_02.ogg loop=no
+  sound name=nr_spore_release_01 file=audio/runtime/spore_release_01.ogg loop=no
+  sound name=nr_spore_release_02 file=audio/runtime/spore_release_02.ogg loop=no
+  sound name=nr_spore_impact_01 file=audio/runtime/spore_impact_01.ogg loop=no
+  sound name=nr_spore_impact_02 file=audio/runtime/spore_impact_02.ogg loop=no
+  sound name=nr_shadow_charge_01 file=audio/runtime/shadow_charge_01.ogg loop=no
+  sound name=nr_shadow_charge_02 file=audio/runtime/shadow_charge_02.ogg loop=no
+  sound name=nr_shadow_release_01 file=audio/runtime/shadow_release_01.ogg loop=no
+  sound name=nr_shadow_release_02 file=audio/runtime/shadow_release_02.ogg loop=no
+  sound name=nr_shadow_impact_01 file=audio/runtime/shadow_impact_01.ogg loop=no
+  sound name=nr_shadow_impact_02 file=audio/runtime/shadow_impact_02.ogg loop=no
+  sound name=nr_spell_fizzle_01 file=audio/runtime/spell_fizzle_01.ogg loop=no
+  sound name=nr_spell_fizzle_02 file=audio/runtime/spell_fizzle_02.ogg loop=no
+  sound name=nr_spell_learn_01 file=audio/runtime/spell_learn_01.ogg loop=no
+  sound name=nr_spell_learn_02 file=audio/runtime/spell_learn_02.ogg loop=no
+  sound name=nr_gather_herb_01 file=audio/runtime/gather_herb_01.ogg loop=no
+  sound name=nr_gather_herb_02 file=audio/runtime/gather_herb_02.ogg loop=no
+  sound name=nr_pickup_item_01 file=audio/runtime/pickup_item_01.ogg loop=no
+  sound name=nr_pickup_item_02 file=audio/runtime/pickup_item_02.ogg loop=no
+  sound name=nr_gate_stone_01 file=audio/runtime/gate_stone_01.ogg loop=no
+  sound name=nr_gate_stone_02 file=audio/runtime/gate_stone_02.ogg loop=no
+  sound name=nr_craft_complete_01 file=audio/runtime/craft_complete_01.ogg loop=no
+  sound name=nr_craft_complete_02 file=audio/runtime/craft_complete_02.ogg loop=no
+  sound name=nr_torch_light_01 file=audio/runtime/torch_light_01.ogg loop=no
+  sound name=nr_torch_light_02 file=audio/runtime/torch_light_02.ogg loop=no
+  sound name=nr_village_breeze_01 file=audio/runtime/village_breeze_01.ogg loop=no
+  sound name=nr_crypt_draft_01 file=audio/runtime/crypt_draft_01.ogg loop=no

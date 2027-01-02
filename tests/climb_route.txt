@@ -1,0 +1,17 @@
+# Village practice route, normal spawn: D+Shift up-right, then W+D north.
+# Walk onto 0.22m step, face east with S+D and Q to the 0.62m crate.
+# Walk south off the open edge and descend by native gravity.
+20 1 7 0 0
+20 1 225 0 0
+146 2 225 0 0
+147 1 26 0 0
+260 2 26 0 0
+260 1 22 0 0
+295 1 20 0 0
+297 2 20 0 0
+297 2 7 0 0
+297 2 22 0 0
+345 1 22 0 0
+345 1 4 0 0
+440 2 22 0 0
+440 2 4 0 0

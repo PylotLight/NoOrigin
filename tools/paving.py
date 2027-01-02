@@ -104,8 +104,8 @@ def build():
         "// Shallow bevelled flags, varied shared borders, muted mortar, edge moss.",
         "model paving ground=yes",
         "style detail=1",
-        "material slate = stone color=#837e76 scale_tex=1.8",
-        "bed: cylinder 8.6 0.108 at=(0,0.054,0) sides=72 mat=stone color=#6f6a64",
+        "material slate = stone color=#7c8690 scale_tex=1.8",
+        "bed: cylinder 8.6 0.108 at=(0,0.054,0) sides=72 mat=stone color=#626b73",
     ]
     count=tris=0
     for i,p in enumerate(sites):

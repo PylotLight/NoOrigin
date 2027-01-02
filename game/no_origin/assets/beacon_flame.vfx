@@ -16,11 +16,11 @@ layer flames sprites
   life 1000
   size 0.13..0.20
   aspect 2.2
-  color #a64b14
+  color #000000
   glow 0:#fff1c4*6.5 0.25:#ffba49*4.6 0.5:#ff6c13*2.8 0.8:#b32105*1 1:#290502*0.2
   ramp 1
   alpha 0.92
-  cover 0.25
+  cover 0.86
   shadow no
   vary 0.15
   soft 0.04
@@ -39,7 +39,7 @@ layer core sprites
   glow 0:#fff4d0*5.5 0.4:#ffc654*3.6 1:#ff7817*1
   ramp 1
   alpha 0.68
-  cover 0
+  cover 0.50
   shadow no
   vary 0.1
   soft 0.04
@@ -85,7 +85,7 @@ layer embers sprites
 
 layer smoke sprites
   delay -1.2
-  rate 5
+  rate 7
   offset 0 0.60 0
   speed 0.38..0.72
   life 1.0..1.8
@@ -93,8 +93,9 @@ layer smoke sprites
   look smoke
   size 0.10..0.18
   grow 0:0.6 1:2.2
-  color #514740
-  alpha 0:0 0.26:0.13 1:0
+  color #59595f
+  alpha 0:0 0.26:0.25 0.65:0.15 1:0
+  cover 0.8
   erode 0:0.58 1:1
   soft 0.16
   shadow no

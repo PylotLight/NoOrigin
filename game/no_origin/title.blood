@@ -1,0 +1,165 @@
+namespace no_origin
+
+// Bones stores active vegetation buffers on Kit. When switching between
+// retained levels, swap the inactive bank (do not clone or discard handles).
+// A fresh level can reuse the previously inactive bank while building.
+struct SceneGreens {
+    cover: Vec<kit.Cover> = []
+    woods: Vec<kit.Grove> = []
+}
+fn SceneGreens.swap(mut s: SceneGreens,mut k: kit.Kit) {
+    std.mem.swap(mut s.cover,mut k.cover)
+    std.mem.swap(mut s.woods,mut k.woods)
+}
+// Rebind the global presentation fields after revisiting an existing level.
+// The empty edit preserves scene geometry, while the explicit ground map
+// updates VFX even if Level's cached terrain did not rebuild.
+fn restore_level_presentation(mut l: kit.Level,mut k: kit.Kit,who: str) needs {rhi.Host,plat.Plat,std.tasks.Tasks} {
+    if !l.ready { return }
+    let _ = l.edit(mut k,who,"")
+    if l.ground is .Some(ground) { k.fx.set_ground(ground) } else { k.fx.set_floor(0.0) }
+}
+
+// The front page owns its own scene, visual actor and clock. It never ticks
+// the courier's simulation, enemies, pack, route, unlocks or gameplay physics.
+struct TitleStage {
+    level: kit.Level
+    actor: kit.Actor
+    walker: anim.Walker = anim.Walker {}
+    greens: SceneGreens = SceneGreens {}
+    active: bool = false
+    time: f32 = 0.0
+    debt: f32 = 0.0
+}
+const TITLE_ACTOR: math.Vec3 = math.Vec3 { x: 1.45, y: 0.0, z: 1.80 }
+
+fn title_visible(menu: kit.Menu, was_title: bool) -> bool {
+    menu == .Title || (menu == .Page || menu == .Settings) && was_title
+}
+
+// The isolated, bounded display clock advances the world and particle
+// scheduler at 60 Hz, not Kit.tick (which would advance the real round).
+fn TitleStage.advance(mut s: TitleStage, dt: f32) -> u32 {
+    let span = dt.clamp(0.0, 0.10)
+    s.time = (s.time + span) % 120.0
+    s.debt += span
+    let n = std.num.min(6u32,(s.debt / kit.TICK).floor().to_u32())
+    s.debt -= n.to_f32() * kit.TICK
+    n
+}
+
+// Straight toward the gate: the world reads at a low three-quarter angle,
+// not as a tactical overhead screenshot. The focal point is kept right of
+// the title in landscape; portrait recentres it. No camera motion in the
+// user's reduced-motion mode.
+fn title_view(t: f32, aspect: f32, still: bool) -> seq.View {
+    let q = if still { 0.0 } else { t * std.f32.TAU / 20.0 }
+    let slide = if aspect < 1.0 { 1.45 } else { if aspect < 1.40 { -0.4 } else { -1.10 } }
+    let eye = math.Vec3.new(slide + 0.65 + 0.20*q.sin(), 4.25 + 0.07*q.sin(), 9.70 + 0.13*q.cos())
+    let target = math.Vec3.new(slide, 1.32, -1.30)
+    seq.View.look(eye, target, if aspect < 1.0 { 0.88 } else { 0.63 })
+}
+
+fn title_buttons(mut u: ui.Ui) -> Option<u64> {
+    // Use the real Bones keyboard/gamepad/touch focus and high-contrast
+    // controls. Only layout is specific: art to the right in landscape.
+    // Restore the chosen theme's placement before the rest of the frame.
+    let old = u.theme.place
+    u.theme.place = .Left
+    let picked = u.title_screen("No Origin", "A word kept lit.", ["Begin", "@ui.settings"], "")
+    u.theme.place = old
+    picked
+}
+
+fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    let entering = !g.title.active
+    if entering {
+        g.title.active = true
+        app.log("Title: live wayside scene")
+        g.title.time = 0.0
+        g.title.debt = 0.0
+        g.title.greens.swap(mut g.k)
+        g.k.fx.clear()
+        g.beacon_flames = BeaconFlames {}
+        g.audio.stop(mut g.k)
+        g.k.mix.zones = []
+        restore_level_presentation(mut g.title.level,mut g.k,"title")
+        g.k.frame.cut()
+    }
+    g.k.aside = g.k.menu == .Title
+    let became_ready = g.title.level.follow(mut g.k)
+    if became_ready || entering && g.title.level.ready {
+        let at = math.Vec3.new(TITLE_ACTOR.x, g.title.level.height(TITLE_ACTOR.x,TITLE_ACTOR.z),TITLE_ACTOR.z)
+        g.title.actor.settle(at, 0.40)
+        g.title.actor.settle(at, 0.40)
+        g.title.walker = anim.Walker { at, yaw: 0.40 }
+    }
+    let ready = g.title.level.ready
+    if ready {
+        let n = g.title.advance(g.k.app.dt)
+        g.beacon_flames.sync(mut g.k, "wayside_title", g.title.level.tagged("beacon_flame"))
+        for i in 0..n {
+            // No Kit.step: the real action clock stays put behind the menu.
+            let _ = g.k.fx.tick()
+            g.title.level.step(mut g.k, TITLE_ACTOR)
+            let at = math.Vec3.new(TITLE_ACTOR.x, g.title.level.height(TITLE_ACTOR.x,TITLE_ACTOR.z),TITLE_ACTOR.z)
+            g.title.actor.walk(mut g.title.walker, anim.Move {}, at, .Some(0.40))
+        }
+    }
+    g.audio.sync(mut g.k,ready,true,false)
+    let view = title_view(g.title.time, g.k.app.w.to_f32()/g.k.app.h.to_f32().max(1.0), g.k.settings.access.reduced_motion)
+    g.k.view = view
+    if !g.k.drawing() { return }
+    if ready {
+        g.title.level.draw(mut g.k)
+        let _ = g.title.actor.stride(mut g.k,mut g.title.walker)
+        let pose = g.title.actor.place()
+        g.title.actor.show(mut g.k,pose)
+        // The visible held lantern and its local light share the same
+        // presented hand transform. It is a prop, not pack fuel.
+        let palm_at = pose.transform_point3(palm(g.title.actor,anim.HAND + anim.RIGHT))
+        let swing = if g.k.settings.access.reduced_motion { 0.0 } else { 0.05*(g.title.time*2.4).sin() }
+        let lamp = math.Mat4.from_rotation_translation(math.Quat.from_rotation_z(swing),palm_at)
+        if g.title.level.model("lantern.txt") is .Some(m) { g.k.batch.push(m,lamp) }
+        g.k.light(gfx.Light { pos: lamp.transform_point3(math.Vec3.new(0.0,-0.18,0.0)), color: math.Vec3.new(1.8,0.80,0.27), range: 2.3, shadow: false })
+    }
+    let settings_page = g.k.menu == .Settings
+    let title_page = g.k.menu == .Title
+    let picked: Option<u64> = if title_page && ready { title_buttons(mut g.k.ui) } else { .None }
+    g.k.show()
+    if settings_page && g.k.menu == .Title { app.log("Title: settings returned") }
+    // Apply at frame end so the first play tick cannot use the menu's input.
+    if picked == .Some(0u64) {
+        g.k.aside = false
+        g.k.start()
+    } else if picked == .Some(1u64) {
+        app.log("Title: settings opened")
+        g.k.aside = false
+        g.k.show_settings()
+    } else if title_page && g.k.menu == .Title && g.k.app.input.hit(app.KEY_ESCAPE) && g.k.desc.back_leaves { g.k.app.leave() }
+}
+
+fn Game.leave_title(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    app.log("Title: leaving wayside scene; round ticks ${g.k.ticks}")
+    g.title.active = false
+    g.title.greens.swap(mut g.k)
+    g.k.aside = false
+    g.k.fx.clear()
+    g.beacon_flames = BeaconFlames {}
+    g.audio.stop(mut g.k)
+    g.k.mix.zones = []
+    g.k.frame.cut()
+    // A fresh run must return to the court, even when a previous run
+    // reached the depths. Restore the existing court's lighting/sky/water
+    // rather than leaving the title's environment set on Kit.
+    if !g.in_court { g.surface_greens.swap(mut g.k) }
+    g.in_court = true
+    g.ice.clear()
+    g.aim = .None
+    g.contacts = Contacts {}
+    g.camera.apply(mut g.k.rig)
+    if g.court.ready {
+        restore_level_presentation(mut g.court,mut g.k,"play")
+        g.reset()
+    }
+}

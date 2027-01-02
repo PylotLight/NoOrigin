@@ -60,8 +60,8 @@ pub struct QuestBeatDef {
 }
 
 pub const REGIONS: [RegionDef; 2] = [
-    RegionDef { id: "region.emberhollow", kind: .Village, name: "Emberhollow", light: "warm hearth and lantern amber", about: "The sanctuary village: crooked timber, worn cobbles, a cold great brazier at the ward's heart. The player wants to preserve it." },
-    RegionDef { id: "region.underchapel", kind: .Crypt, name: "The Underchapel", light: "cold teal and bioluminescence", about: "The drowned chapel under the hill: layered stone, roots through the floor, isolated torch light and blue-green glow. Deep, personal, readable." },
+    RegionDef { id: "region.emberhollow", kind: .Village, name: "Orravel", light: "warm hearth and lantern amber", about: "The sanctuary village: crooked timber, worn cobbles, a cold great brazier at the ward's heart. The player wants to preserve it." },
+    RegionDef { id: "region.underchapel", kind: .Crypt, name: "Nereth", light: "cold teal and bioluminescence", about: "The drowned chapel under the hill: layered stone, roots through the floor, isolated torch light and blue-green glow. Deep, personal, readable." },
 ]
 
 pub const KNOWLEDGE: [KnowledgeDef; 4] = [

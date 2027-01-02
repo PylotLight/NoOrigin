@@ -1,0 +1,10 @@
+// Low, weathered paired trail stones; engraved chevrons point onward,
+// keeping the silhouette below a courier's waist.
+model forest_waymark ground=yes
+style detail=1
+material slate = stone color=#555f63 scale_tex=1.2
+base: box (0.38,0.13,0.40) at=(0,0.065,0) mat=slate bevel=0.025
+pillar: box (0.23,0.54,0.22) at=(0,0.38,0) taper=(y,1.08,0.76) mat=slate noise=(0.019,0.1) bevel=0.018
+crown: rock (0.13,0.13,0.11) at=(0,0.70,0) seed=33 mat=slate
+left: box (0.013,0.105,0.009) at=(-0.023,0.44,0.122) rot=(0,0,-29) mat=gold color=#967a4e
+right: box (0.013,0.105,0.009) at=(0.023,0.44,0.122) rot=(0,0,29) mat=gold color=#967a4e

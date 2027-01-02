@@ -1,8 +1,8 @@
 scene court min=-28,-6,-28 max=28,22,28
 
 entity air
-  sun azimuth=138 height=26 width=4.2 contact=0.32
-  sky look=misty_night black=0.78 fog=0.026 fog_near=#1e2a3c fog_far=#0c1016 bake=court.bgi bounce=0.86 roofs=0.26 ao=0.54 ao_radius=0.34
+  sun azimuth=318 height=-32 width=1.8 contact=0.32
+  sky look=misty_night black=0.64 fog=0.016 fog_near=#1e2a3c fog_far=#0c1016 bake=court.bgi bounce=0.44 roofs=0.26 ao=0.54 ao_radius=0.34
 entity hill
   terrain size=120 relief=9 scale=18 flat=14 seed=19 color=#1d2926 second=#151f26
   material say=grass
@@ -32,7 +32,6 @@ entity gear tags=stock
   model file=lantern.txt
   model file=lantern_dark.txt
   model file=bowstring.txt
-  model file=cinder.txt
   model file=shortsword.txt
   model file=greatsword.txt
 
@@ -47,19 +46,19 @@ entity beam at=0,0.14,-4 tags=ghost
   model file=lintel.txt
 // Continuous flame VFX owns appearance, not scene illumination. One point
 // light per brazier: two court focal shadows, contact for the inner beacon.
-// The old inner beacon and duplicate shaft light totalled 40 power; keep
-// that energy at the same height in one source, to match the baked GI.
-prefab beacon power=22 casts=yes
+// The night key provides cool separation. Keep the warm pools compact.
+// Existing BGI is retained at reduced strength until a validated night rebake.
+prefab beacon power=15 casts=yes
   entity stone
     model file=lamp.txt
   entity flame at=0,1.32,0 tags=ghost,beacon_flame
     effect name=beacon_flame file=beacon_flame.vfx play=no
-    light point power=$power range=6.4 color=#ff882b offset=0,0.54,0 shadow=$casts contact=0.28
+    light point power=$power range=4.7 color=#ffb56b offset=0,0.54,0 shadow=$casts contact=0.28
     script name=flicker amount=0.16
 end
 entity west of=beacon at=-3.8,0.14,1.2
 entity east of=beacon at=3.8,0.14,1.2
-entity inner of=beacon at=0,0.14,-6.5 power=40 casts=no
+entity inner of=beacon at=0,0.14,-6.5 power=23 casts=no
 entity autumn
   model file=tree.txt
   place ring of 19 around 0,0 radius 16.8 turn 8 on ground scale 0.65..1.0

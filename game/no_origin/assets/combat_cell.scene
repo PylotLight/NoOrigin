@@ -1,8 +1,8 @@
 scene combat_cell min=-6,-2,-6 max=6,8,6
 
 entity air
-  sun azimuth=128 height=22 width=5.6 contact=0.22
-  sky look=dark_night black=0.66 fog=0.034 fog_near=#243044 fog_far=#0c1018 bake=combat_cell.bgi bounce=1.0 roofs=0.84 ao=0.42 ao_radius=0.32
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.72 fog=0.034 fog_near=#243044 fog_far=#0c1018 bake=combat_cell.bgi bounce=0.56 roofs=0.84 ao=0.42 ao_radius=0.32
 
 entity ground
   terrain size=16 relief=0 scale=16 flat=11 seed=37 color=#3c4a45 second=#2b3833
