@@ -1,0 +1,28 @@
+effect raider_arc
+duration 0.16
+stage night
+
+layer fork bolt
+  burst 1
+  offset -0.27 0.25 0
+  shape line 0.52 -0.56 0.1
+  life 0.11
+  glow 0:#ecfaff*6 1:#8145ff*2
+  alpha 0:1 1:0
+  cover 0
+  width 0.032
+  chaos 0.22
+  branches 2
+
+layer return bolt
+  burst 1
+  delay 0.045
+  offset 0.26 0.14 0
+  shape line -0.44 -0.62 0.15
+  life 0.10
+  glow 0:#b9ceff*5 1:#853bff*2
+  alpha 0:1 1:0
+  cover 0
+  width 0.026
+  chaos 0.18
+  branches 1

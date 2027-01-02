@@ -1,8 +1,9 @@
 namespace no_origin
 
-@derive(Copy, Eq) enum GoblinPhase { Idle, Chase, Windup, Swing, Recover, Stagger, Dead }
+@derive(Copy, Eq) enum GoblinPhase { Idle, Chase, Windup, Swing, Recover, Stagger, Down, Dead }
 
-const GOBLIN_MAX_HP: u32 = 3
+const GOBLIN_MAX_HP: u32 = 6
+const GOBLIN_DOWN: u32 = 72
 const GOBLIN_WINDUP: u32 = 34
 const GOBLIN_SWING: u32 = 5
 const GOBLIN_RECOVER: u32 = 26
@@ -39,8 +40,12 @@ struct Goblin {
     phase: GoblinPhase = .Idle
     timer: u32 = 0
     hp: u32 = GOBLIN_MAX_HP
+    effects: Afflictions = Afflictions {}
+    remains: Remains
+    training: bool = true
     hit_flash: u32 = 0
     struck_player: bool = false
+    sweep: bool = false
     knockback: math.Vec3 = math.Vec3.ZERO
     swing_yaw: f32 = 0.0
     prev_club_q: math.Quat = math.Quat.IDENTITY
@@ -54,7 +59,7 @@ struct Goblin {
 }
 
 fn Goblin.spawn_in(mut k: kit.Kit, mut w: phys.World, pos: math.Vec3, yaw: f32) -> Goblin needs { rhi.Host, plat.Plat } {
-    let look = k.actor("courier", goblin_looks())
+    let (look, remains) = raider_model(mut k)
     // An occluded raider must not paint its silhouette over the courier.
     look.behind = .Nothing
     look.hold(0.5, 1.0)
@@ -74,7 +79,7 @@ fn Goblin.spawn_in(mut k: kit.Kit, mut w: phys.World, pos: math.Vec3, yaw: f32) 
         arm_mask,
         pose: r.rest.clone(),
         clip_pose: r.rest.clone(),
-        look, body,
+        look, body, remains,
         spawn_pos: pos, prev_pos: pos, prev_yaw: yaw,
         face: anim.Facing { yaw },
         swing_yaw: yaw,
@@ -95,9 +100,12 @@ fn Goblin.reset(mut g: Goblin, mut w: phys.World) {
     g.walker = anim.Walker { at: pos, yaw, grip: 7.0, twist: 11.0, who: 7, free: [false, false], carry: [0.0, 0.0], clear: [4.0, 4.0] }
     g.phase = .Idle
     g.timer = 0
-    g.hp = GOBLIN_MAX_HP
+    g.hp = if g.training { GOBLIN_MAX_HP } else { 9 }
+    g.effects = Afflictions {}
+    g.remains.severed = false
     g.hit_flash = 0
     g.struck_player = false
+    g.sweep = false
     g.knockback = math.Vec3.ZERO
     g.recoil_dir = math.Vec3.ZERO
     g.swing_yaw = yaw
@@ -111,6 +119,21 @@ fn Goblin.alive(g: Goblin) -> bool { g.phase != .Dead }
 
 // Club pose driven cleanly by GoblinPhase so windup reads unmistakably in the dark.
 fn Goblin.club_pose(g: Goblin) -> (math.Vec3, math.Vec3, f32, f32) {
+    // Every other completed attack winds out to the side. The wrist leads
+    // the club through the front on tick three, then carries across the ribs.
+    if g.sweep && (g.phase == .Windup || g.phase == .Swing || g.phase == .Recover) {
+        let load = if g.phase == .Windup { ease01(g.timer.to_f32()/GOBLIN_WINDUP.to_f32()) }
+            else if g.phase == .Recover { 1.0-ease01(g.timer.to_f32()/GOBLIN_RECOVER.to_f32()) } else { 1.0 }
+        let cut = if g.phase == .Windup { 0.0f32 } else if g.phase == .Recover { 1.0 }
+            else { ease01(g.timer.to_f32()/GOBLIN_SWING.to_f32()) }
+        let hand = 1.38-2.51*cut
+        let tip = 1.79-3.06*cut
+        let out = math.Vec3.new(0.50*hand.sin(),1.04-0.13*cut,-0.55*hand.cos())
+        let axis = math.Vec3.new(tip.sin(),0.36-0.51*cut,-tip.cos())
+        return (math.Vec3.new(0.30,0.94,-0.22).lerp(out,load),
+            math.Vec3.new(0.18,0.84,-0.51).lerp(axis,load).normalize_or_zero(),
+            load*(-0.71+1.36*cut), load*0.18)
+    }
     match g.phase {
         .Windup => {
             let u = ease01(g.timer.to_f32() / GOBLIN_WINDUP.to_f32())
@@ -140,6 +163,7 @@ fn Goblin.club_pose(g: Goblin) -> (math.Vec3, math.Vec3, f32, f32) {
 }
 
 fn Goblin.animate(mut g: Goblin, pos: math.Vec3, yaw: f32) {
+    if g.effects.frozen > 0 { return }
     let r = g.look.rig
     g.prev_club_q = g.curr_club_q
     let style = anim.Style { bounce: 1.15, swing: 0.95, stride: 1.05, slump: 18.0, nod: -6.0, open: 10.0, elbow: 36.0, width: 1.25, sway: 1.35, crouch: 0.22, grip: 0.9, lift: 0.025 }
@@ -147,13 +171,15 @@ fn Goblin.animate(mut g: Goblin, pos: math.Vec3, yaw: f32) {
     g.walker.at = pos
     g.face.pose(r, mut g.pose, mut g.look.world)
 
-    if g.phase == .Dead {
+    if g.phase == .Dead || g.phase == .Down {
         if g.death_clip is .Some(clip) {
-            let t = (g.timer.to_f32() * kit.TICK * 1.4).min(clip.duration)
+            // Let the hips hit the floor, hold, then roll back to the feet.
+            let rise = if g.phase == .Down { ease01((g.timer.to_f32()-42.0)/30.0) } else { 0.0 }
+            let t = (g.timer.to_f32()/26.0).min(1.0) * (1.0-rise) * clip.duration
             clip.sample(t, mut g.clip_pose)
             let hips = r.of(anim.HIPS).to_u64()
             g.clip_pose[hips].p = math.Vec3.new(0.0, g.clip_pose[hips].p.y, 0.0)
-            let w = ease01(g.timer.to_f32() / 6.0)
+            let w = ease01(g.timer.to_f32() / 6.0) * (1.0-rise)
             anim.cross_fade(r, mut g.pose, mut g.look.world, g.clip_pose, w)
         }
         let hand_r = r.of(anim.HAND + anim.RIGHT).to_u64()
@@ -175,6 +201,34 @@ fn Goblin.animate(mut g: Goblin, pos: math.Vec3, yaw: f32) {
     let spine = r.of(anim.SPINE).to_u64()
     let head = r.of(anim.HEAD).to_u64()
     let (club_at, club_up, spine_yaw, spine_lean) = g.club_pose()
+    // Shift onto the leading foot, then unwind in recovery. Preserve both
+    // planted ankles while the hips move independently of the capsule.
+    if g.phase == .Windup || g.phase == .Swing || g.phase == .Recover {
+        let load = if g.phase == .Windup { ease01(g.timer.to_f32()/GOBLIN_WINDUP.to_f32()) }
+            else if g.phase == .Recover { 1.0-ease01(g.timer.to_f32()/GOBLIN_RECOVER.to_f32()) } else { 1.0 }
+        let hips = r.of(anim.HIPS).to_u64()
+        let left = g.look.world[r.of(anim.FOOT).to_u64()]
+        let right = g.look.world[r.of(anim.FOOT+anim.RIGHT).to_u64()]
+        let kl = g.look.world[r.of(anim.SHIN).to_u64()].p
+        let kr = g.look.world[r.of(anim.SHIN+anim.RIGHT).to_u64()].p
+        let shift = math.Vec3.new(-0.05*spine_yaw,-0.045*load,-0.12*spine_lean)
+        let parent = r.parent[hips]
+        if parent >= 0 { shift = g.look.world[parent.to_u64()].q.inverse().mul_vec3(shift) }
+        g.pose[hips].p = g.pose[hips].p.add(shift)
+        anim.to_world(r,g.pose,mut g.look.world)
+        brace_leg(r,mut g.pose,mut g.look.world,0,left,kl)
+        brace_leg(r,mut g.pose,mut g.look.world,anim.RIGHT,right,kr)
+    }
+    if g.effects.shock > 0 {
+        let jolt = (g.effects.shock.to_f32()*1.27).sin()
+        spine_lean += 0.26 + 0.10*jolt
+        spine_yaw += 0.13*jolt
+        club_at.y += 0.16 + 0.06*jolt
+    }
+    if g.effects.poison > 0 {
+        let cough = (g.effects.poison % 60).to_f32()
+        spine_lean += 0.16 * ease01(cough/4.0) * ease01((14.0-cough)/10.0)
+    }
     if g.phase == .Stagger {
         let t = g.timer.to_f32()
         let a = ease01(t/3.0)*(1.0-ease01((t-3.0)/15.0))
@@ -182,6 +236,11 @@ fn Goblin.animate(mut g: Goblin, pos: math.Vec3, yaw: f32) {
         let bend = math.Quat.from_rotation_z(-0.34*a*local.x).mul(math.Quat.from_rotation_x(0.29*a*local.z))
         let spine_q = bend.mul(g.look.world[spine].q)
         anim.turn_to(r,mut g.pose,mut g.look.world,spine,spine_q)
+        // The jaw follows the chest a fraction later, then settles.
+        let lag = ease01((t-2.0)/4.0)*(1.0-ease01((t-6.0)/12.0))
+        let flinch = math.Quat.from_rotation_y(-0.32*lag*local.x).mul(math.Quat.from_rotation_x(0.19*lag*local.z))
+        let head_q = flinch.mul(g.look.world[head].q)
+        anim.turn_to(r,mut g.pose,mut g.look.world,head,head_q)
     }
     if spine_yaw.abs() > 0.001 || spine_lean.abs() > 0.001 {
         let head_q = g.look.world[head].q
@@ -216,12 +275,21 @@ fn Goblin.step(mut g: Goblin, mut w: phys.World, player_pos: math.Vec3, player_i
     let want_yaw = seq.yaw_of(dir_to)
     let move_vel = math.Vec3.ZERO
 
-    match g.phase {
+    let held = g.effects.frozen > 0 || g.effects.shock > 0
+    if !held { match g.phase {
         .Dead => {
+            if g.timer >= GOBLIN_RESPAWN { return 0 }
             g.timer += 1
             if g.timer >= GOBLIN_RESPAWN {
-                g.reset(mut w)
+                if g.training { g.reset(mut w) }
                 return 0
+            }
+        }
+        .Down => {
+            g.timer += 1
+            if g.timer >= GOBLIN_DOWN {
+                g.phase = .Chase
+                g.timer = 0
             }
         }
         .Stagger => {
@@ -246,7 +314,7 @@ fn Goblin.step(mut g: Goblin, mut w: phys.World, player_pos: math.Vec3, player_i
             } else if dist > GOBLIN_AGGRO * 1.4 {
                 g.phase = .Idle
             } else {
-                move_vel = dir_to.scale(GOBLIN_SPEED)
+                move_vel = dir_to.scale(if g.effects.chill > 0 { GOBLIN_SPEED*0.55 } else { GOBLIN_SPEED })
             }
         }
         .Windup => {
@@ -262,9 +330,10 @@ fn Goblin.step(mut g: Goblin, mut w: phys.World, player_pos: math.Vec3, player_i
             g.timer += 1
             // Small forward lunge on the smash.
             move_vel = seq.heading(g.swing_yaw, 0.0).scale(1.8)
-            if !g.struck_player && dist <= GOBLIN_HIT_REACH {
+            if g.timer >= 3 && !g.struck_player && dist <= GOBLIN_HIT_REACH {
                 let swing_dir = seq.heading(g.swing_yaw, 0.0)
-                if (dir_to.dot(swing_dir) > 0.35 || dist < 0.85) && !blocked_contact(w,g.body.pos,player_pos) {
+                let threshold = if g.sweep { 0.18f32 } else { 0.62 }
+                if dir_to.dot(swing_dir) > threshold && !blocked_contact(w,g.body.pos,player_pos) {
                     g.struck_player = true
                     hit_result = if player_invuln { 2 } else { 1 }
                 }
@@ -277,11 +346,12 @@ fn Goblin.step(mut g: Goblin, mut w: phys.World, player_pos: math.Vec3, player_i
         .Recover => {
             g.timer += 1
             if g.timer >= GOBLIN_RECOVER {
+                g.sweep = !g.sweep
                 g.phase = .Chase
                 g.timer = 0
             }
         }
-    }
+    } }
 
     let total_vel = move_vel.add(g.knockback)
     g.knockback = g.knockback.scale((-kit.TICK * 9.0).exp())
@@ -291,7 +361,7 @@ fn Goblin.step(mut g: Goblin, mut w: phys.World, player_pos: math.Vec3, player_i
         g.body.step(mut w, phys.Walk { go: total_vel, jump: false })
         let target_yaw = if g.phase == .Windup || g.phase == .Swing || g.phase == .Recover { g.swing_yaw } else { want_yaw }
         let speed = std.f32.hypot(total_vel.x, total_vel.z)
-        g.face.follow(target_yaw, speed, kit.TICK)
+        if !held && g.phase != .Down { g.face.follow(target_yaw, speed, kit.TICK) }
     }
 
     let feet = g.body.pos
@@ -300,27 +370,35 @@ fn Goblin.step(mut g: Goblin, mut w: phys.World, player_pos: math.Vec3, player_i
     hit_result
 }
 
-// Returns true if the hit killed the goblin.
-fn Goblin.take_hit(mut g: Goblin, from: math.Vec3, dmg: u32) -> bool {
-    if !g.alive() { return false }
+fn Goblin.damage(mut g: Goblin, dmg: u32) -> bool {
+    if !g.alive() || dmg == 0 { return false }
+    if g.hp > dmg { g.hp -= dmg; return false }
+    g.hp = 0
+    // A finishing hit on a prone raider must not restart the fall.
+    g.timer = if g.phase == .Down && g.timer <= 42 { std.num.min(26u32,g.timer) } else { 0 }
+    g.phase = .Dead
+    g.effects = Afflictions {}
+    true
+}
+
+fn Goblin.take_hit(mut g: Goblin, from: math.Vec3, dmg: u32, kind: Affliction) -> Reaction {
+    if !g.alive() { return .None }
+    let reaction = g.effects.apply(kind)
     let push = g.body.pos.sub(from)
     let flat = math.Vec3.new(push.x, 0.0, push.z).normalize_or_zero()
-    g.knockback = flat.scale(4.6)
+    g.knockback = flat.scale(if kind == .Crush { 8.0 } else if g.effects.frozen > 0 { 0.0 } else { 4.6 })
     g.recoil_dir = flat
     g.hit_flash = 10
-    if g.hp <= dmg {
-        g.hp = 0
-        g.phase = .Dead
+    let bonus = if reaction == .Shatter || reaction == .Ignite { 2u32 } else { 0u32 }
+    if !g.damage(dmg + bonus) && g.phase != .Down {
+        g.phase = if kind == .Crush { .Down } else { .Stagger }
         g.timer = 0
-        return true
     }
-    g.hp -= dmg
-    g.phase = .Stagger
-    g.timer = 0
-    false
+    reaction
 }
 
 fn Goblin.draw(mut g: Goblin, mut k: kit.Kit, club_model: Option<u32>, hold: ContactPose) {
+    if g.phase == .Dead && g.timer >= GOBLIN_RESPAWN { return }
     let alpha = k.alpha()
     let ease = k.ease()
     let pos = g.prev_pos.lerp(g.body.pos, alpha)
@@ -335,9 +413,11 @@ fn Goblin.draw(mut g: Goblin, mut k: kit.Kit, club_model: Option<u32>, hold: Con
         let pulse = 0.5 + 0.5 * (g.timer.to_f32() * 0.45).sin()
         math.Vec4.new(1.25 + 0.55 * pulse, 0.72, 0.58, 1.0)
     } else {
-        math.Vec4.ONE
+        g.effects.tint()
     }
-    g.look.show(mut k, stand)
+    if g.remains.severed && k.settings.extra("gore") > 0.5 {
+        g.draw_remains(mut k, stand)
+    } else { g.look.show(mut k, stand) }
 
     if club_model is .Some(m) {
         let club_q = math.Quat.from_rotation_y(yaw).mul(g.prev_club_q.slerp(g.curr_club_q, ease).slerp(hold.q,hold.weight()))
@@ -350,5 +430,8 @@ fn Goblin.draw(mut g: Goblin, mut k: kit.Kit, club_model: Option<u32>, hold: Con
         let u = (g.timer.to_f32() / GOBLIN_WINDUP.to_f32()).clamp(0.0, 1.0)
         let warn_pos = pos.add(math.Vec3.new(0.0, 1.35, 0.0))
         k.light(gfx.Light { pos: warn_pos, color: math.Vec3.new(5.5, 1.1, 0.35).scale(0.5 + u), range: 3.4, shadow: false })
+    } else if g.effects.burn > 0 || g.effects.frozen > 0 {
+        let color = if g.effects.burn > 0 { math.Vec3.new(3.8,1.05,0.18) } else { math.Vec3.new(0.32,1.35,2.35) }
+        k.light(gfx.Light {pos:pos.add(math.Vec3.Y.scale(0.82)),color,range:1.85,shadow:false})
     }
 }

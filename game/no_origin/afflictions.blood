@@ -1,0 +1,90 @@
+namespace no_origin
+
+// Raider tuning is in 60 Hz ticks and whole pips of health. Terrain wards
+// keep their own (much longer) lifetimes in the room simulation.
+@derive(Copy, Eq) enum Affliction { None, Burn, Frost, Poison, Shock, Crush }
+@derive(Copy, Eq) enum Reaction { None, Steam, Freeze, Shatter, Ignite }
+
+fn spell_affliction(spell: str) -> Affliction {
+    match content.spell_essence(spell) {
+        "essence.cinder" => .Burn,
+        "essence.rime" => .Frost,
+        "essence.spore" => .Poison,
+        "essence.shadow" => .Shock,
+        _ => .None
+    }
+}
+
+fn blade_affliction(weapon: u32, interrupt: bool) -> Affliction {
+    if weapon == WEAPON_SHORT { return .Poison }
+    if weapon == WEAPON_GREAT || weapon == WEAPON_STAFF && interrupt { return .Crush }
+    .None
+}
+
+struct Afflictions {
+    burn: u32 = 0
+    poison: u32 = 0
+    chill: u32 = 0
+    frozen: u32 = 0
+    shock: u32 = 0
+}
+
+fn Afflictions.apply(mut a: Afflictions, kind: Affliction) -> Reaction {
+    if kind == .Burn {
+        let cold = a.frozen + a.chill > 0
+        a.chill = 0
+        a.frozen = 0
+        if cold { return .Steam }
+        a.burn = if a.burn == 0 { 90 } else { 61 + (a.burn-1) % 30 }
+        if a.poison > 0 {
+            a.poison = 0
+            return .Ignite
+        }
+    } else if kind == .Frost {
+        if a.burn > 0 {
+            a.burn = 0
+            return .Steam
+        }
+        if a.chill > 0 && a.frozen == 0 {
+            a.chill = 0
+            a.frozen = 96
+            return .Freeze
+        }
+        if a.frozen == 0 { a.chill = 180 }
+    } else if kind == .Crush && a.frozen > 0 {
+        a.frozen = 0
+        return .Shatter
+    } else if kind == .Poison {
+        a.poison = if a.poison == 0 { 180 } else { 121 + (a.poison-1) % 60 }
+    } else if kind == .Shock {
+        a.shock = 42
+    }
+    .None
+}
+
+// Count down to zero inclusively. Reapplication preserves the next damage
+// tick, so rapid hits cannot postpone the burn or venom indefinitely.
+fn Afflictions.tick(mut a: Afflictions) -> u32 {
+    let damage = 0u32
+    if a.burn > 0 {
+        a.burn -= 1
+        if a.burn % 30 == 0 { damage += 1 }
+    }
+    if a.poison > 0 {
+        a.poison -= 1
+        if a.poison % 60 == 0 { damage += 1 }
+    }
+    if a.chill > 0 { a.chill -= 1 }
+    if a.frozen > 0 { a.frozen -= 1 }
+    if a.shock > 0 { a.shock -= 1 }
+    damage
+}
+
+fn Afflictions.tint(a: Afflictions) -> math.Vec4 {
+    if a.frozen > 0 { return math.Vec4.new(0.45, 1.65, 2.5, 1.0) }
+    if a.shock > 0 { return math.Vec4.new(1.55, 0.85, 2.3, 1.0) }
+    if a.burn > 0 { return math.Vec4.new(2.1, 0.74, 0.36, 1.0) }
+    if a.poison > 0 { return math.Vec4.new(0.73, 1.55, 0.46, 1.0) }
+    if a.chill > 0 { return math.Vec4.new(0.65, 1.2, 1.8, 1.0) }
+    math.Vec4.ONE
+}

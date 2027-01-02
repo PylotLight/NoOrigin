@@ -114,6 +114,11 @@ entity fx
   effect name=spore_mist file=spore_mist.vfx play=no
   effect name=arrow file=arrow.vfx play=no
   effect name=club_hit file=club_hit.vfx play=no
+  effect name=raider_dust file=landing_dust.vfx play=no
+  effect name=raider_fire file=raider_fire.vfx play=no
+  effect name=raider_arc file=raider_arc.vfx play=no
+  effect name=raider_venom file=raider_venom.vfx play=no
+  effect name=raider_blood file=raider_blood.vfx play=no
   effect name=sword_slash file=sword_slash.vfx play=no
   effect name=cast_flash file=cast_flash.vfx play=no
   effect name=bolt_hit file=bolt_hit.vfx play=no

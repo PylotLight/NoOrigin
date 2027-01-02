@@ -1,0 +1,103 @@
+namespace no_origin
+
+test "burn and poison tick on fixed boundaries including refresh and expiry" {
+    let a = Afflictions {}
+    assert a.apply(.Burn) == .None
+    assert a.apply(.Poison) == .None
+    for tick in 1..182u32 {
+        if tick == 55 { let _ = a.apply(.Poison) }
+        let fire = tick <= 90 && tick % 30 == 0
+        let venom = tick % 60 == 0
+        let expected = if fire && venom { 2u32 } else if fire || venom { 1u32 } else { 0u32 }
+        assert a.tick() == expected
+    }
+    assert a.poison == 0 && a.burn == 0
+    let _ = a.apply(.Burn)
+    for _ in 0..29 { assert a.tick() == 0 }
+    assert a.apply(.Burn) == .None && a.tick() == 1
+}
+
+test "quench cancels both elements, venom ignites once, ice shatters once" {
+    let a = Afflictions {}
+    assert a.apply(.Burn) == .None && a.apply(.Frost) == .Steam
+    assert a.burn == 0 && a.chill == 0
+    assert a.apply(.Poison) == .None && a.apply(.Burn) == .Ignite
+    assert a.poison == 0 && a.apply(.Burn) == .None
+    assert a.apply(.Frost) == .Steam
+    assert a.apply(.Frost) == .None && a.apply(.Frost) == .Freeze
+    assert a.frozen > 0 && a.chill == 0
+    assert a.apply(.Crush) == .Shatter && a.apply(.Crush) == .None
+    assert a.frozen == 0
+    let _ = a.apply(.Frost)
+    let _ = a.apply(.Frost)
+    assert a.apply(.Burn) == .Steam && a.frozen == 0 && a.burn == 0
+}
+
+test "weapon and spell choices lead to distinct reactions with bounded control" {
+    assert blade_affliction(WEAPON_SHORT,false) == .Poison
+    assert blade_affliction(WEAPON_STAFF,false) == .None
+    assert blade_affliction(WEAPON_STAFF,true) == .Crush
+    assert blade_affliction(WEAPON_GREAT,false) == .Crush
+    assert spell_affliction("spell.cinder_bolt") == .Burn
+    assert spell_affliction("spell.rime_bolt_chain") == .Frost
+    assert spell_affliction("spell.spore_aura") == .Poison
+    assert spell_affliction("spell.shadow_bolt") == .Shock
+    assert spell_affliction("") == .None
+    let a = Afflictions {}
+    let _ = a.apply(.Shock)
+    for _ in 0..42 { assert a.shock > 0; assert a.tick() == 0 }
+    assert a.shock == 0
+    let _ = a.apply(.Frost)
+    let _ = a.apply(.Frost)
+    for _ in 0..96 { assert a.frozen > 0; assert a.tick() == 0 }
+    assert a.frozen == 0
+}
+
+test "a shot stops at cover and passes an open lane" {
+    let w = phys.World.new()
+    let shape = w.box(math.Vec3.new(0.2,2.0,1.2))
+    let _ = w.add(phys.BodyDesc { shape, kind:.Static, pos:math.Vec3.Y })
+    w.refresh()
+    let a = math.Vec3.new(-2.0,0.9,0.0)
+    let b = math.Vec3.new(2.0,0.9,0.0)
+    assert shot_end(w,a,b).x < 0.0
+    assert shot_end(w,a.add(math.Vec3.Z),b.add(math.Vec3.Z)) == b.add(math.Vec3.Z)
+}
+
+test "separation conserves the raider triangles and the detached part settles" {
+    provide { plat.Plat, std.sys.Host } {
+        let actor = cast.make("courier",goblin_looks())?
+        let torso = actor.models[1].clone()
+        let pivot = actor.rig.world[actor.rig.of(anim.HEAD).to_u64()].p
+        let head = cut_at_neck(mut torso,pivot.y-0.035)
+        let detached = 0u64
+        let attached = 0u64
+        for i in 0..torso.meshes.len() {
+            let n = head.meshes[i].idx.len()
+            assert n + torso.meshes[i].idx.len() == actor.models[1].meshes[i].idx.len()
+            assert head.meshes[i].joints.is_empty() && n % 3 == 0
+            detached += n
+            attached += torso.meshes[i].idx.len()
+        }
+        assert detached > 300 && attached > 300
+        let a = head_flight(pivot,math.Vec3.X,0.0,0.0)
+        let b = head_flight(pivot,math.Vec3.X,0.0,0.2)
+        let c = head_flight(pivot,math.Vec3.X,0.0,3.0)
+        assert a.distance(pivot) < 0.001 && b.y > a.y
+        assert c.x > b.x && (c.y-0.108).abs() < 0.001
+    }
+}
+
+test "both arenas register bounded combat effects" {
+    provide { std.sys.Host } {
+        for name in ["raider_fire","raider_arc","raider_venom","raider_blood"] {
+            let p = vfx.parse(std.sys.Fs.read_text("games/no_origin/assets/${name}.vfx")?)
+            assert p.errors == "" && !p.effect.looping
+            assert p.effect.layers.len() == 2 && p.effect.length() < 1.0
+            for scene in ["court","combat_cell"] {
+                let src = std.sys.Fs.read_text("games/no_origin/assets/${scene}.scene")?
+                assert src.contains("effect name=${name} file=${name}.vfx play=no")
+            }
+        }
+    }
+}

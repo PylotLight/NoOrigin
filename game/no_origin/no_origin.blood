@@ -36,6 +36,8 @@ pub struct Game {
     warmed_models: bool = false
     reveal_radius: f32 = 2.4
     goblin: Goblin
+    court_raider: phys.Character
+    guard_ticks: u32 = 0
     knockback: math.Vec3 = math.Vec3.ZERO
     hurt_flash: u32 = 0
     cloak: bool = false
@@ -197,6 +199,7 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("block", "Block", app.KEY_F, kit.PAD_L1)
     if app.env("COURT_CAST").is_some() { k.bind("gallery_layers", "Gallery outerwear", app.KEY_Y, 0xffffffffu32) }
     k.settings.extras.push(ui.Extra { group: "Graphics", name: "temporal_aa", label: "Temporal antialiasing (compare moving ink)", value: 0.0 })
+    k.settings.extras.push(ui.Extra { group: "Graphics", name: "gore", label: "Blood and dismemberment", value: 1.0 })
     k.hits(COURT_HITS)
     k.ready()
     // Compile contact, shaped lamps, mirrors and decals before the first picture
@@ -242,7 +245,7 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let title_level = kit.Level.open(k,"wayside_title")
     if slice { title_level.pieces = .Some(12.0) }
     let title = TitleStage { level: title_level, actor: title_actor }
-    Game { village, title, k, trail, live_mantle, npc_gallery, ice, court, room, walk, court_body: hero.body, hero, alternate, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
+    Game { village, title, k, trail, live_mantle, npc_gallery, ice, court, room, walk, court_body: hero.body, hero, alternate, court_raider: goblin.body, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
 }
 
 fn Game.reset(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
@@ -268,7 +271,7 @@ fn Game.reset(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     // Spawn into the selected weapon's real idle pose, not the legacy
     // staff sheet (which is shorter than the two-handed recovery).
     g.spawn_motion()
-    if !g.village { g.goblin.reset(mut g.court.world) }
+    g.restore_raider()
     g.dodge = motion.Dodge {}
     g.cast = motion.Cast {}
     g.blocking = false
@@ -383,7 +386,7 @@ fn Game.begin_cast(mut g: Game, aim: f32) {
 
 fn Game.aim_point(g: Game, reach: f32) -> math.Vec3 {
     let feet = g.hero.body.pos
-    if g.in_court && !g.village && g.goblin.alive() {
+    if g.has_raider() && g.goblin.alive() {
         let to = g.goblin.body.pos.sub(feet)
         if std.f32.hypot(to.x, to.z) <= reach + 0.4 && to.dot(seq.heading(g.hero.yaw, 0.0)) > 0.94 * to.length() {
             return g.goblin.body.pos.add(math.Vec3.new(0.0, 0.85, 0.0))
@@ -398,6 +401,7 @@ fn Game.launch(mut g: Game, name: str, spell: str, reach: f32, speed: f32) {
     let to = g.aim_point(reach)
     let ahead = seq.heading(g.hero.yaw, 0.0)
     if to.sub(from).dot(ahead) < 0.12 { to = from.add(ahead.scale(0.12)) }
+    to = if g.in_court { shot_end(g.court.world,from,to) } else { shot_end(g.room.world,from,to) }
     g.k.shoot(name, from, to, speed)
     let dist = from.distance(to)
     g.shot_live = true
@@ -458,7 +462,7 @@ fn Game.finish_cast(mut g: Game) {
     g.pending_spell = ""
 }
 
-fn Game.resolve_shot(mut g: Game) {
+fn Game.resolve_shot(mut g: Game) needs { plat.Plat } {
     if !g.shot_live { return }
     if g.shot_left > 0 { g.shot_left -= 1 }
     if g.shot_left > 0 { return }
@@ -470,15 +474,12 @@ fn Game.resolve_shot(mut g: Game) {
         let element = g.shot_spell.clone()
         g.magic_impact(element, at)
     }
-    if g.in_court && !g.village && g.goblin.alive() && g.goblin.body.pos.distance(at) <= 1.35 {
-        let dmg = if g.shot_kind == "arrow" { 1u32 } else { 2u32 }
-        let killed = g.goblin.take_hit(g.hero.body.pos, dmg)
+    if g.has_raider() && g.goblin.alive() && g.goblin.body.pos.distance(at) <= 1.35 && !g.raider_blocked() {
+        let arrow = g.shot_kind == "arrow"
+        let kind: Affliction = if arrow { .None } else { spell_affliction(g.shot_spell) }
+        let killed = g.strike_raider(at, if arrow { 2 } else { 1 }, kind, false)
         g.hits += 1
         g.record_projectile_contact(at, killed)
-        if killed {
-            g.goblin_slays += 1
-            g.notice_at("The shot fells the goblin raider!", 160)
-        }
     }
 }
 
@@ -499,7 +500,7 @@ fn Game.wear(mut g: Game, id: u32) {
 }
 
 fn Game.warm(mut g: Game) {
-    let total: u32 = content.FX_CUES.len().to_u32() + MAGIC_VISUAL_CUES.len().to_u32() + 10
+    let total: u32 = content.FX_CUES.len().to_u32() + MAGIC_VISUAL_CUES.len().to_u32() + RAIDER_CUES.len().to_u32() + 10
     if g.warm_step >= total { return }
     // Far off the court so looping donors never wash the opening picture.
     // Spread warmup across frames during live play so clicking Begin does not hitch.
@@ -520,8 +521,11 @@ fn Game.warm(mut g: Game) {
             let name = MAGIC_VISUAL_CUES[(idx - n_cues).to_u64()]
             let h = g.k.burst(name, hide)
             g.k.fx.stop(h)
+        } else if idx < n_cues + n_magic + RAIDER_CUES.len().to_u32() {
+            let h = g.k.burst(RAIDER_CUES[(idx-n_cues-n_magic).to_u64()],hide)
+            g.k.fx.stop(h)
         } else {
-            let name = shots[(idx - n_cues - n_magic).to_u64()]
+            let name = shots[(idx - n_cues - n_magic).to_u64() - RAIDER_CUES.len()]
             let h = g.k.burst(name, hide)
             g.k.fx.stop(h)
             let shot = g.k.shoot(name, hide, hide.add(math.Vec3.new(0.0, 0.0, -1.2)), 18.0)
@@ -584,11 +588,14 @@ fn Game.descend(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
 
 fn Game.enter_room(mut g: Game) needs { plat.Plat } {
     let id: str = g.walk[g.room_at].clone()
+    g.contacts.reset()
+    g.guard_ticks = 0
     g.room = kit.Level.open(g.k, id[5..])
     if !g.k.agent.on && !g.k.app.headless { g.room.pieces = .Some(12.0) }
     g.hero.body = g.room.world.character(g.court_body.d)
     g.watch_at = 0 // each room begins its own watch
     g.notice_at(content.room_about(id), 260)
+    if id == "room.narthex" { g.notice_at("A club scrapes the stone below.  Enter · Descend", 165) }
 }
 
 // The journal and the spellbook are windows over the generated pages: B and
@@ -668,6 +675,7 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     let go = ground(g.k.move_world()).limited()
     let target = g.aim ?? (if world(go).length() > 0.1 { seq.yaw_of(world(go)) } else { g.hero.yaw })
     g.blocking = !g.moves.climb.active && !g.strike.locked() && !g.cast.locked() && g.weapon == WEAPON_SHIELD && (g.k.actions.held("block") || g.k.app.input.button[3]) && !g.dodge.active()
+    g.guard_ticks = if g.blocking { std.num.min(12u32, g.guard_ticks+1) } else { 0 }
     if g.k.actions.pressed("cast") && !g.moves.climb.active && !g.dodge.active() && !g.strike.locked() {
         g.begin_cast(target)
     }
@@ -714,7 +722,16 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             g.npc_gallery.tick()
         }
         g.court.step(mut g.k, feet)
-        let g_hit = if g.village { 0u32 } else { g.goblin.step(mut g.court.world, feet, g.dodge.invulnerable() || g.blocking) }
+    } else { g.room.step(mut g.k, feet) }
+    if g.has_raider() {
+        g.tick_afflictions()
+        let protected = g.dodge.invulnerable() || g.blocking
+        let g_hit = if g.in_court { g.goblin.step(mut g.court.world, feet, protected) }
+            else { g.goblin.step(mut g.room.world, feet, protected) }
+        if g.goblin.phase == .Down && g.goblin.timer == 22 && g.goblin.effects.frozen + g.goblin.effects.shock == 0 {
+            g.k.burst_as("raider_dust",vfx.Place {pos:g.goblin.body.pos,scale:0.65})
+            g.original_audio("strike_flesh_heavy",g.goblin.body.pos)
+        }
         if g_hit == 1 {
             g.moves.climb.active = false
             let away = feet.sub(g.goblin.body.pos)
@@ -726,17 +743,23 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             let (at, normal) = impact_mark(from, centre, g.hero.body.d.radius, from, centre)
             g.k.burst_as("club_hit", vfx.Place { pos: at, dir: normal })
             g.record_contact(ContactEvent { kind: .Hurt, pos: at, dir: away.normalize_or_zero(), surface: "flesh", target: 1 })
-            g.notice_at("Goblin club connects! Press Space to dodge the windup.", 140)
+            if !g.in_court {
+                let lost = std.num.min(g.pack.lantern, 6u32)
+                g.pack.lantern -= lost
+                g.notice_at("The club rattles your lantern.  −${lost} light", 72)
+            } else { g.notice_at("Space · Dodge the downswing", 90) }
         } else if g_hit == 2 {
             if g.blocking {
                 let guard_at = feet.add(math.Vec3.Y.scale(1.15)).add(seq.heading(g.hero.yaw,0.0).scale(0.6))
                 g.k.burst("club_hit", guard_at)
-                g.record_contact(ContactEvent { kind: .Blocked, pos: guard_at, dir: feet.sub(g.goblin.body.pos).normalize_or_zero(), surface: "metal", weapon: g.weapon, target: 1 })
-                g.notice_at("Blocked!", 90)
+                let killed = false
+                if g.guard_ticks <= 10 {
+                    killed = g.strike_raider(g.goblin.body.pos.add(math.Vec3.Y.scale(0.8)),1,.Shock,false)
+                } else { g.notice_at("Blocked", 45) }
+                g.record_contact(ContactEvent { kind: .Blocked, pos: guard_at, dir: feet.sub(g.goblin.body.pos).normalize_or_zero(), surface: "metal", weapon: g.weapon, target: 1, killed })
             } else { g.notice_at("Clean dodge!", 90) }
         }
     }
-    else { g.room.step(mut g.k, feet) }
     if g.flash > 0 { g.flash -= 1 }
     if g.notice_ticks > 0 { g.notice_ticks -= 1 }
     // The economy ticks: focus and stamina return once per second wherever
@@ -783,21 +806,18 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             g.launch(spell_shot(g.spell), g.spell, weapon_reach(WEAPON_WAND), 19.0)
         }
     }
-    if g.in_court && !g.village && weapon_melee(g.weapon) && g.strike.age >= g.strike.windup && g.strike.age < g.strike.windup + g.strike.active {
+    if g.has_raider() && weapon_melee(g.weapon) && g.strike.age >= g.strike.windup && g.strike.age < g.strike.windup + g.strike.active {
         if g.goblin.alive() {
             let g_to = g.goblin.body.pos.sub(feet)
             let g_dist = std.f32.hypot(g_to.x, g_to.z)
-            if g_dist <= g.strike.reach + 0.2 && g.strike.contact(ground(g_to.scale(if g_dist > g.strike.reach { (g.strike.reach - 0.001) / g_dist } else { 1.0 })), g.court.hides("",feet.add(math.Vec3.Y.scale(0.8)),g.goblin.body.pos.add(math.Vec3.Y.scale(0.8)))) {
+            if g_dist <= g.strike.reach + 0.2 && g.strike.contact(ground(g_to.scale(if g_dist > g.strike.reach { (g.strike.reach - 0.001) / g_dist } else { 1.0 })), g.raider_blocked()) {
                 g.hits += 1
-                let killed = g.goblin.take_hit(feet, weapon_damage(g.weapon))
-                let centre = g.goblin.body.pos.add(math.Vec3.Y.scale(0.75))
+                let centre = g.goblin.body.pos.add(math.Vec3.Y.scale(if g.goblin.phase == .Down { 0.32 } else { 0.75 }))
                 let (at, normal) = impact_mark(feet, centre, g.goblin.body.d.radius, g.weapon_point(edge_length(g.weapon)*0.30), g.weapon_point(edge_length(g.weapon)))
-                g.k.burst_as("club_hit", vfx.Place { pos: at, dir: normal })
+                let kind = blade_affliction(g.weapon, g.goblin.phase == .Windup)
+                let killed = g.strike_raider(at,weapon_damage(g.weapon),kind,g.weapon != WEAPON_STAFF)
+                if g.weapon == WEAPON_STAFF || g.k.settings.extra("gore") <= 0.5 { g.k.burst_as("club_hit", vfx.Place { pos: at, dir: normal }) }
                 g.record_contact(ContactEvent { kind: if g.weapon == WEAPON_GREAT { .Heavy } else { .Melee }, pos: at, dir: g_to.normalize_or_zero(), surface: "flesh", weapon: g.weapon, target: 2, killed })
-                if killed {
-                    g.goblin_slays += 1
-                    g.notice_at("Goblin raider felled! (Respawns in 4 s)", 160)
-                }
             }
         }
     }
@@ -843,6 +863,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     } else if g.room.follow(mut g.k) {
         g.hero.spawn(mut g.room, "player")
         g.spawn_motion()
+        if g.has_raider() { g.start_encounter() }
         g.cue("cue.descend", g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0)))
     }
     // Capture clicks once per frame, even if this picture has no physics tick.
@@ -894,7 +915,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             g.k.desc.weather.gust = 0.72
         }
     }
-    let danger = g.in_court && !g.village && g.goblin.alive() && g.goblin.body.pos.distance(g.hero.body.pos) < 4.0
+    let danger = g.has_raider() && g.goblin.alive() && g.goblin.body.pos.distance(g.hero.body.pos) < 4.0
     g.audio.sync(mut g.k, ready && g.k.playing(), g.in_court, danger)
     if g.in_court { g.film_courier(g.court.world) }
     else { g.film_courier(g.room.world) }
@@ -985,7 +1006,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             if g.court.model(file) is .Some(m) { g.k.batch.push(m, hide) }
         }
     }
-    if g.in_court && !g.village { g.goblin.draw(mut g.k, g.court.model("goblin_club.txt"), g.contacts.goblin_hold) }
+    if g.has_raider() { g.goblin.draw(mut g.k, g.court.model("goblin_club.txt"), g.contacts.goblin_hold) }
     let flick = 1.0 + 0.06 * (g.k.ticks.to_f32() * 0.23).sin() + 0.04 * (g.k.ticks.to_f32() * 0.57).cos()
     if carried_lantern(g.pack.lantern, lamp, flick, g.in_court) is .Some(light) { g.k.light(light) }
     if g.in_court && g.flash > 0 { if g.court.find("dummy") is .Some(p) {

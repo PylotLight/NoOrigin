@@ -1,0 +1,31 @@
+effect raider_blood
+duration 0.45
+stage night
+
+layer fan sprites
+  burst 9
+  look spark
+  facing motion
+  spread 42
+  speed 1.8..3.9
+  life 0.15..0.38
+  gravity 9.81
+  drag 1.4
+  size 0.034..0.072
+  stretch 0.05
+  color 0:#dd3046 1:#54091b
+  alpha 0:1 0.7:1 1:0
+  shadow no
+
+layer beads meshes
+  burst 6
+  look rock
+  shape sphere 0.058
+  spread 65
+  speed 1.0..2.9
+  gravity 9.81
+  size 0.017..0.036
+  color #a00e26
+  life 0.26..0.44
+  alpha 0:1 0.84:1 1:0
+  shadow no

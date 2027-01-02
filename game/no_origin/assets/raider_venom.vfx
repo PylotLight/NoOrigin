@@ -1,0 +1,29 @@
+effect raider_venom
+duration 0.65
+stage night
+
+layer vapor sprites
+  burst 3 over 0.12
+  shape sphere 0.18
+  look smoke
+  speed 0.24..0.44
+  life 0.38..0.61
+  size 0.15..0.24
+  grow 0:0.5 1:1.6
+  color #69842b
+  glow #abbf37*0.5
+  alpha 0:0 0.2:0.45 1:0
+  erode 0:0.2 1:0.86
+  shadow no
+
+layer spores sprites
+  burst 5
+  shape sphere 0.23
+  look ring
+  speed 0.38..0.64
+  life 0.36..0.63
+  size 0.025..0.052
+  glow #c8ff4a*2
+  alpha 0:0.9 0.6:0.7 1:0
+  cover 0
+  shadow no

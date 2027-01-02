@@ -1,0 +1,113 @@
+namespace no_origin
+
+const RAIDER_CUES: [str;5] = ["raider_dust","raider_fire","raider_arc","raider_venom","raider_blood"]
+
+fn Game.has_raider(g: Game) -> bool {
+    if g.in_court { return !g.village && g.court.ready }
+    g.room.ready && g.room_at.to_u64() < g.walk.len() && g.walk[g.room_at] == "room.combat_cell"
+}
+
+// Reuse the rig, never a physics handle from another world.
+fn Game.start_encounter(mut g: Game) {
+    g.goblin.training = false
+    g.goblin.spawn_pos = g.room.find("raider") ?? math.Vec3.new(0.0,0.14,-1.8)
+    g.goblin.body = g.room.world.character(g.court_raider.d)
+    g.goblin.reset(mut g.room.world)
+    g.notice_at("Lantern thief  ·  3 then F to counter", 135)
+}
+
+fn Game.restore_raider(mut g: Game) {
+    g.guard_ticks = 0
+    g.contacts.reset()
+    if g.village { return }
+    g.goblin.training = true
+    g.goblin.body = g.court_raider
+    g.goblin.spawn_pos = math.Vec3.new(-4.4,0.14,-3.6)
+    g.goblin.reset(mut g.court.world)
+}
+
+fn Game.raider_blocked(g: Game) -> bool {
+    let a = g.hero.body.pos
+    let b = g.goblin.body.pos
+    if (a.y-b.y).abs() > 1.1 { return true }
+    if g.in_court { blocked_contact(g.court.world,a,b) } else { blocked_contact(g.room.world,a,b) }
+}
+
+fn shot_end(w: phys.World, from: math.Vec3, to: math.Vec3) -> math.Vec3 {
+    let path = to.sub(from)
+    if path.length() > 0.01 {
+        if w.ray(from,path.normalize_or_zero(),path.length(),phys.Filter { movers:false }) is .Some(hit) { return hit.pos }
+    }
+    to
+}
+
+fn Game.raider_fell(mut g: Game) {
+    g.goblin_slays += 1
+    // Keep the pose at the impact, but move the blocking capsule off the path.
+    let below = g.goblin.body.pos.sub(math.Vec3.Y.scale(12.0))
+    if g.in_court {
+        g.court.world.teleport(g.goblin.body.body,below,math.Quat.IDENTITY)
+        g.notice_at("Raider down  ·  Returns in 4 s", 95)
+    } else {
+        g.room.world.remove(g.goblin.body.body)
+        let kept = sim.add(mut g.pack,"item.lantern_oil",1)
+        g.cue("cue.gather",g.goblin.body.pos.add(math.Vec3.Y.scale(0.4)))
+        if kept == 1 { g.notice_at("Recovered lantern oil  ·  Enter to descend", 165) }
+        else { g.notice_at("Pack full  ·  Enter to descend", 165) }
+    }
+}
+
+fn Game.strike_raider(mut g: Game, at: math.Vec3, damage: u32, kind: Affliction, blade: bool) -> bool needs { plat.Plat } {
+    if !g.goblin.alive() { return false }
+    let reaction = g.goblin.take_hit(g.hero.body.pos,damage,kind)
+    let killed = !g.goblin.alive()
+    if reaction == .Shatter || reaction == .Freeze {
+        g.k.burst("rime_hit",at)
+        g.notice_at(if reaction == .Shatter { "Shattered" } else { "Frozen  ·  Break with a heavy blow" },70)
+    } else if reaction == .Steam {
+        g.cue("cue.burn_frozen",at)
+        g.notice_at("Quenched",50)
+    } else if reaction == .Ignite {
+        g.k.burst("spore_hit",at)
+        g.notice_at("Venom ignited",60)
+    } else if kind == .Shock {
+        g.k.burst("raider_arc",at)
+        g.notice_at("Shocked",45)
+    }
+    if blade && g.k.settings.extra("gore") > 0.5 {
+        let dir = g.goblin.recoil_dir.add(math.Vec3.Y.scale(0.62)).normalize_or_zero()
+        g.k.burst_as("raider_blood",vfx.Place {pos:at,dir,scale:if killed { 1.25 } else { 0.66 }})
+        if killed && g.weapon == WEAPON_GREAT && !g.goblin.remains.skin.is_empty() {
+            let look = g.goblin.look
+            let head = look.world[look.rig.of(anim.HEAD).to_u64()].p
+            g.goblin.remains.origin = mantle_place(g.goblin.body.pos,g.goblin.face.yaw).transform_point3(head)
+            g.goblin.remains.severed = true
+            g.goblin.remains.detached_at = g.goblin.timer
+            g.k.burst("raider_blood",g.goblin.remains.origin)
+        }
+    }
+    if g.trace_motion {
+        let a = g.goblin.effects
+        app.log("raider ${g.k.ticks} hp=${g.goblin.hp} burn=${a.burn} poison=${a.poison} chill=${a.chill} frozen=${a.frozen} shock=${a.shock} down=${g.goblin.phase == .Down} severed=${g.goblin.remains.severed}")
+    }
+    if killed { g.raider_fell() }
+    killed
+}
+
+fn Game.tick_afflictions(mut g: Game) {
+    if !g.goblin.alive() { return }
+    let damage = g.goblin.effects.tick()
+    if g.goblin.damage(damage) {
+        g.original_audio("enemy_death",g.goblin.body.pos)
+        g.raider_fell()
+        return
+    }
+    let a = g.goblin.effects
+    if a.burn + a.poison + a.shock + a.frozen == 0 { return }
+    let chest = g.goblin.look.rig.of(anim.CHEST).to_u64()
+    let at = mantle_place(g.goblin.body.pos,g.goblin.face.yaw).transform_point3(g.goblin.look.world[chest].p)
+    if a.burn > 0 && a.burn % 7 == 0 { g.k.burst("raider_fire", at) }
+    if a.poison > 0 && a.poison % 18 == 0 { g.k.burst("raider_venom",at) }
+    if a.shock > 0 && a.shock % 11 == 0 && !g.k.settings.access.reduced_motion { g.k.burst("raider_arc",at) }
+    if a.frozen > 0 && a.frozen % 24 == 0 { let _ = g.k.burst_as("rime_charge",vfx.Place {pos:at,scale:1.35}) }
+}

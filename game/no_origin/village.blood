@@ -35,6 +35,7 @@ fn Game.return_surface(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks
     g.in_court = true
     g.room_at = 0
     g.hero.body = g.court_body
+    g.restore_raider()
     restore_level_presentation(mut g.court,mut g.k,"play")
     g.hero.spawn(mut g.court, if g.village { "return" } else { "player" })
     g.spawn_motion()

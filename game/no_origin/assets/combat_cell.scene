@@ -21,10 +21,15 @@ entity pillar at=-2.4,0.14,-1.0
 entity web at=2.2,0.9,-2.4 tags=dry_web
   model file=lintel.txt
 
-entity burrower at=-1.6,0.14,-3.0 tags=burrower_mid-pounce
-  model file=dummy.txt
+entity raider at=0,0.14,-1.8 tags=burrower_mid-pounce
+  spawn who=raider
 
 entity combat_fx
+  effect name=raider_dust file=landing_dust.vfx play=no
+  effect name=raider_fire file=raider_fire.vfx play=no
+  effect name=raider_arc file=raider_arc.vfx play=no
+  effect name=raider_venom file=raider_venom.vfx play=no
+  effect name=raider_blood file=raider_blood.vfx play=no
   effect name=cinder_bolt file=cinder_bolt.vfx play=no
   effect name=rime_bolt file=rime_bolt.vfx play=no
   effect name=shadow_bolt file=shadow_bolt.vfx play=no

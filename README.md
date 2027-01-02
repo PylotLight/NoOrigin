@@ -14,6 +14,12 @@
 
 The ordinary title **Begin** opens the walkable village and woodland path. Walk to the cave and press E near the door to enter Nereth. E near the entrance in the narthex returns to the village. The trail climbs about 6.5m; walk low steps and use Q on a suitable static ledge. Maren and Pell follow actual routines; T opens a nearby conversation and number keys or click choose a reply. Quest and crafting progression remain work-in-progress.
 
+### Fight the lantern thief
+
+Press **Enter** in the narthex to descend into the combat cell. Equip the shield with **3** and tap **F** as the club comes down to shock the raider. A shortsword cut (**6**) poisons him. Follow with a cinder shot (**5**, then **J** with Cinder selected) to ignite the poison. Two rime shots freeze him for a greatsword strike (**7**). Graphics settings include a **Blood and dismemberment** switch.
+
+Run `sh tools/court.sh raider` for the freeze and shatter replay or `sh tools/court.sh counter` for the parry and poison sequence. See the [encounter notes and visual review](docs/LANTERN_THIEF.md) for timing and verification.
+
 ## Play the 3D movement test
 
 On the configured Mac, run `NOORIGIN_COURT=1 sh tools/court.sh` from the repository root to open the original test court via the title. Enter starts play. Move with WASD or arrows and hold Shift to run. Move the mouse to face the cursor independently of travel. Click or press J to swing in that direction. Before the first mouse movement, the courier faces the direction of travel. C toggles the mantle and Esc pauses.

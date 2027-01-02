@@ -1,0 +1,32 @@
+effect raider_fire
+duration 0.36
+stage night
+
+layer tongues sprites
+  burst 4 over 0.06
+  shape sphere 0.18
+  look flame
+  facing upright
+  speed 0.38..0.84
+  life 0.18..0.32
+  size 0.11..0.19
+  aspect 1.9
+  grow 0:0.3 0.32:1.1 1:0.25
+  glow 0:#ffe78a*4 0.4:#ff7a14*3 1:#cb2711*0.8
+  alpha 0:0.8 0.42:0.93 1:0
+  cover 0.68
+  shadow no
+
+layer ash sprites
+  burst 3
+  shape sphere 0.16
+  look spark
+  facing motion
+  speed 0.8..1.6
+  spread 26
+  life 0.22..0.36
+  size 0.014..0.03
+  glow #ff9931*4
+  alpha 0:1 1:0
+  cover 0
+  shadow no
