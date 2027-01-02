@@ -57,7 +57,7 @@ pub const CHARACTERS: [CharacterDef; 4] = [
         dialogue_count: 3
         beats: ["beat.first_light", "beat.quiet_arch", "beat.drowned_choir", "beat.homecoming"]
         beat_count: 4
-        about: "Emberhollow's hearthkeeper: workshop, healing, and the ward's first caretaker. Gives every beat of one run; patient, dry, and the player's reason to come home."
+        about: "Orravel's hearthkeeper: workshop, healing, and the ward's first caretaker. Gives every beat of one run; patient, dry, and the player's reason to come home."
     },
     CharacterDef {
         id: "char.pell"

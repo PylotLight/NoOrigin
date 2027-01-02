@@ -1,0 +1,11 @@
+# Native 640x360 lighting/cinder replay. Gather twice, inscribe, aim and cast.
+# Capture around frame 60 in flight, then frame 80 during contact smoke.
+16 1 8 0 0
+18 2 8 0 0
+24 1 8 0 0
+26 2 8 0 0
+32 1 14 0 0
+34 2 14 0 0
+40 3 0 480 180
+44 1 15 0 0
+46 2 15 0 0

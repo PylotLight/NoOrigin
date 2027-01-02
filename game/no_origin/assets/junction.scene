@@ -1,8 +1,8 @@
 scene junction min=-5,-2,-5 max=5,8,5
 
 entity air
-  sun azimuth=128 height=22 width=5.6 contact=0.22
-  sky look=dark_night black=0.66 fog=0.034 fog_near=#243044 fog_far=#0c1018 bake=junction.bgi bounce=1.0 roofs=0.84 ao=0.42 ao_radius=0.32
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.72 fog=0.034 fog_near=#243044 fog_far=#0c1018 bake=junction.bgi bounce=0.56 roofs=0.84 ao=0.42 ao_radius=0.32
 
 entity ground
   terrain size=14 relief=0 scale=14 flat=9 seed=53 color=#3c4a45 second=#2b3833

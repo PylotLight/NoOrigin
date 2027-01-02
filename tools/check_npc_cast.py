@@ -4,6 +4,10 @@ import argparse
 import json
 import math
 import struct
+from check_shrine_kit import png_pixel
+
+# Authored base-color anchors; do not confuse PNG bytes with linear RGB.
+COLOR_ANCHORS = {"maren": ("Apron", (180,130,80)), "pell": ("Coat", (107,135,84)), "cantor": ("Coat", (56,88,101))}
 
 JOINTS = {"Hips", "Spine", "Chest", "Neck", "Head"} | {
     side + name for side in ("Left", "Right") for name in
@@ -78,7 +82,16 @@ def validate(path, kind):
             primitives += 1
     assert triangles < 12000 and len(raw) < 600000
     assert all("bufferView" in i and i["mimeType"] in ("image/png", "image/jpeg") for i in d["images"])
-    return dict(asset=kind, bytes=len(raw), triangles=triangles, vertices=verts, primitives=primitives,
+    label, expected = COLOR_ANCHORS[kind]
+    material = next(m for m in d["materials"] if m["name"] == kind+"."+label)
+    texture = d["textures"][material["pbrMetallicRoughness"]["baseColorTexture"]["index"]]
+    image = d["images"][texture["source"]]
+    view = d["bufferViews"][image["bufferView"]]
+    offset = view.get("byteOffset", 0)
+    png = data[offset:offset+view["byteLength"]]
+    actual = png_pixel(png, 32, 32)
+    assert all(.76*a <= b <= 1.08*a for a,b in zip(expected,actual)), (kind,label,actual,expected)
+    return dict(asset=kind, color_anchor=actual, bytes=len(raw), triangles=triangles, vertices=verts, primitives=primitives,
                 mesh_nodes=len(nodes), joints=len(JOINTS), materials=len(d["materials"]), images=len(d["images"]))
 
 if __name__ == "__main__":

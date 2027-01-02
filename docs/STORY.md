@@ -25,11 +25,11 @@ What survived, survived where words were *kept*:
 
 - **Inscriptions** — wards are held sentences carved in stone. They slip, so
   the village renews them; a ward is maintenance, not monument.
-- **Choirs** — somewhere a voice still sings the old words. The Underchapel's
+- **Choirs** — somewhere a voice still sings the old words. Nereth's
   cantor has sung the chapel's name for longer than the village has had a
   hearth. The water rises because the name is held but never *answered*.
 - **Deep places** — the Holding is thickest where it was spoken longest. The
-  Underchapel is a church over a shrine over something older; three glyph
+  Nereth is a church over a shrine over something older; three glyph
   scripts, three eras, and the deeper you go the more of the language still
   answers. This is the rule behind "the deeper you explore, the more
   expressive your magic becomes": depth is vocabulary.
@@ -40,32 +40,32 @@ What survived, survived where words were *kept*:
 The village opened with a cold brazier because that's what the Slipping
 looks like from a chair: not ruin, just maintenance nobody can do any more.
 
-## 2. The Ebblands (the world's shape)
+## 2. Auvren (the world's shape)
 
 One vale, one hill, and the edges of the map that the jam won't fill yet:
 
-- **Emberhollow** — the village. Hearth green, lantern row, the workshop,
+- **Orravel** — the village. Hearth green, lantern row, the workshop,
   the practice yard, the well green (bricked over since the Slipping; the
   water was never answered for), the wayside arch on the hill road.
-- **Warden Hill** — the hill the chapel sits under. The hill is named after
-  *it*, not the other way round; the chapel predates the hill's name. The
+- **Vessan** — the forested hill above the cave. The old chapel predates
+  the trail through the woods. The
   pilgrim stair floods at spring tide. The capel gate's lintel carries a
   held sentence no one reads any more.
-- **The Underchapel** — the drowned chapel below: narthex, flooded nave,
-  root vault, sunken vestry, shrine pool, the cantor's sanctum.
-- **Reedwater** (east) — flooded fen where the river's bed slipped. Eel
+- **Nereth** — the drowned chapel below: narthex, flooded nave,
+  root vault, sunken vestry, shrine pool, and **Ossair**, the cantor's buried sanctum.
+- **Rellun** (east) — flooded fen where the river's bed slipped. Eel
   traps, a smuggler's tide-road, villages on mounds. Future zone.
-- **The Chalk Reach** (west) — downland, sheep, and standing stones with
+- **Serev** (west) — downland, sheep, and standing stones with
   half-spoken words on them. Shepherds who pay the village in cheese and
   warnings. Future zone.
 - **The Winter Line** (north) — the ridge where the cold holds hardest,
   because someone once held it there and the holding never slipped. Rime
   country. Future zone; the rimecap grows where its meltwater runs.
 
-Naming rule: rural English roots for people and places (Holt, Pell,
-Emberhollow, Warden Hill, Reedwater, Chalk Reach, Winter Line); short soft
-words for the Holding (wick, hold, ebb, stay, veil, wait, onward, far,
-bloom, ash, still). No Zarkon beside Pleasantville.
+Naming rule: invented place words with a shared phonetic vocabulary (see
+[World names](WORLD_NAMES.md)); grounded human names remain deliberately simple.
+The Holding uses short comprehensible words (wick, hold, ebb, stay, veil,
+wait, onward, far, bloom, ash, still), so players can remember and craft them.
 
 ## 3. The cast
 

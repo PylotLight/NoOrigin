@@ -9,7 +9,7 @@
   let is_skin = q.what == BONES_SKIN || q.what == BONES_FACE;
   var cool = q.cool;
   if (is_skin) {
-    cool = mix(q.cool, q.warm * vec3f(0.82, 0.56, 0.50), 0.35);
+    cool = mix(q.cool, q.warm * vec3f(0.90, 0.72, 0.66), 0.20);
     bones_line = 0.9;
   }
   var facing = q.facing;
@@ -23,10 +23,14 @@
   let lit = ink_cut(facing, LOOK_BORDER, LOOK_SOFT) * sun_vis;
   let upper = ink_cut(facing, LOOK_BORDER + 0.35, LOOK_SOFT) * sun_vis;
   let band = select(lit, lit * 0.48 + upper * 0.52, LOOK_STEPS > 2.5);
-  let ambient_occlusion = mix(0.63, 1.0, q.ao);
-  var c = diffuse_albedo * mix(cool, q.warm, band) * ambient_occlusion;
+  // The key and shadow floor must not be equally bright. The named
+  // night palette is a chromatic reference, not a second key light.
+  let ambient_occlusion = mix(0.36, 1.0, q.ao);
+  let moon_fill = cool * select(0.42, 0.62, q.living);
+  let moon_key = q.warm * 0.72;
+  var c = diffuse_albedo * mix(moon_fill, moon_key, band) * ambient_occlusion;
   if (q.what == BONES_GROUND) {
-    c = max(c, diffuse_albedo * mix(cool, q.warm, 0.16) * 0.16);
+    c = max(c, diffuse_albedo * cool * 0.11);
   }
   // Indirect energy is independent of the cel threshold. Convert the
   // irradiance into the look's exposure domain and compress it uniformly
@@ -34,8 +38,11 @@
   let bounce_raw = max(bones_irradiance(q.n, q.w), vec3f(0.0));
   let bounce_exposed = bounce_raw * (0.55 * q.day / max(ink_noon(), 1e-5));
   let bounce = bounce_exposed / (1.0 + ink_grey(bounce_exposed));
-  let bounce_mix = mix(0.30, 0.52, 1.0 - band);
-  c += diffuse_albedo * bounce * bounce_mix * mix(0.65, 1.0, q.ao);
+  // Legacy probes were baked under the previous scene key. Mute their
+  // hue without removing local irradiance; use actual rebakes for final GI.
+  let bounce_color = mix(vec3f(ink_grey(bounce)) * vec3f(0.83, 0.92, 1.12), bounce, 0.38);
+  let bounce_mix = mix(0.22, 0.34, 1.0 - band);
+  c += diffuse_albedo * bounce_color * bounce_mix * mix(0.65, 1.0, q.ao);
   // Background masonry and small details need less internal ink than the
   // courier silhouette. Material data is used rather than world position.
   if (!q.living && !small && q.what == BONES_THING) {
@@ -68,12 +75,12 @@
   // Softly quantized local torch pools preserve contact shadows and
   // avoid flattening the same floor with a uniform late ambient clamp.
   let l = max(ink_grey(q.lamps), 0.0);
-  let smooth_l = l / (1.0 + 0.45 * l);
-  let stepped_l = smoothstep(0.14, 0.28, smooth_l) * 0.34
-                + smoothstep(0.45, 0.62, smooth_l) * 0.44
-                + smoothstep(0.88, 1.12, smooth_l) * 0.36;
-  let lamp_gain = mix(smooth_l, stepped_l, 0.35) * smoothstep(0.02, 0.14, l);
-  let lamp_diff = select(vec3f(0.0), q.lamps * (lamp_gain / max(l, 1e-4)), l > 1e-4);
+  let smooth_l = l / (1.0 + 0.92 * l);
+  let stepped_l = smoothstep(0.10, 0.23, smooth_l) * 0.28
+                + smoothstep(0.32, 0.50, smooth_l) * 0.30
+                + smoothstep(0.65, 0.90, smooth_l) * 0.28;
+  let lamp_gain = mix(smooth_l, stepped_l, 0.42) * smoothstep(0.02, 0.14, l);
+  let lamp_diff = select(vec3f(0.0), mix(q.lamps, vec3f(l), 0.22) * (lamp_gain / max(l, 1e-4)), l > 1e-4);
 
   // 2) Real PBR specular firelight response: gold, brass, iron gleam sharply
   // in torchlight, wood/leather pick up warm satin sheen, rough stone stays matte.
@@ -84,7 +91,7 @@
   let spec_l = max(ink_grey(raw_spec), 0.0);
   let cel_spec = smoothstep(0.04, 0.12, spec_l) * 0.45 + smoothstep(0.28, 0.42, spec_l) * 0.85;
   let spec_weight = select(0.0, mix(spec_l, cel_spec, 0.42) / max(spec_l, 1e-4), spec_l > 1e-4);
-  let lamp_spec = raw_spec * spec_weight * mix(0.58, 1.25, q.metal) * (1.0 - smoothstep(0.68, 0.92, q.rough));
+  let lamp_spec = raw_spec * spec_weight / (1.0 + spec_l * 0.8) * mix(0.58, 1.25, q.metal) * (1.0 - smoothstep(0.68, 0.92, q.rough));
 
   // Probe/sky reflection adds broad sheen to polished stone and metal.
   // Keep it secondary to the authored bands: diffuse stone and cloth stay matte.
@@ -98,7 +105,7 @@
   }
 
   // Subtle warm firelight rim on characters and metals near torches.
-  let fire_rim = q.lamps * fresnel * smoothstep(0.08, 0.35, l) * mix(0.10, 0.45, q.metal) * select(0.0, 1.0, !small && q.what != BONES_GROUND);
+  let fire_rim = lamp_diff * fresnel * smoothstep(0.08, 0.35, l) * mix(0.10, 0.45, q.metal) * select(0.0, 1.0, !small && q.what != BONES_GROUND);
 
   return c + diffuse_albedo * lamp_diff + lamp_spec + fire_rim + q.glow;
 }
@@ -110,7 +117,7 @@ fn look_sky(c: vec3f, d: vec3f) -> vec3f {
 fn look_air(c: vec3f, w: vec3f, haze: vec4f) -> vec3f {
   // Keep volumetric fog readable at night: thicken the far haze a little and
   // let lamp-lit air stay warmer than the moonlit distance.
-  let far = saturate(haze.a * LOOK_AIR * 1.12);
+  let far = saturate(haze.a * LOOK_AIR * 0.93);
   let mist = mix(haze.rgb, haze.rgb * vec3f(1.08, 0.96, 0.82), saturate(haze.r - haze.b));
   return mix(c, mist, far);
 }

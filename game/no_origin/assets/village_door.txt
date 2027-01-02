@@ -1,0 +1,23 @@
+// Closed, deliberate dungeon portal behind the arch. No projection painted
+// on a wall: inset timber planks, curved top, old iron rails and a ward seal.
+model underchapel_door ground=yes
+style detail=1
+material agedwood = oak color=#473e39 scale_tex=1.4
+material oldiron = iron color=#535760 scale_tex=1.15
+// Thick lower door + stepped top profile following the outer arch.
+bed: box (1.94,1.91,0.16) at=(0,0.955,0) mat=agedwood color=#282d35 bevel=0.016
+crown: hull [(-0.90,1.88,-0.08),(0.90,1.88,-0.08),(0.68,2.30,-0.08),(0.0,2.66,-0.08),(-0.68,2.30,-0.08),(-0.90,1.88,0.09),(0.90,1.88,0.09),(0.68,2.30,0.09),(0.0,2.66,0.09),(-0.68,2.30,0.09)] mat=agedwood color=#303640 bevel=0.008
+repeat i 7
+  let x = (i-3)*0.266
+  let h = 2.0+0.55*(1-abs(x)/0.85)
+  board: box (0.250,h,0.055) at=(x,h/2,0.105) mat=agedwood tint=rand(0.85,1.12) bevel=0.011
+repeat i 2
+  let y=0.46+i*0.92
+  rail: box (1.82,0.12,0.035) at=(0,y,0.151) mat=oldiron color=#585353 bevel=0.012
+  repeat j 6
+    pin: sphere 0.030 at=(-0.77+j*0.31,y,0.183) mat=gold color=#8c774d
+ring_pull: torus 0.103 0.018 at=(0,1.03,0.184) rot=(90,0,0) sides=18 ring=8 mat=oldiron
+boss: cylinder 0.12 0.04 at=(0,1.15,0.160) rot=(90,0,0) sides=12 mat=gold color=#6c6044
+ward_l: box (0.022,0.21,0.015) at=(-0.04,1.78,0.15) rot=(0,0,-25) mat=glow color=#ac844a glow=0.35
+ward_r: box (0.022,0.21,0.015) at=(0.04,1.78,0.15) rot=(0,0,25) mat=glow color=#ac844a glow=0.35
+ward_bar: box (0.09,0.018,0.014) at=(0,1.74,0.163) mat=glow color=#d6a85b glow=0.28

@@ -1,0 +1,44 @@
+namespace no_origin
+
+fn village_mode(force_village: bool, direct_play: bool, training: bool) -> bool {
+    force_village || !direct_play && !training
+}
+
+fn gate_in_reach(at: math.Vec3, gate: math.Vec3) -> bool {
+    let d = at.sub(gate)
+    std.f32.hypot(d.x,d.z) <= 1.8 && d.y.abs() <= 1.1
+}
+
+fn Game.at_village_gate(g: Game) -> bool {
+    if g.court.find("dungeon_gate") is .Some(at) { return gate_in_reach(g.hero.body.pos,at) }
+    false
+}
+
+fn Game.at_narthex_exit(g: Game) -> bool {
+    if g.room.find("return_gate") is .Some(at) { return gate_in_reach(g.hero.body.pos,at) }
+    false
+}
+
+// Restore the surface's environment and the persistent pack. Rebind the
+// original physics body, rather than creating a second capsule in the village.
+fn Game.return_surface(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    g.ice.clear()
+    g.strike.cancel()
+    g.cast.cancel()
+    g.dodge = motion.Dodge {}
+    g.shot_live = false
+    g.pending_spell = ""
+    g.knockback = math.Vec3.ZERO
+    g.aim = .None
+    g.contacts = Contacts {}
+    if !g.in_court { g.surface_greens.swap(mut g.k) }
+    g.in_court = true
+    g.room_at = 0
+    g.hero.body = g.court_body
+    restore_level_presentation(mut g.court,mut g.k,"play")
+    g.hero.spawn(mut g.court, if g.village { "return" } else { "player" })
+    g.spawn_motion()
+    g.k.frame.cut()
+    if g.village { app.log("Village: returned from cave") }
+    g.notice_at(if g.village { "You return beneath the trees." } else { "The crypt road climbs back to the court." }, 180)
+}

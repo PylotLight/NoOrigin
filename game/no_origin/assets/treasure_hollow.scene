@@ -1,8 +1,8 @@
 scene treasure_hollow min=-5,-2,-5 max=5,8,5
 
 entity air
-  sun azimuth=128 height=20 width=5.6 contact=0.22
-  sky look=dark_night black=0.70 fog=0.036 fog_near=#1c2a32 fog_far=#0a1014 bake=treasure_hollow.bgi bounce=1.0 roofs=0.86 ao=0.44 ao_radius=0.30
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.74 fog=0.036 fog_near=#1c2a32 fog_far=#0a1014 bake=treasure_hollow.bgi bounce=0.56 roofs=0.86 ao=0.44 ao_radius=0.30
 
 entity ground
   terrain size=13 relief=0 scale=13 flat=9 seed=59 color=#3a4640 second=#2a3630

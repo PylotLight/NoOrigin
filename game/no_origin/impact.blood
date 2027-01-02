@@ -124,7 +124,7 @@ fn authored_surface(room: str, kind: u32, p: math.Vec3, terrace: Option<math.Vec
 }
 
 fn Game.contact_surface(g: Game, kind: u32, p: math.Vec3) -> str {
-    if g.in_court { return authored_surface("court",kind,p,g.court.find("terrace")) }
+    if g.in_court { return authored_surface(if g.village { "emberhollow" } else { "court" },kind,p,g.court.find("terrace")) }
     let name = if g.room_at.to_u64() < g.walk.len() { g.walk[g.room_at].clone() } else { "" }
     authored_surface(name,kind,p,.None)
 }
@@ -204,7 +204,7 @@ fn Game.present_contact_pose(mut g: Game) {
         anim.to_world(g.hero.look.rig,g.hero.look.pose,mut g.hero.look.world)
     }
     g.hero.look.settle(g.hero.body.pos,g.hero.yaw)
-    if g.in_court {
+    if g.in_court && !g.village {
         if g.k.settings.access.reduced_motion { g.contacts.goblin_hold.clear() }
         if g.contacts.goblin_hold.left > 0 {
             g.goblin.look.pose = g.goblin.pose.clone()

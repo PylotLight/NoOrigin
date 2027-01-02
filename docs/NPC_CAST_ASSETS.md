@@ -73,3 +73,9 @@ Repeat with the editable `pell.blend` or `cantor.blend` and explicit material na
 ![Actual in-game NPC cast smoke capture](renders/npc-cast-court-smoke.png)
 
 On the pinned Bones/Blood toolchain, the final combined check passed 75 pure + 41 native tests (116 total), including actual import, wardrobe variants and pose checks; 95 recipes parsed. The Linux native software Vulkan build opened the court, logged all three cast models successfully loaded and rendered 20 frames at 800×450. This is a hardware-independent integration smoke test, not a real Mac frame-rate or final art result; the onboarding caption partially obscures Maren in this capture. The native wardrobe control is `COURT_CAST=1 sh tools/court.sh play` (Y switches the separate outer garments; X switches to Ash's simulated mantle). Manual wardrobe/animation review on Metal and production WebGPU remains necessary.
+
+### Wardrobe colour encoding correction
+
+The initial wardrobe PNGs packed already-linearized numeric values into Blender's byte-backed images. glTF then decoded those bytes as sRGB again. The result was almost-black fabric under ordinary lighting. The source now packs the intended sRGB values directly; scalar material colours still use linear floats as required. The three GLBs and neutral Blender sources were regenerated with the same geometry, armatures and skinning.
+
+The dependency-free checker now reads a representative pixel from each embedded base-colour image, against the authored palette. Maren's apron changed from (110,54,20) to (176,127,78); Pell's coat from (33,55,20) to (101,128,79); the Cantor's coat from (9,22,29) to (53,83,95). All three pass unchanged triangle/joint/mesh and weight limits. The contact sheet above is the earlier authored preview, not a capture of this change.

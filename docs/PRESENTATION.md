@@ -41,12 +41,12 @@ seal stone resolves both without a cutscene.
 
 ## 3. The fractal world (world map → zones → places)
 
-**Level 0:** The Ebblands — one vale, one hill, and the map's edges.
-**Level 1:** Emberhollow (village) · Warden Hill · Reedwater · Chalk Reach
+**Level 0:** Auvren — one vale, one hill, and the map's edges.
+**Level 1:** Orravel (village) · Vessan · Rellun · Serev
 · Winter Line (the last three are future zones, authored as place cards so
 the horizon is real).
 **Level 2:** the village's hearth green / lantern row / works; the hill's
-capel gate / pilgrim stair; the Underchapel's six areas.
+capel gate / pilgrim stair; Nereth's six areas.
 **Level 3–4:** 21 place cards, each with one specific detail and one
 secret. Sample cards in [WORLD.md](WORLD.md) §3 — e.g. *the practice dummy's
 helm was the arch-keeper's; the dummy teaches the first word because the
@@ -215,7 +215,7 @@ authored anime lighting yet), but the renderer is viable here.
 | [dungeon-f252.png](renders/dungeon-f252.png) | The courier at the Weeping Gate: lantern warm against the gate's cold ward-circle |
 | [dungeon-f72.png](renders/dungeon-f72.png) | The gate approach, before the verse |
 | [dungeon-f432.png](renders/dungeon-f432.png) | Deep sanctum light |
-| [surface-f120.png](renders/surface-f120.png) | Emberhollow courtyard: the ruby ward, lit windows, the arch |
+| [surface-f120.png](renders/surface-f120.png) | Earlier surface previsualisation: the ruby ward, lit windows, the arch |
 | [surface-f180.png](renders/surface-f180.png) | The same village at blue hour: bridge, mist, kept light |
 | [surface-f0.png](renders/surface-f0.png) | High-angle establishing view |
 | [court-f90.png](renders/court-f90.png) | **The shipped game**, frame 90: staggered paving, hand-held lantern, the ward circle at the practice dummy |

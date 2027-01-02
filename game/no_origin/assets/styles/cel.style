@@ -8,4 +8,4 @@ normals=smooth pattern=0.2 steps=2 line=2.4 inner=1
 
 # in a running game
 own hair=0.6 0 1 how bright the band of light in hair is
-game shader=cel steps=3 border=0.14 soft=0.06 warm=#ffe8cc cool=#8b97be glint=0.43 rim=0.30 line=1.65 inner=0.48 swell=0.4 relief=0.52 calm=6 air=0.8 reach=220 glow=0.22 creases=0.53 pulse=60 tones=3
+game shader=cel steps=3 border=0.14 soft=0.06 warm=#d4e3fa cool=#7185ad glint=0.43 rim=0.30 line=1.65 inner=0.48 swell=0.4 relief=0.52 calm=6 air=0.8 reach=220 glow=0.26 creases=0.58 pulse=60 tones=1

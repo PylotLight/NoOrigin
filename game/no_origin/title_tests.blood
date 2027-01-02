@@ -1,0 +1,57 @@
+namespace no_origin
+
+test "title camera drifts only when motion is enabled and loops continuously" {
+    let a = title_view(0.0,16.0/9.0,false)
+    let b = title_view(4.0,16.0/9.0,false)
+    assert a.eye.distance(b.eye) > 0.05
+    assert a.eye.distance(b.eye) < 0.50
+    assert a.eye.distance(title_view(20.0,16.0/9.0,false).eye) < 0.001
+    assert title_view(0.0,16.0/9.0,true) == title_view(4.0,16.0/9.0,true)
+    let portrait = title_view(0.0,0.66,true)
+    assert portrait.eye.x > a.eye.x
+    assert portrait.fov > a.fov
+}
+
+test "title visibility follows settings origin without swallowing pause menus" {
+    assert title_visible(.Title,false)
+    assert title_visible(.Settings,true)
+    assert !title_visible(.Settings,false)
+    assert title_visible(.Page,true)
+    assert !title_visible(.Page,false)
+    assert !title_visible(.Play,true)
+    assert !title_visible(.Pause,true)
+    assert !title_visible(.Over,true)
+}
+
+test "wayside title scene is isolated from gameplay and declares a real light emitter" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let path = "games/no_origin/assets/wayside_title.scene"
+        let text = std.sys.Fs.read_text(path)?
+        let g = kit.Ground.open(path)?
+        assert std.text.join(g.problems,"\n") == ""
+        assert g.flat.find("arch").is_some()
+        assert g.flat.find("flame").is_some()
+        assert g.flat.find("dummy").is_none()
+        assert g.flat.find("start").is_none()
+        assert !text.contains("spawn who=player")
+        assert !text.contains("bake=court.bgi")
+        assert text.contains("effect name=beacon_flame")
+    }
+}
+
+test "the title buttons lay out at desktop and phone widths without gameplay text" {
+    for size in [(1280u32,720u32),(640u32,360u32),(390u32,844u32)] {
+        let u = ui.Ui.new()
+        u.begin(app.Input.new(), ui.Pad.new(),size.0,size.1,0.016)
+        let _ = title_buttons(mut u)
+        u.finish()
+        let faults = std.text.join([x.text.clone() for x in u.check()],"; ")
+        assert faults == ""
+        let rendered = u.dump()
+        assert rendered.contains("Begin")
+        assert rendered.contains("No Origin")
+        assert rendered.contains("A word kept lit")
+        assert !rendered.contains("WASD")
+        assert !rendered.contains("Ward court")
+    }
+}

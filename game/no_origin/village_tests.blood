@@ -1,0 +1,75 @@
+namespace no_origin
+
+test "title begins the village but direct and costume lab runs retain court" {
+    assert village_mode(false,false,false)
+    assert !village_mode(false,true,false)
+    assert !village_mode(false,false,true)
+    assert village_mode(true,true,false)
+}
+test "cave requires proximity and matching elevation" {
+    let gate = math.Vec3.new(3.0,0.1,-4.0)
+    assert gate_in_reach(math.Vec3.new(3.7,0.3,-3.2),gate)
+    assert !gate_in_reach(math.Vec3.new(3.0,2.5,-4.0),gate)
+    assert !gate_in_reach(math.Vec3.new(3.0,0.1,0.0),gate)
+}
+
+
+
+// The surface is a true walkable scene, not an illustrated background.
+// Ground is the same parser/physics builder used by the running Level.
+test "surface forest road reaches the cave door without crossing a prop" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let g = kit.Ground.open("games/no_origin/assets/emberhollow.scene")?
+        assert std.text.join(g.problems, "\n") == ""
+        let .Some(start) = g.flat.find("start") else { return assert false }
+        let .Some(back) = g.flat.find("return") else { return assert false }
+        let .Some(gate) = g.flat.find("dungeon_gate") else { return assert false }
+        let .Some(door) = g.flat.find("cave_door") else { return assert false }
+        assert g.flat.items[start.to_u64()].block("spawn").is_some()
+        assert g.flat.items[back.to_u64()].block("spawn").is_some()
+        assert g.flat.items[gate.to_u64()].block("goal").is_some()
+        assert g.flat.tagged(gate, "dungeon_gate")
+        assert g.flat.tagged(gate, "ghost")
+        assert g.flat.items[start.to_u64()].pos().distance(math.Vec3.new(0.0, 0.14, 12.0)) < 0.01
+        assert g.flat.items[back.to_u64()].pos().distance(math.Vec3.new(0.0, 0.14, -21.4)) < 0.01
+        assert g.flat.items[gate.to_u64()].pos().distance(math.Vec3.new(0.0, 0.0, -22.55)) < 0.01
+        assert g.flat.items[door.to_u64()].pos().z < -24.5
+        // A courier-radius corridor remains free at shin, waist and head
+        // height. The final solid door is behind the reachable gate marker.
+        for x in [-0.35f32, 0.0f32, 0.35f32] {
+            for y in [0.23f32, 0.65f32, 1.2f32] {
+                assert g.world.ray(math.Vec3.new(x, y, 12.0), math.Vec3.new(0.0, 0.0, -1.0), 34.6, phys.Filter {}).is_none()
+            }
+        }
+        // The path has a real ground surface below it all the way, rather
+        // than a flat display plane over a hole or an invisible barrier.
+        for i in 0..34 {
+            assert g.height(0.0, 12.0 - i.to_f32()).abs() < 0.20
+        }
+        for name in ["maren_anchor", "pell_anchor", "hearth_anchor", "cave_mound", "forest_trail", "grove_west", "grove_east", "waymark_west", "waymark_east", "stock", "staff_stock"] {
+            assert g.flat.find(name).is_some()
+        }
+        let .Some(stock) = g.flat.find("stock") else { return assert false }
+        assert !g.flat.tagged(stock, "stock")
+        assert g.flat.items[stock.to_u64()].pos().distance(math.Vec3.new(2.5, 0.0, 6.15)) < 0.01
+    }
+}
+
+test "the village teaches every courtyard gameplay asset" {
+    provide { std.sys.Host } {
+        let surface = std.sys.Fs.read_text("games/no_origin/assets/emberhollow.scene")?
+        let court = std.sys.Fs.read_text("games/no_origin/assets/court.scene")?
+        let checked: u32 = 0
+        for line in court.split("\n") {
+            if line.contains("effect name=") && line.contains("play=no") || line.contains("sound name=") && line.contains("loop=no") {
+                assert surface.contains(line)
+                checked += 1
+            }
+        }
+        assert checked > 100
+        for file in ["staff.txt", "goblin_club.txt", "sword.txt", "shield.txt", "bow.txt", "wand.txt", "arrow.txt", "lantern.txt", "lantern_dark.txt", "bowstring.txt", "cinder.txt", "shortsword.txt", "greatsword.txt"] {
+            assert surface.contains("model file=${file}")
+        }
+        assert surface.contains("sun azimuth=300 height=-12")
+    }
+}

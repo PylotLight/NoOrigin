@@ -35,11 +35,13 @@ struct GalleryNpc {
 struct NpcGallery {
     people: Vec<GalleryNpc> = []
     layers: bool = true
+    village: bool = false
 }
-fn NpcGallery.open(mut k: kit.Kit) -> NpcGallery needs { rhi.Host, plat.Plat } {
-    let gallery = NpcGallery {}
-    if app.env("COURT_CAST").is_none() { return gallery }
+fn NpcGallery.open(mut k: kit.Kit, village: bool = false) -> NpcGallery needs { rhi.Host, plat.Plat } {
+    let gallery = NpcGallery { village }
+    if !village && app.env("COURT_CAST").is_none() { return gallery }
     for spec in gallery_specs() {
+        if village && spec.file == "characters/cantor.glb" { continue }
         if app.load_now(k.path(spec.file)) is .Some(bytes) {
             let adopted: Option<cast.Cast> = try gallery_cast(bytes, spec.label)
             if adopted is .Some(model) {
@@ -47,7 +49,7 @@ fn NpcGallery.open(mut k: kit.Kit) -> NpcGallery needs { rhi.Host, plat.Plat } {
                 actor.behind = .Nothing
                 actor.hold(0.0, 0.0)
                 let alternate: Vec<kit.Actor> = []
-                let simpler: Option<cast.Cast> = try gallery_cast(bytes, spec.label, spec.outer)
+                let simpler: Option<cast.Cast> = if village { .None } else { try gallery_cast(bytes, spec.label, spec.outer) }
                 if simpler is .Some(plain) {
                     if plain.rig.names == actor.rig.names && plain.rig.parent == actor.rig.parent {
                         let other = kit.Actor.dress(mut k.batch, move plain)
@@ -63,6 +65,18 @@ fn NpcGallery.open(mut k: kit.Kit) -> NpcGallery needs { rhi.Host, plat.Plat } {
         } else { app.log("cast gallery: missing ${spec.file}") }
     }
     gallery
+}
+fn NpcGallery.anchor_village(mut gallery: NpcGallery, level: kit.Level) {
+    if !gallery.village { return }
+    for npc in mut gallery.people {
+        let anchor = if npc.spec.file == "characters/maren.glb" { "maren_anchor" } else { "pell_anchor" }
+        if level.find(anchor) is .Some(p) {
+            npc.spec.at = math.Vec3.new(p.x,level.height(p.x,p.z),p.z)
+            npc.walker = anim.Walker { at: npc.spec.at, yaw: -2.3561945 }
+            npc.actor.settle(npc.spec.at,-2.3561945)
+            npc.actor.settle(npc.spec.at,-2.3561945)
+        }
+    }
 }
 fn NpcGallery.toggle(mut gallery: NpcGallery) {
     if gallery.people.is_empty() || gallery.people.any({ n => n.alternate.len() != 1 }) { return }
@@ -93,6 +107,6 @@ fn NpcGallery.draw(mut gallery: NpcGallery, mut k: kit.Kit) {
         npc.walker = move walker
         let at = npc.actor.place()
         npc.actor.show(mut k, at)
-        k.says_at(npc.spec.at.add(math.Vec3.Y.scale(npc.actor.height() + 0.14)), npc.spec.label)
+        if !gallery.village { k.says_at(npc.spec.at.add(math.Vec3.Y.scale(npc.actor.height() + 0.14)), npc.spec.label) }
     }
 }

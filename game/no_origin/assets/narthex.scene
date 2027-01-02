@@ -1,8 +1,8 @@
 scene narthex min=-5,-2,-5 max=5,8,5
 
 entity air
-  sun azimuth=128 height=22 width=5.6 contact=0.22
-  sky look=dark_night black=0.64 fog=0.032 fog_near=#243044 fog_far=#0c1018 bake=narthex.bgi bounce=1.0 roofs=0.82 ao=0.42 ao_radius=0.32
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.72 fog=0.032 fog_near=#243044 fog_far=#0c1018 bake=narthex.bgi bounce=0.56 roofs=0.82 ao=0.42 ao_radius=0.32
 
 entity ground
   terrain size=14 relief=0 scale=14 flat=9 seed=31 color=#3c4a45 second=#2b3833
@@ -32,3 +32,8 @@ entity combat_fx
   effect name=club_hit file=club_hit.vfx play=no
   effect name=sword_slash file=sword_slash.vfx play=no
   effect name=cast_flash file=cast_flash.vfx play=no
+
+// The hillside gate, approached from the inside. A bounded interaction
+// marker is just ahead of the real entry wall, not inside its collider.
+entity return_gate at=0,0.14,3.2 tags=ghost
+  spawn who=return

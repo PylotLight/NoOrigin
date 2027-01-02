@@ -1,0 +1,12 @@
+# Two Tabs select Settings, Enter opens it, Escape should return to title.
+# Then explicitly click the first Begin button via the test's own captured
+# layout or simply use the actual desktop UI (the exact location may vary).
+# frame kind code x y
+10 1 43 0 0
+11 2 43 0 0
+13 1 43 0 0
+14 2 43 0 0
+16 1 40 0 0
+17 2 40 0 0
+25 1 41 0 0
+26 2 41 0 0
