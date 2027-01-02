@@ -1,0 +1,14 @@
+# Native wardrobe simulation: fitted -> cloth -> walk -> turn -> dodge.
+# frame kind code x y
+16 1 6 0 0
+18 2 6 0 0
+25 1 27 0 0
+27 2 27 0 0
+55 1 26 0 0
+55 1 225 0 0
+85 2 26 0 0
+85 2 225 0 0
+86 1 7 0 0
+104 2 7 0 0
+106 1 44 0 0
+108 2 44 0 0

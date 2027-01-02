@@ -30,6 +30,10 @@ Rebuild the model with `sh tools/courier.sh` from the repository root. This need
 
 [locomotion.blood](game/no_origin/locomotion.blood) drives one Bones Walker from distance travelled after collision. It projects velocity onto the courier's forward and right axes, so the same ongoing step cycle supports strafing, diagonals and backpedalling. Tune the walk and run styles in `gait` and the turn response in `CourierMotion.turn`. [Weapon timings](game/no_origin/weapons.blood) use 60 Hz ticks. [Sword cuts](game/no_origin/combat_pose.blood) use a circular hand path with a delayed blade rotation, hip shift and a two-bone solve to keep both feet on their gait targets. The [sweep trail](game/no_origin/blade_trail.blood) interpolates seven simulation poses and starts on the rendered blade. The other weapon poses use seconds. Archery drives both arms, with the string following the drawing hand until release. [Equipment](game/no_origin/equipment.blood) attaches to interpolated palms for rendering and samples the current simulation pose for spell origins. Run `sh tools/court.sh check` after editing the rig or timing.
 
+#### NPC cast and wardrobe lab
+
+`COURT_CAST=1 sh tools/court.sh play` loads three original rigged character studies into the ward court: Maren, Pell and the Drowned Cantor. Press **Y** to compare their layered clothing without the outer accessories; press **X** to equip/remove Ash’s live simulated mantle and **C** to return to his fitted wardrobe. These characters are an art/rig comparison, not yet quest NPCs. [Character sources, portrait previews and Baku editing workflow](docs/NPC_CAST_ASSETS.md) · [Live cloth simulation and reproduction](docs/CLOTH_LAB.md).
+
 #### Choosing assets
 
 Keep one skinned courier for movement, equipment and costume changes. The tested Bloodrig 0.12 courier GLB had 68 joints and eight clips (idle, walk, run, attack, cast, hit, die and cheer). Its gear shares the character mesh. Using it as the player would still require separating the equipment and authoring strafing, backpedalling, guard, roll and weapon-specific actions. It remains suitable for offline character studies.

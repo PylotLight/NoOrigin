@@ -521,6 +521,7 @@ fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: 
 }
 
 fn Game.spawn_motion(mut g: Game) {
+    g.live_mantle.sim.reset()
     let pos = g.hero.body.pos
     let yaw = g.hero.yaw
     g.moves.walker = anim.Walker { at: pos, yaw, grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }

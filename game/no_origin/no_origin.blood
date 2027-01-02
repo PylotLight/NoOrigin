@@ -6,6 +6,8 @@ pub struct Game {
     hero: kit.Hero
     trail: Trail
     beacon_flames: BeaconFlames = BeaconFlames {}
+    npc_gallery: NpcGallery = NpcGallery {}
+    live_mantle: LiveMantle
     alternate: Vec<kit.Actor> = []
     moves: CourierMotion
     trace_motion: bool = false
@@ -129,7 +131,8 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("run", "Run", app.KEY_LSHIFT, kit.PAD_A)
     k.bind("dodge", "Dodge", app.KEY_SPACE, kit.PAD_B)
     k.bind("strike", "Strike", app.KEY_J, kit.PAD_X)
-    k.bind("cloak", "Change cloak", app.KEY_C, kit.PAD_Y)
+    k.bind("cloak", "Fitted cloak", app.KEY_C, kit.PAD_Y)
+    k.bind("live_mantle", "Simulated mantle", app.KEY_X, 0xffffffffu32)
     k.bind("grimoire", "Grimoire", app.KEY_G, kit.PAD_START)
     k.bind("gather", "Gather", app.KEY_E, kit.PAD_LB)
     k.bind("inscribe", "Inscribe", app.KEY_K, kit.PAD_RB)
@@ -139,6 +142,7 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("journal", "Journal", app.KEY_N, kit.PAD_R2)
     k.bind("descend", "Descend", app.KEY_ENTER, kit.PAD_BACK)
     k.bind("block", "Block", app.KEY_F, kit.PAD_L1)
+    if app.env("COURT_CAST").is_some() { k.bind("gallery_layers", "Gallery outerwear", app.KEY_Y, 0xffffffffu32) }
     k.ready()
     // Compile contact, shaped lamps, mirrors and decals before the first picture
     // so the first swing or lantern does not hitch while those parts join.
@@ -161,7 +165,9 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let moves = CourierMotion.new(hero.look.rig)
     let goblin = Goblin.spawn_in(mut k, mut court.world, math.Vec3.new(-4.4, 0.14, -3.6), 0.65)
     let trail = Trail.new(mut k)
-    Game { k, trail, court, room, walk, court_body: hero.body, hero, alternate, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
+    let live_mantle = LiveMantle.new(mut k)
+    let npc_gallery = NpcGallery.open(mut k)
+    Game { k, trail, live_mantle, npc_gallery, court, room, walk, court_body: hero.body, hero, alternate, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
 }
 
 fn Game.reset(mut g: Game) {
@@ -519,15 +525,11 @@ fn Game.point(mut g: Game) {
 fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.k.ticks == 1 { g.reset() }
     if g.k.actions.pressed("cloak") {
-        g.cloak = !g.cloak
-        if g.alternate.len() > 0 {
-            std.mem.swap(mut g.hero.look, mut g.alternate[0])
-            g.hero.look.pose = g.moves.current.clone()
-            anim.to_world(g.hero.look.rig, g.hero.look.pose, mut g.hero.look.world)
-            g.hero.look.settle(g.hero.body.pos, g.hero.yaw)
-        } else if g.cloak { let _ = g.hero.equip(mut g.k, "night mantle") }
-        else { let _ = g.hero.unequip(mut g.k, "back") }
+        g.live_mantle.enabled = false
+        g.live_mantle.sim.reset()
+        g.change_fitted_cloak(!g.cloak)
     }
+    if g.k.actions.pressed("live_mantle") { g.toggle_live_mantle() }
     if g.k.actions.pressed("grimoire") {
         g.grimoire_seen = true
         g.grimoire = (g.grimoire + 1) % 4
@@ -570,6 +572,7 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     }
     if !g.dodge.active() && !g.strike.locked() { let _ = g.cast.advance() }
     g.step_courier(world(go), target)
+    g.step_live_mantle()
     g.record_blade()
     g.resolve_shot()
     if g.cast.release() { g.finish_cast() }
@@ -578,6 +581,8 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.hurt_flash > 0 { g.hurt_flash -= 1 }
     if g.in_court {
         g.court.step(mut g.k, feet)
+        if g.k.actions.pressed("gallery_layers") { g.npc_gallery.toggle() }
+        g.npc_gallery.tick()
         let g_hit = g.goblin.step(mut g.court.world, feet, g.dodge.invulnerable() || g.blocking)
         if g_hit == 1 {
             let away = feet.sub(g.goblin.body.pos)
@@ -718,7 +723,9 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     let scene = if g.in_court { "court" } else { g.walk[g.room_at].clone() }
     let beacons = if g.in_court { g.court.tagged("beacon_flame") } else { g.room.tagged("beacon_flame") }
     g.beacon_flames.sync(mut g.k, scene, beacons)
+    if g.in_court { g.npc_gallery.draw(mut g.k) }
     let stand = g.draw_courier()
+    g.draw_live_mantle()
     let lamp = g.draw_gear(stand)
     if g.shot_live {
         let span = std.num.max(1u32, g.shot_span).to_f32()
@@ -765,7 +772,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     // grimoire page, then a brief movement hint.
     if g.notice_ticks > 0 { g.k.caption(g.notice) }
     else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
-    else if g.k.playing() && g.k.ticks < 280 { g.k.caption("WASD move  Shift run  Space dodge  1-7 weapons  F block  L cast  Click / J strike") }
+    else if g.k.playing() && g.k.ticks < 280 { g.k.caption("WASD move  Shift run  Space dodge  1-7 weapons  C cloak / X cloth  F block  L cast") }
     if ready && g.k.playing() && g.camera_open && !g.reading() { g.camera_panel() }
     g.performance()
     // The screens are drawn last, above the world and the hint: the spellbook

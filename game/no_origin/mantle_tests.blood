@@ -1,0 +1,43 @@
+namespace no_origin
+
+test "live mantle pins to the posed Ash chest and stays bounded through sprint and reversal" {
+    provide { plat.Plat, std.sys.Host, std.tasks.PoolTasks } {
+        let rig = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(rig)
+        let joints = rig.world.clone()
+        let sim = MantleSim {}
+        let pos = math.Vec3.ZERO
+        for tick in 0..180u32 {
+            let v = if tick < 30 { math.Vec3.ZERO } else if tick < 90 { math.Vec3.Z.scale(motion.RUN) } else if tick < 140 { math.Vec3.X.scale(-motion.RUN) } else { math.Vec3.ZERO }
+            let yaw = if tick < 90 { 0.0f32 } else { -std.f32.PI/2.0 }
+            pos = pos.add(v.scale(kit.TICK))
+            m.turn(yaw,v.length(),motion.PERIOD)
+            m.tick(rig,mut joints,pos,v,motion.PERIOD)
+            sim.step(rig,joints,pos,m.face.yaw)
+            let b = sim.body.bodies[0]
+            assert b.x.len() == 210
+            assert b.pins.len() == 15
+            for pin in b.pins {
+                let expected = b.bones[0].transform_point3(pin.at)
+                assert b.x[pin.p.to_u64()].distance(expected) < 0.002
+            }
+            for x in b.x { assert x.distance(pos) < 2.5 }
+            for link in b.links {
+                if link.kind == 0 { assert b.x[link.a.to_u64()].distance(b.x[link.b.to_u64()]) < link.rest*2.4 }
+            }
+        }
+        sim.body.pose(0.5,math.Vec3.new(5.0,8.0,5.0))
+        let mesh = mantle_skin(sim.body.bodies[0])
+        assert mesh.vertex_count() > 210
+        assert mesh.idx.len() > 1092
+        assert mesh.color.len() == mesh.vertex_count()*4
+        assert mesh.problem() == ""
+        // A room change creates a fresh sheet at the new actor instead of
+        // keeping world-space velocities or orphaned pins from the old one.
+        pos = pos.add(math.Vec3.X.scale(8.0))
+        sim.step(rig,joints,pos,m.face.yaw)
+        for x in sim.body.bodies[0].x { assert x.distance(pos) < 2.5 }
+        sim.reset()
+        assert sim.body.bodies.len() == 0 && sim.last_joints.len() == 0
+    }
+}

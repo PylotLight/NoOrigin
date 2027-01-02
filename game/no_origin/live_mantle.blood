@@ -1,0 +1,197 @@
+namespace no_origin
+
+// One true cloth body, fixed 60 Hz by Bones' XPBD World. The decorative
+// fitted mantle remains the normal wardrobe option; this one is optional.
+// No cloth impulse is fed back to the authoritative character capsule.
+const MANTLE_COLS: u32 = 15
+const MANTLE_ROWS: u32 = 14
+const MANTLE_FABRIC: cloth.Fabric = cloth.Fabric {
+    density: 0.48, bend: 0.028, shear: 0.001, damping: 0.7, calm: 0.25,
+    drag: 0.65, lift: 0.24, thickness: 0.018, steps: 8, self_collide: true,
+    ..cloth.CAPE
+}
+
+struct MantleSim {
+    body: cloth.World = cloth.World {}
+    pos: math.Vec3 = math.Vec3.ZERO
+    yaw: f32 = 0.0
+    last_joints: Vec<math.Vec3> = []
+}
+
+// Shape after the fitted coat's broad shoulders, flared hem and uneven
+// folds; authored in the adopted Ash skeleton's metre-scale rest pose.
+fn mantle_sheet(r: anim.Rig) -> (Vec<math.Vec3>, f32) {
+    let l = r.world[r.of(anim.ARM).to_u64()].p
+    let h = r.world[r.of(anim.ARM+anim.RIGHT).to_u64()].p
+    let top = l.lerp(h,0.5)
+    let k = r.hip_height / 0.93
+    let half = l.distance(h)*0.53
+    let collar_y = top.y + 0.035*k
+    let points: Vec<math.Vec3> = []
+    for row in 0..MANTLE_ROWS {
+        let t = row.to_f32()/(MANTLE_ROWS-1).to_f32()
+        for col in 0..MANTLE_COLS {
+            let u = 2.0*col.to_f32()/(MANTLE_COLS-1).to_f32()-1.0
+            let x = top.x + u*(half+0.13*k*t)
+            let y = collar_y - 0.67*k*t + 0.045*k*t*u*u
+            let z = top.z + k*(0.188 + 0.14*t - 0.05*u*u + 0.018*t*(u*std.f32.TAU).cos())
+            points.push(math.Vec3.new(x,y,z))
+        }
+    }
+    (points,collar_y-0.018*k)
+}
+
+fn mantle_place(pos: math.Vec3, yaw: f32) -> math.Mat4 {
+    math.Mat4.from_rotation_translation(math.Quat.from_rotation_y(yaw),pos)
+}
+
+// The same posed joint points feed symmetric collision capsules with their own
+// previous transforms. This is not the game's larger movement capsule.
+fn mantle_joints(r: anim.Rig, joints: [anim.Xf], at: math.Mat4) -> Vec<math.Vec3> {
+    let roles = [anim.HIPS,anim.CHEST,anim.NECK,
+        anim.ARM,anim.FORE,anim.HAND,anim.ARM+anim.RIGHT,anim.FORE+anim.RIGHT,anim.HAND+anim.RIGHT,
+        anim.THIGH,anim.SHIN,anim.FOOT,anim.THIGH+anim.RIGHT,anim.SHIN+anim.RIGHT,anim.FOOT+anim.RIGHT]
+    [at.transform_point3(joints[r.of(role).to_u64()].p) for role in roles]
+}
+
+fn mantle_capsules(now: [math.Vec3], was: [math.Vec3], scale: f32, pos: math.Vec3) -> Vec<cloth.Collider> {
+    let hits: Vec<cloth.Collider> = []
+    for q in [
+        (0u64,1u64,0.152f32), (1,2,0.145), (3,6,0.084),
+        (3,4,0.081),(4,5,0.067),(6,7,0.081),(7,8,0.067),
+        (9,10,0.125),(10,11,0.106),(12,13,0.125),(13,14,0.106)
+    ] {
+        let a = now[q.0]
+        let b = now[q.1]
+        let va = a.sub(was[q.0]).scale(1.0/kit.TICK)
+        let vb = b.sub(was[q.1]).scale(1.0/kit.TICK)
+        hits.push(cloth.Collider { friction: 0.2, ..cloth.Collider.limb(a,b,q.2*scale,va,vb) })
+    }
+    // Standalone presentation ground helps the coat during a roll and is
+    // rebuilt from the current feet each tick. Room walls are not solved.
+    hits.push(cloth.Collider { shape: .Box, pos: pos.sub(math.Vec3.Y.scale(0.26)), size: math.Vec3.new(2.0,0.25,2.0), friction: 0.45 })
+    hits
+}
+
+fn MantleSim.reset(mut c: MantleSim) {
+    c.body = cloth.World {}
+    c.last_joints.clear()
+}
+
+fn MantleSim.step(mut c: MantleSim, r: anim.Rig, joints: [anim.Xf], pos: math.Vec3, yaw: f32) needs { std.tasks.Tasks } {
+    let place = mantle_place(pos,yaw)
+    let chest = r.of(anim.CHEST).to_u64()
+    let pin = place.mul(joints[chest].to_mat4())
+    let now = mantle_joints(r,joints,place)
+    // A fresh dress, respawn or a discontinuous move must not drag cloth
+    // (or a fictitious shoulder's velocity) from the previous room.
+    if c.body.bodies.len() == 0 || pos.distance(c.pos) > 1.5 || c.last_joints.len() != now.len() {
+        c.reset()
+        let (points, collar) = mantle_sheet(r)
+        let b = cloth.Body.woven(MANTLE_COLS,points,MANTLE_FABRIC)
+        let bind = r.world[chest].to_mat4()
+        b.pin_bone_where(0,bind) { p => p.y > collar }
+        b.teleport(pin.mul(bind.try_inverse() ?? math.Mat4.IDENTITY))
+        b.pose_bones([pin])
+        let _ = c.body.add(move b)
+        c.last_joints = now.clone()
+    } else {
+        // Apply part of a fast turn to the coat, as in upstream cloak tests,
+        // leaving enough world-space inertia for a visible trailing hem.
+        let arc = seq.wrap(yaw-c.yaw)*0.65
+        if arc.abs() > 0.0001 {
+            let by = math.Mat4.from_translation(pos).mul(math.Mat4.from_rotation_y(arc)).mul(math.Mat4.from_translation(pos.neg()))
+            c.body.bodies[0].teleport(by)
+        }
+        c.body.bodies[0].pose_bones([pin])
+    }
+    let scale = r.hip_height/0.93
+    let hits = mantle_capsules(now,c.last_joints,scale,pos)
+    c.body.tick(hits)
+    c.last_joints = move now
+    c.pos = pos
+    c.yaw = yaw
+}
+
+// Convert Bones' interpolated, smoothed cloth skin to an ordinary cel-lit
+// mesh. This reuses Kit's existing depth, outlines, shadows and tone pass,
+// rather than opening a second renderer or changing the gameplay rig.
+fn mantle_skin(b: cloth.Body) -> geo.Mesh {
+    let m = geo.Mesh { name: "live_mantle" }
+    let end = ((MANTLE_ROWS*MANTLE_COLS-MANTLE_COLS).to_u64()*10)+7
+    let long = b.verts[end].max(0.01)
+    for i in 0..b.vert_count.to_u64() {
+        let n = i*10
+        let u = b.verts[n+6]
+        let v = b.verts[n+7]
+        let wide = 0.40f32
+        // Width is the authored row's length in UV metres. Locate the
+        // two nearest rows, including Phong-tessellated midpoint vertices.
+        for j in 0..MANTLE_ROWS-1 {
+            let a = (j*MANTLE_COLS).to_u64()*10
+            let z = ((j+1)*MANTLE_COLS).to_u64()*10
+            if v >= b.verts[a+7] && v <= b.verts[z+7]+0.00001 {
+                let da = b.verts[a+(MANTLE_COLS-1).to_u64()*10+6]
+                let db = b.verts[z+(MANTLE_COLS-1).to_u64()*10+6]
+                let t = ((v-b.verts[a+7])/(b.verts[z+7]-b.verts[a+7]).max(0.00001)).clamp(0.0,1.0)
+                wide = da+(db-da)*t
+            }
+        }
+        let edge = u.min(wide-u).min(long-v).min(v)
+        let gold = 1.0-ease01(edge.max(0.0)/0.028)
+        let base = math.Vec3.new(0.080,0.067,0.135).scale(0.89+0.11*(u*19.0).cos().abs())
+        let trim = math.Vec3.new(0.54,0.247,0.079)
+        let rgb = base.lerp(trim,gold)
+        let _ = m.add(math.Vec3.new(b.verts[n],b.verts[n+1],b.verts[n+2]),math.Vec3.new(b.verts[n+3],b.verts[n+4],b.verts[n+5]),u,v)
+        for f in [rgb.x,rgb.y,rgb.z,1.0f32] { m.color.push(f) }
+    }
+    m.idx = b.drawn.clone()
+    m
+}
+
+struct LiveMantle {
+    enabled: bool = false
+    sim: MantleSim = MantleSim {}
+    model: u32
+}
+
+fn LiveMantle.new(mut k: kit.Kit) -> LiveMantle needs { rhi.Host } {
+    let material = geo.Material { albedo: math.Vec3.ONE, rough: 0.83, sheen: 0.25, translucency: 0.05, double_sided: true }
+    let model = k.batch.add_mesh(geo.box(math.Vec3.new(0.01,0.01,0.01)),material)
+    LiveMantle { model }
+}
+
+fn Game.change_fitted_cloak(mut g: Game, want: bool) needs { rhi.Host, plat.Plat } {
+    if g.cloak == want { return }
+    g.cloak = want
+    if g.alternate.len() > 0 {
+        std.mem.swap(mut g.hero.look,mut g.alternate[0])
+        g.hero.look.pose = g.moves.current.clone()
+        anim.to_world(g.hero.look.rig,g.hero.look.pose,mut g.hero.look.world)
+        g.hero.look.settle(g.hero.body.pos,g.hero.yaw)
+    } else if g.cloak { let _ = g.hero.equip(mut g.k,"night mantle") }
+    else { let _ = g.hero.unequip(mut g.k,"back") }
+}
+
+fn Game.toggle_live_mantle(mut g: Game) needs { rhi.Host, plat.Plat } {
+    g.live_mantle.enabled = !g.live_mantle.enabled
+    g.live_mantle.sim.reset()
+    if g.live_mantle.enabled {
+        g.change_fitted_cloak(false)
+        g.notice_at("Simulated mantle equipped. X removes it; C fits the original.",100)
+    } else { g.notice_at("Simulated mantle removed.",65) }
+}
+
+fn Game.step_live_mantle(mut g: Game) needs { std.tasks.Tasks } {
+    if !g.live_mantle.enabled { return }
+    g.live_mantle.sim.step(g.hero.look.rig,g.hero.look.world,g.hero.body.pos,g.hero.yaw)
+}
+
+fn Game.draw_live_mantle(mut g: Game) needs { rhi.Host, std.tasks.Tasks } {
+    if !g.live_mantle.enabled || g.live_mantle.sim.body.bodies.len() == 0 { return }
+    g.live_mantle.sim.body.pose(g.k.alpha(),g.k.view.eye)
+    let skin = mantle_skin(g.live_mantle.sim.body.bodies[0])
+    if skin.vertex_count() == 0 { return }
+    g.k.batch.remesh(g.live_mantle.model,0,skin,0,0)
+    g.k.batch.push(g.live_mantle.model,math.Mat4.IDENTITY)
+}
