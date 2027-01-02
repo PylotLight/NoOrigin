@@ -1,0 +1,105 @@
+namespace no_origin
+
+// Rest-space down points from wrist to knuckles on both hands. Express it
+// in the joint's own frame before applying the interpolated skin transform.
+fn palm_offset(r: anim.Rig, role: u32) -> math.Vec3 {
+    r.stand[r.of(role).to_u64()].inverse().mul_vec3(math.Vec3.new(0.0, -0.060 * r.hip_height / 0.93, 0.0))
+}
+
+fn palm(a: kit.Actor, role: u32) -> math.Vec3 {
+    a.joint(role).transform_point3(palm_offset(a.rig, role))
+}
+
+fn shield_frame(guard: f32) -> math.Quat {
+    // Model +Z is the boss, with the grip at the origin. Face out and left
+    // when relaxed, straight toward the incoming blow when braced.
+    math.Quat.from_rotation_y(std.f32.PI + 0.68 * (1.0 - guard)).mul(math.Quat.from_rotation_x(-0.12))
+}
+
+fn string_segment(tip: math.Vec3, nock: math.Vec3) -> math.Mat4 {
+    let d = nock.sub(tip)
+    math.Mat4.from_scale_rotation_translation(math.Vec3.new(1.0, d.length(), 1.0),
+        math.Quat.from_rotation_arc(math.Vec3.Y, d), tip)
+}
+
+fn Game.draw_bow(mut g: Game, stand: math.Mat4, bow: math.Mat4, fingers: math.Vec3) {
+    let top = bow.transform_point3(math.Vec3.new(0.154, 0.71, 0.0))
+    let bottom = bow.transform_point3(math.Vec3.new(0.154, -0.71, 0.0))
+    let rest = top.lerp(bottom, 0.5)
+    let t = (g.strike.age.to_f32() + g.k.ease() - 1.0).max(0.0)
+    let release = g.strike.windup.to_f32()
+    let pull = ease01(t / 7.0) * (1.0 - ease01((t - release + 1.0) / 2.0))
+    let nock = rest.lerp(fingers, pull)
+    if g.court.model("bowstring.txt") is .Some(m) {
+        g.k.batch.push(m, stand.mul(string_segment(top, nock)))
+        g.k.batch.push(m, stand.mul(string_segment(bottom, nock)))
+    }
+    if g.strike.age < g.strike.windup && !g.dodge.active() {
+        if g.court.model("arrow.txt") is .Some(m) {
+            let guide = bow.transform_point3(math.Vec3.new(0.0, 0.088, -0.032))
+            let q = staff_frame(guide.sub(nock), math.Vec3.X)
+            g.k.batch.push(m, stand.mul(math.Mat4.from_rotation_translation(q, nock)))
+        }
+    }
+}
+
+fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host } {
+    let left = palm(g.hero.look, anim.HAND)
+    let right = palm(g.hero.look, anim.HAND + anim.RIGHT)
+    let a = g.k.ease()
+    let q = g.moves.prev_staff_q.slerp(g.moves.curr_staff_q, a)
+    let bow = g.weapon == WEAPON_BOW
+    let shield = g.weapon == WEAPON_SHIELD
+    let origin = if bow { left } else { right }
+    if paired(g.weapon) && !g.dodge.active() {
+        let axis = if g.weapon == WEAPON_STAFF { left.sub(right) } else { right.sub(left) }
+        if axis.length_sq() > 0.004 {
+            q = staff_frame(axis, q.mul_vec3(math.Vec3.X))
+            if g.weapon == WEAPON_STAFF { origin = left.lerp(right, 0.5) }
+        }
+    }
+    let local = math.Mat4.from_rotation_translation(q, origin)
+    if g.court.model(weapon_file(g.weapon)) is .Some(m) { g.k.batch.push(m, stand.mul(local)) }
+    if weapon_melee(g.weapon) { g.draw_blade(stand.mul(local)) }
+    if bow { g.draw_bow(stand, local, right) }
+    if shield {
+        let guard = g.moves.prev_guard + a * (g.moves.guard - g.moves.prev_guard)
+        if g.court.model("shield.txt") is .Some(m) {
+            g.k.batch.push(m, stand.mul(math.Mat4.from_rotation_translation(shield_frame(guard), left)))
+        }
+    }
+
+    let hook = g.hero.look.joint(anim.HIPS).transform_point3(math.Vec3.ZERO).add(math.Vec3.new(-0.12, 0.055, 0.22))
+    if g.court.model("lantern.txt") is .Some(m) {
+        g.k.batch.push(m, stand.mul(math.Mat4.from_translation(hook)))
+    }
+    stand.transform_point3(hook.add(math.Vec3.new(0.0, -0.18, 0.0)))
+}
+
+// Simulation-space emitter for this tick. Render joint() refers to the last
+// picture and would lag the release, especially with several ticks per frame.
+fn Game.weapon_point(g: Game, distance: f32) -> math.Vec3 {
+    let role = anim.HAND + anim.RIGHT
+    let joint = g.hero.look.world[g.hero.look.rig.of(role).to_u64()]
+    let grip = joint.point(palm_offset(g.hero.look.rig, role))
+    let axis = g.moves.curr_staff_q.mul_vec3(math.Vec3.Y)
+    if paired(g.weapon) {
+        let l = g.hero.look.world[g.hero.look.rig.of(anim.HAND).to_u64()]
+        let off = l.point(palm_offset(g.hero.look.rig, anim.HAND))
+        axis = if g.weapon == WEAPON_STAFF { off.sub(grip) } else { grip.sub(off) }
+        axis = axis.normalize_or_zero()
+        if g.weapon == WEAPON_STAFF { grip = grip.lerp(off, 0.5) }
+    }
+    let local = grip.add(axis.scale(distance))
+    g.hero.body.pos.add(math.Quat.from_rotation_y(g.hero.yaw).mul_vec3(local))
+}
+
+fn Game.muzzle(g: Game) -> math.Vec3 {
+    let distance = match g.weapon {
+        0 => 0.88f32,
+        1 | 2 | 5 | 6 => edge_length(g.weapon),
+        4 => 0.425f32,
+        _ => 0.0f32,
+    }
+    g.weapon_point(distance)
+}

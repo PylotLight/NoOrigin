@@ -131,6 +131,16 @@ pub fn spell_cast_item(spell_id: str) -> str {
 // The knowledge a spell teaches: its essence's property, read from the
 // spell's own essence field. Inscribing a word files its essence under the
 // journal's field notes, and nowhere else.
+pub fn spell_form(spell_id: str) -> str {
+    for s in SPELLS { if s.id == spell_id { return s.form.clone() } }
+    ""
+}
+
+pub fn spell_essence(spell_id: str) -> str {
+    for s in SPELLS { if s.id == spell_id { return s.essence.clone() } }
+    ""
+}
+
 pub fn spell_knowledge(spell_id: str) -> str {
     for s in SPELLS {
         if s.id != spell_id { continue }

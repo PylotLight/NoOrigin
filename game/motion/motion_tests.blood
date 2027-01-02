@@ -44,3 +44,46 @@ test "recovery buffers one press, preserves facing and cancels on blur" {
         }
     }
 }
+
+test "weapon timing keeps the staff sheet and a tuned sword still contacts once" {
+    let staff = Strike {}
+    assert staff.windup == WINDUP && staff.period == PERIOD && staff.reach == 1.3
+    let sword = Strike {}
+    sword.tune(6, 3, 10, 1.45)
+    assert sword.windup == 6 && sword.period == 19 && sword.reach == 1.45
+    sword.press(Direction { z: -1.0 })
+    let hits: u32 = 0
+    for _ in 0..19u32 {
+        let _ = sword.advance()
+        if sword.contact(Direction { z: -1.0 }, false) { hits += 1 }
+    }
+    assert hits == 1
+}
+
+test "cast windup releases once and dodge-length recovery ends the lock" {
+    let c = Cast {}
+    assert !c.locked()
+    c.press(Direction { z: -1.0 })
+    assert c.advance()
+    assert c.locked() && !c.releasing()
+    for _ in 0..CAST_WINDUP {
+        let _ = c.advance()
+        if c.age < CAST_WINDUP { assert !c.releasing() }
+    }
+    assert c.releasing()
+    assert c.release()
+    assert !c.release()
+    for _ in 0..CAST_PERIOD { let _ = c.advance() }
+    assert !c.locked()
+}
+
+test "switching from a short recovery to a longer bow cycle stays idle" {
+    let s = Strike {}
+    s.tune(16, 2, 14, 7.5)
+    assert !s.locked() && s.age == 32 && !s.advance()
+    s.press(Direction { x: 1.0 })
+    assert s.advance() && s.age == 0
+    s.cancel()
+    s.tune(9, 4, 14, 1.45)
+    assert !s.locked() && s.age == 27
+}

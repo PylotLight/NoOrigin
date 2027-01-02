@@ -12,7 +12,9 @@ production workspace (feel lab, motion, content).
 
 ## Verification commands
 
-Run from the repository root. The engine workspace is a pinned Bones checkout
+From the repository root, use `sh tools/court.sh check` for the current Bones workspace and `sh tools/court.sh replay` to review movement at 1280×720.
+
+For the older mirrored setup, the engine workspace is a pinned Bones checkout
 (`~/.cache/bones/place/engine-afeb953e55956a96`, override with `BONES_ENGINE`);
 repo `game/` packages are hard-linked into its `games/` — re-run
 `tools/sync_engine.sh` after adding files.
@@ -31,7 +33,7 @@ A root-level `blood test` (no scope) also sweeps the engine's own ~3800 tests;
 on this machine the pinned checkout lacks two fixture dirs (`grafts/`,
 `games/start_third/`), so `graft` and `kit` server tests fail with IoError
 there — pre-existing, unrelated to `games/*`. The scoped line above is the
-baseline: content + motion + sim + no_origin = 87/87.
+current baseline of 93 tests across content, motion, sim and no_origin.
 
 ---
 
@@ -42,17 +44,17 @@ baseline: content + motion + sim + no_origin = 87/87.
 | E01 | Pin Bones, Blood, LLVM; bootstrap + export script | `done` | Pinned engine checkout in `~/.cache/bones/place/`; Blood 0.0.28 toolchain; `game/workspace.blood` pins 0.0.28; studio build under `game/build/agent/main/`. |
 | E02 | Test actual Mac WebGPU and native | `partial` | Native graphics libraries fetched and checksum-verified; upstream starter passes compiler check. **Gap:** no captured gameplay frame or hardware timing on the physical Mac yet. |
 | E03 | Sim interfaces, input, events, content IDs | `partial` | Content IDs + typed defs now exist (`game/content`, this branch). **Gap:** tick loop, event queue and entity IDs in the production scene. |
-| E04 | Iso orthographic camera in real scene | `done` | `court.scene` runs `iso yaw 45 pitch -32 wide 8.6 follow 0.14`; pointer→ground aim in `no_origin.blood` (`Game.point`). |
+| E04 | Iso orthographic camera in real scene | `done` | Approved 120% default, yaw 45°, pitch −32°, V for live tuning. Mouse rays intersect the floor at the courier's elevation. |
 | M01 | Hero controller velocity/accel/sweep | `done` | Kit collision-driven Walker, `accel 30.0`; 8-heading normalization tested in `motion_tests.blood`. |
 | M02 | Dodge, input buffer, focus/transition rules | `partial` | Strike buffering tested (buffer 6 ticks, single contact, blur cancel). **Gap:** dodge action, iframes, blur/focus transitions in the scene. |
-| A01 | Character rig/cast original look, 8 directions | `partial` | Cast "courier" hero: white bob `#f5e8da`, red scarf `#cc3731`, lantern, outline behind. **Gap:** approved 8-direction capture at game camera; path A/B decision recorded. |
-| A02 | Locomotion graph and contact events | `partial` | Kit gait from actual travel. **Gap:** footstep/contact events, foot planting tuning. |
-| A03 | Cast/dodge/strike/hit/death animation + sockets | `partial` | `sweep` strike clip learned and fired on the timeline; staff grip socket used. **Gap:** dodge/hit/death clips, cast sockets. |
-| G01 | Hero + stone/wood/foliage shader look | `partial` | Outline behind hero; lantern point light; court scene sky/fog. **Gap:** day vs dark comparison sheet, band-count decision. |
+| A01 | Character rig and original look in eight directions | `partial` | The Blender courier loads from `ash.glb`. Both mantle states use the same rig. Review `sh tools/court.sh footwork` at gameplay zoom for final sign-off. |
+| A02 | Locomotion graph and contact events | `partial` | Mouse-facing Walker with continuous local velocity, gait blending, foot contacts and pose interpolation. Tests exercise eight directions at both speeds. Footstep events and visual foot-slide review remain. |
+| A03 | Cast, dodge, strike, hit, death and sockets | `partial` | Palm attachments, bow draw, guard, spell release, roll, descending and rising sword arcs. The goblin has stagger and death clips. The hero still needs hit and death work. |
+| G01 | Hero + stone/wood/foliage shader look | `partial` | Cel shading, lantern light and court fog. Occluded silhouettes are disabled to prevent doubling. **Gap:** day vs dark comparison sheet, band-count decision. |
 | G02 | Lighting, cutaway roofs, map bounds, haze | `partial` | Sun/sky/fog + beacon lights in `court.scene`. **Gap:** occlusion fade/roof cut test. |
 | C01 | Timeline, resource checks, target damage/LOS | `partial` | Windup/active/recovery + occlusion query (`court.hides`) + hit flash against one dummy. **Gap:** focus/stamina spend, damage formula, multi-target rules. |
-| C02 | Projectile sweep & enemy timing/telegraph | `todo` | No projectiles, no autonomous enemy yet. |
-| F01 | Original hit/cast/ward/dodge/pickup FX & audio | `todo` | Engine `library/effects` donors identified (see ART_BIBLE); no No Origin VFX yet. |
+| C02 | Projectile sweep and enemy telegraph | `partial` | Arrow and elemental projectile travel, goblin windup, stagger and recovery. Continuous projectile collision remains. |
+| F01 | Original hit, cast, ward, dodge, pickup effects and audio | `partial` | Authored blade trail, cinders, spell impacts, ward seal and arrow effects. Several sounds and contextual cues still use engine donors. |
 | L01 | Authored village and crypt modules | `todo` | Only the ward court exists. Content templates ready in `game/content/world.blood`. |
 | L02 | Gather/craft/ward transaction; restore village | `todo` | Schema ready (recipes, ward stages); no sim transactions yet. |
 | U01 | Fullscreen HUD, pause, context prompts, intro help | `todo` | Kit captions only. |
@@ -110,7 +112,7 @@ baseline: content + motion + sim + no_origin = 87/87.
 
 ## Next actions (ordered)
 
-1. **astra (E02/A01/G01):** capture a real gameplay frame on the physical Mac; decide path A (cast figure) vs B (standee) with 8-direction captures at the game camera. Owner call: the 120 % camera default puts the tree ring outside the frame — pull the ring inward or widen the default.
+1. **astra (E02/A01/G01)** Review the rigged courier in eight directions at the approved 120% zoom on the physical Mac. Record F3 frame times during play and check the tree ring at this framing.
 2. **both:** the dodge — the one unwired consumer of the stamina pool (input binding + the enemy pass it punishes).
 3. **both:** ambient emitters in the rooms and VFX tuning on the physical picture (the donor recipes are in; the feel is E02's).
 

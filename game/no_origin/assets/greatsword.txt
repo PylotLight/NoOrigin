@@ -1,0 +1,12 @@
+model vesper
+grip: cylinder 0.029 0.41 at=(0,-0.074,0) sides=12 mat=leather color=#56252b
+pommel: ball (0.049,0.065,0.049) at=(0,-0.30,0) mat=gold color=#dfb063
+binding: cylinder 0.034 0.026 at=(0,-0.089,0) mat=gold
+guard: box (0.424,0.046,0.074) at=(0,0.14,0) bevel=0.015 mat=gold color=#d8a958
+wing_l: cylinder 0.029 from=(-0.18,0.14,0) to=(-0.252,0.22,0) mat=gold
+wing_r: cylinder 0.029 from=(0.18,0.14,0) to=(0.252,0.22,0) mat=gold
+steel: box (0.156,0.90,0.048) at=(0,0.602,0) bevel=0.022 mat=iron color=#c4daed
+fuller: box (0.061,0.792,0.05) at=(0,0.622,0) bevel=0.007 mat=iron color=#42536d
+tip: pyramid 0.078 0.20 at=(0,1.139,0) mat=iron color=#e4f7ff
+seal: box (0.102,0.102,0.082) at=(0,0.19,0) rot=(0,0,45) bevel=0.01 mat=gold color=#ffcd66
+jewel: ball (0.03,0.042,0.05) at=(0,0.19,0) mat=glow color=#ee5125 glow=1.3

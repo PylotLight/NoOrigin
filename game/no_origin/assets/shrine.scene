@@ -1,8 +1,8 @@
 scene shrine min=-5,-2,-5 max=5,8,5
 
 entity air
-  sun azimuth=128 height=22 power=1.0 color=#a9c0cc
-  sky zenith=#22303a horizon=#40606a ground=#26332c fog=0.04 exposure=0.93
+  sun azimuth=128 height=22 width=5.6 contact=0.22
+  sky look=dark_night black=0.66 fog=0.034 fog_near=#243044 fog_far=#0c1018 bake=shrine.bgi bounce=1.0 roofs=0.84 ao=0.42 ao_radius=0.32
 
 entity ground
   terrain size=13 relief=0 scale=13 flat=9 seed=61 color=#3c4a45 second=#2b3833
@@ -24,3 +24,13 @@ entity pool at=-1.8,0.14,-2.2 tags=lit_lantern
 entity wardstone at=1.6,0.14,-2.6 tags=lit_ward
   model file=arch.txt
   material file=materials/carved_glyph.mat
+
+entity combat_fx
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no

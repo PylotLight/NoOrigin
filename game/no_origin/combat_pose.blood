@@ -1,0 +1,113 @@
+namespace no_origin
+
+// Authored in the courier's local frame. The hand takes a short path close
+// to the body on the way back. The blade describes the wider, delayed arc.
+fn blade_key(weapon: u32, t: f32, at: math.Vec3, up: math.Vec3, rising: bool) -> StaffKey {
+    let (windup, active, recovery) = weapon_tune(weapon)
+    let hit = windup.to_f32() * kit.TICK
+    let end = (windup + active + recovery).to_f32() * kit.TICK
+    let chamber = (hit - 0.116).max(0.065)
+    let finish = hit + 0.132
+    let coil = ease01(t / (if rising { chamber + 0.044 } else { chamber }))
+    let relax = ease01((t - finish) / (end - finish))
+    let amount = coil * (1.0 - relax)
+    let sign = if rising { -1.0f32 } else { 1.0f32 }
+    let hand = ease01((t - chamber) / 0.219)
+    let edge = ease01((t - hit + 0.102) / 0.219)
+    let reach = if weapon == WEAPON_SHIELD { 0.455f32 } else { 0.505 }
+    // The return starts low in front of the belt, clear of the ribs.
+    let a = if rising { -0.82 + 1.97 * hand } else { 1.46 - 2.59 * hand }
+    let b = (1.83 - 3.32 * edge) * sign
+    let radius = reach + 0.052 * a.cos() - (if rising { 0.11 * (1.0 - hand) } else { 0.0 })
+    let p = math.Vec3.new(0.069 + radius * a.sin(), 1.176 + 0.20 * a.sin(), -radius * a.cos())
+    // The edge trails the hand and turns over once the hips lead.
+    let axis = math.Vec3.new(b.sin(), 0.14 + 0.51 * b.sin(), -b.cos()).normalize_or_zero()
+    let twist = (ease01((t - chamber + 0.025) / 0.21) - 0.45) * sign
+    StaffKey {
+        t, at: at.lerp(p, amount), up: up.lerp(axis, amount).normalize_or_zero(),
+        spine_yaw: twist * 0.94 * amount,
+        spine_lean: (0.035 + 0.135 * a.cos()) * amount
+    }
+}
+
+// Solve both legs against the ankle positions already planted by Walker.
+// The torso can now sink and turn into a cut without dragging the boots.
+fn brace_leg(r: anim.Rig, mut pose: [anim.Xf], mut world: [anim.Xf], side: u32, foot: anim.Xf, knee: math.Vec3) {
+    let thigh = r.of(anim.THIGH + side).to_u64()
+    let shin = r.of(anim.SHIN + side).to_u64()
+    let ankle = r.of(anim.FOOT + side).to_u64()
+    let hip = world[thigh].p
+    let a = hip.distance(world[shin].p)
+    let b = world[shin].p.distance(world[ankle].p)
+    let line = foot.p.sub(hip)
+    let d = line.length().clamp((a - b).abs() + 0.001, a + b - 0.0001)
+    let axis = line.normalize_or_zero()
+    let along = (a*a + d*d - b*b) / (2.0*d)
+    let height = (a*a - along*along).max(0.0).sqrt()
+    let pole = knee.sub(hip).add(math.Vec3.new(if side == 0 { -0.015 } else { 0.015 }, 0.0, -0.055))
+    let bend = pole.sub(axis.scale(pole.dot(axis))).normalize_or_zero()
+    let target = axis.scale(along).add(bend.scale(height))
+    let q = math.Quat.from_rotation_arc(world[shin].p.sub(hip), target)
+    anim.turn_to(r, mut pose, mut world, thigh, q.mul(world[thigh].q))
+    let lower = world[shin].p
+    let turn = math.Quat.from_rotation_arc(world[ankle].p.sub(lower), foot.p.sub(lower))
+    anim.turn_to(r, mut pose, mut world, shin, turn.mul(world[shin].q))
+    anim.turn_to(r, mut pose, mut world, ankle, foot.q)
+}
+
+fn CourierMotion.plant(mut m: CourierMotion, r: anim.Rig, mut world: [anim.Xf], age: u32) {
+    let cut = weapon_melee(m.weapon)
+    if !cut || age >= m.period || age == 0 || m.cast_age < motion.CAST_PERIOD { return }
+    let (windup, _, _) = weapon_tune(m.weapon)
+    let t = age.to_f32()
+    let hit = windup.to_f32()
+    let load = ease01(t / (hit - 6.0))
+    let drive = ease01((t - hit + 7.0) / 10.0)
+    let w = load * (1.0 - ease01((t - hit - 5.0) / (m.period.to_f32() - hit - 5.0)))
+    let sign = if m.rising { -1.0f32 } else { 1.0f32 }
+    let travel = 1.0 - anim.smooth(0.0, motion.WALK, m.pace)*0.68
+    let hips = r.of(anim.HIPS).to_u64()
+    let l = world[r.of(anim.FOOT).to_u64()]
+    let h = world[r.of(anim.FOOT + anim.RIGHT).to_u64()]
+    let kl = world[r.of(anim.SHIN).to_u64()].p
+    let kr = world[r.of(anim.SHIN + anim.RIGHT).to_u64()].p
+    let shift = math.Vec3.new((0.052 - 0.09*drive)*sign, -0.048 - 0.022*drive, 0.038 - 0.135*drive).scale(w*travel)
+    let parent = r.parent[hips]
+    if parent >= 0 { shift = world[parent.to_u64()].q.inverse().mul_vec3(shift) }
+    m.current[hips].p = m.current[hips].p.add(shift)
+    anim.to_world(r, m.current, mut world)
+    let yaw = (drive - 0.48) * w * 0.55 * sign
+    anim.turn_to(r, mut m.current, mut world, hips, math.Quat.from_rotation_y(yaw).mul(world[hips].q))
+    brace_leg(r, mut m.current, mut world, 0, l, kl)
+    brace_leg(r, mut m.current, mut world, anim.RIGHT, h, kr)
+}
+
+// One stride in cycles per metre travelled sideways. In stance the ankle
+// moves opposite the capsule at ground speed. The trailing boot passes in
+// front of the other on the way through, with clearance at both crossings.
+fn CourierMotion.cross_step(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], go: anim.Move) {
+    let speed = go.right.abs()
+    let fast = anim.smooth(1.5, 3.3, speed)
+    let want = anim.smooth(0.48, 1.62, speed) * (1.0-anim.smooth(0.16,0.98,go.forward.abs()/speed.max(0.3)))
+    m.crossing += (want-m.crossing)*0.25
+    if m.crossing < 0.002 { return }
+    let cycle = 1.12 + 0.35*fast
+    m.pass += go.right*kit.TICK/cycle
+    m.pass -= m.pass.floor()
+    for side in [0u32,anim.RIGHT] {
+        let dir = if side == 0 { -1.0f32 } else { 1.0f32 }
+        let t = m.pass + (if side == 0 { 0.5 } else { 0.0 })
+        t -= t.floor()
+        let swing = ((t-0.5)*2.0).max(0.0)
+        let along = cycle*(0.25-t+ease01(swing))
+        let lift = (swing*std.f32.PI).sin().max(0.0)
+        let ankle = r.of(anim.FOOT+side).to_u64()
+        let knee = r.of(anim.SHIN+side).to_u64()
+        let foot = joints[ankle]
+        let y = r.world[ankle].p.y + (0.102+0.048*fast)*lift
+        let lane = math.Vec3.new(dir*0.093+along,y,dir*0.12)
+        foot.p = foot.p.lerp(lane,m.crossing)
+        let goal = joints[knee].p.lerp(foot.p.add(math.Vec3.new(0.0,0.29,-0.16)),m.crossing)
+        brace_leg(r,mut m.current,mut joints,side,foot,goal)
+    }
+}

@@ -1,0 +1,17 @@
+model watch_buckler
+grip: cylinder 0.023 0.19 mat=leather color=#542f22
+brace: box (0.05,0.18,0.078) at=(0,0,0.05) mat=iron
+board: cylinder 0.299 0.052 at=(0,0,0.104) sides=32 rot=(90,0,0) mat=oak color=#244458
+rim: torus 0.297 0.021 at=(0,0,0.12) sides=32 ring=8 rot=(90,0,0) mat=gold color=#d9a055
+inlay: torus 0.234 0.007 at=(0,0,0.132) sides=32 ring=6 rot=(90,0,0) mat=gold color=#bd8544
+sun: box (0.224,0.224,0.014) at=(0,0,0.14) rot=(0,0,45) mat=gold color=#efbc67 bevel=0.006
+boss: ball (0.102,0.102,0.065) at=(0,0,0.156) sides=16 mat=iron color=#475465
+gem: ball (0.04,0.04,0.022) at=(0,0,0.218) mat=glow color=#ffac41 glow=1.4
+rivet_0: ball (0.014,0.014,0.012) at=(0.000,0.264,0.134) sides=7 mat=gold
+rivet_1: ball (0.014,0.014,0.012) at=(0.187,0.187,0.134) sides=7 mat=gold
+rivet_2: ball (0.014,0.014,0.012) at=(0.264,0.000,0.134) sides=7 mat=gold
+rivet_3: ball (0.014,0.014,0.012) at=(0.187,-0.187,0.134) sides=7 mat=gold
+rivet_4: ball (0.014,0.014,0.012) at=(0.000,-0.264,0.134) sides=7 mat=gold
+rivet_5: ball (0.014,0.014,0.012) at=(-0.187,-0.187,0.134) sides=7 mat=gold
+rivet_6: ball (0.014,0.014,0.012) at=(-0.264,-0.000,0.134) sides=7 mat=gold
+rivet_7: ball (0.014,0.014,0.012) at=(-0.187,0.187,0.134) sides=7 mat=gold

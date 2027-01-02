@@ -1,0 +1,37 @@
+effect shadow_bolt
+shot 17
+duration 1.4
+stage night
+show 1.6
+view 3.0 0.8
+
+layer core sprites
+  burst 1
+  life 1000
+  ride 1
+  look orb
+  size 0.155
+  glow 0:#e0d4ff*6 1:#5a48a0*5
+  alpha 1
+  cover 0
+
+layer veil sprites
+  rate 60
+  life 0.065..0.15
+  look smoke
+  size 0.123..0.213
+  color #4a3c70
+  glow #7a68b8*1.6
+  alpha 0:0.88 1:0
+  cover 0
+
+layer motes sprites
+  rate 36
+  life 0.065..0.15
+  look spark
+  facing motion
+  spread 18
+  size 0.034..0.062
+  glow 0:#e0d4ff*7 1:#504080*1.6
+  alpha 0:1 1:0
+  cover 0

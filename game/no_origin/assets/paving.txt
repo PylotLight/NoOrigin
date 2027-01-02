@@ -1,14 +1,21 @@
 model paving ground=yes
-material slate = stone color=#756873 scale_tex=1.6
-bed: cylinder 8.6 0.105 at=(0,0.0525,0) sides=64 mat=darkstone color=#574e56
-repeat k 23
-  let z = (k-11)*0.74
-  repeat i 17
-    let x = (i-8)*1.04+(k%2)*0.52
+style detail=1
+material slate = stone color=#8a7a66 scale_tex=1.6
+// Mortar bed: the joints read as joints, not as seams between boxes.
+bed: cylinder 8.6 0.105 at=(0,0.0525,0) sides=72 mat=darkstone color=#3e3834
+// Irregular laid flags, staggered, with chipped edges — stone tiles, not pebbles.
+repeat k 28
+  let z = (k-14)*0.58
+  repeat i 20
+    let x = (i-10)*0.82+(k%2)*0.41
     if x*x+z*z<71
-      slab: box (1.018,0.066,0.72) at=(x,0.103,z) mat=slate bevel=0.024 tint=rand(0.89,1.11)
-seal: cylinder 1.15 0.146 at=(0,0.073,0) sides=40 mat=stone color=#514f60
-ring i 32 r=1.04
-  band: box (0.198,0.01,0.035) at=(0,0.149,0) mat=gold color=#c38a4d
-ring i 8 r=0.89
-  point: box (0.14,0.012,0.14) at=(0,0.149,0) rot=(0,45,0) mat=gold
+      slab: box (0.74+rand(0.0,0.08),0.042,0.50+rand(0.0,0.07)) at=(x,0.122,z) mat=slate tint=rand(0.90,1.12) bevel=0.012 noise=(0.008,0.03) rot=(0,rand(-8,8),0)
+      if rand(0.0,1.0)>0.82
+        chip: rock 0.07 at=(x+rand(-0.28,0.28),0.156,z+rand(-0.18,0.18)) seed=i+k*29 mat=slate tint=rand(0.8,1.1) noise=(0.01,0.03)
+      if rand(0.0,1.0)>0.88
+        moss: ball (0.09,0.028,0.08) at=(x+rand(-0.26,0.26),0.168,z+rand(-0.18,0.18)) sides=12 mat=moss color=#6a7340 tint=rand(0.7,1.15)
+seal: cylinder 1.15 0.146 at=(0,0.073,0) sides=56 mat=stone color=#4a4650
+ring i 48 r=1.04
+  band: box (0.132,0.012,0.028) at=(0,0.162,0) mat=gold color=#c38a4d
+ring i 16 r=0.89
+  point: box (0.10,0.014,0.10) at=(0,0.164,0) rot=(0,22,0) mat=gold

@@ -1,0 +1,42 @@
+namespace no_origin
+
+// Sample the interval between pictures, independently of the 60 Hz simulation.
+struct FrameMeter {
+    visible: bool = true
+    frames: u32 = 0
+    elapsed: f32 = 0.0
+    worst: f32 = 0.0
+    label: str = ""
+}
+
+fn millis(ms: f32) -> str {
+    let tenths = (ms * 10.0).round().to_u32()
+    "${tenths / 10}.${tenths % 10}"
+}
+
+fn FrameMeter.sample(mut m: FrameMeter, cost: app.Cost) {
+    if cost.away || cost.veiled {
+        m = FrameMeter { visible: m.visible }
+        return
+    }
+    if cost.gap <= 0.0 { return }
+    m.frames += 1
+    m.elapsed += cost.gap
+    m.worst = m.worst.max(cost.gap)
+    if m.elapsed < 500.0 { return }
+    let mean = m.elapsed / m.frames.to_f32()
+    let fps = (1000.0 / mean).round().to_u32()
+    m.label = "${fps} FPS   ${millis(mean)} ms   peak ${millis(m.worst)} ms"
+    m.frames = 0
+    m.elapsed = 0.0
+    m.worst = 0.0
+}
+
+fn Game.performance(mut g: Game) {
+    if g.k.app.input.hit(app.KEY_F3) { g.meter.visible = !g.meter.visible }
+    g.meter.sample(g.k.app.cost)
+    if !g.meter.visible || g.meter.label.is_empty() || !g.k.playing() { return }
+    g.k.ui.open("performance", ui.Area { anchor: .TopLeft, dx: 18.0, dy: 14.0 })
+    g.k.ui.scene_text(g.meter.label, 18.0)
+    g.k.ui.close()
+}

@@ -1,12 +1,20 @@
 namespace motion
 
 // Metres and seconds. Kit supplies camera-relative world input and performs
-// acceleration, capsule movement, turning and gait once per 60 Hz tick.
+// acceleration and capsule movement. The courier supplies facing and gait.
 pub const WALK: f32 = 2.0
 pub const RUN: f32 = 3.8
 pub const WINDUP: u32 = 7
 pub const ACTIVE: u32 = 3
 pub const PERIOD: u32 = WINDUP + ACTIVE + 12
+pub const CAST_WINDUP: u32 = 12
+pub const CAST_ACTIVE: u32 = 2
+pub const CAST_PERIOD: u32 = CAST_WINDUP + CAST_ACTIVE + 14
+pub const DODGE_TICKS: u32 = 40
+pub const DODGE_IFRAMES_START: u32 = 2
+pub const DODGE_IFRAMES_END: u32 = 28
+pub const DODGE_COOLDOWN: u32 = 16
+pub const DODGE_PEAK: f32 = 7.4
 const BUFFER: u32 = 6
 const REACH: f32 = 1.3
 
@@ -21,9 +29,23 @@ pub fn Direction.limited(d: Direction) -> Direction {
 @derive(Copy) pub struct Strike {
     pub age: u32 = PERIOD
     pub facing: Direction = Direction { z: -1.0 }
+    pub windup: u32 = WINDUP
+    pub active: u32 = ACTIVE
+    pub period: u32 = PERIOD
+    pub reach: f32 = REACH
     queued: Direction = Direction {}
     left: u32 = 0
     hit: bool = false
+}
+
+// Per-weapon timing. Staff keeps the original 7/3/12 sheet so existing tests hold.
+pub fn Strike.tune(mut s: Strike, windup: u32, active: u32, recovery: u32, reach: f32) {
+    let idle = !s.locked()
+    s.windup = windup
+    s.active = active
+    s.period = windup + active + recovery
+    s.reach = reach
+    if idle || s.age > s.period { s.age = s.period }
 }
 
 // Called once per press. Retain the direction at press time through recovery.
@@ -38,9 +60,9 @@ pub fn Strike.clear_input(mut s: Strike) { s.left = 0 }
 
 // True exactly once when a new gesture should start, including buffered swings.
 pub fn Strike.advance(mut s: Strike) -> bool {
-    if s.age < PERIOD { s.age += 1 }
+    if s.age < s.period { s.age += 1 }
     if s.left == 0 { return false }
-    if s.age < PERIOD {
+    if s.age < s.period {
         s.left -= 1
         return false
     }
@@ -51,7 +73,14 @@ pub fn Strike.advance(mut s: Strike) -> bool {
     true
 }
 
-pub fn Strike.locked(s: Strike) -> bool { s.age < PERIOD }
+pub fn Strike.cancel(mut s: Strike) {
+    s.age = s.period
+    s.left = 0
+    s.hit = false
+}
+
+pub fn Strike.locked(s: Strike) -> bool { s.age < s.period }
+pub fn Strike.recovering(s: Strike) -> bool { s.age >= s.windup + s.active && s.age < s.period }
 pub fn Strike.speed(s: Strike, run: bool) -> f32 {
     if s.locked() { 1.4 } else if run { RUN } else { WALK }
 }
@@ -59,10 +88,116 @@ pub fn Strike.speed(s: Strike, run: bool) -> f32 {
 // One static practice target. Use its centre on the ground plane, a 90 degree
 // cone, and the result of the level's occlusion query.
 pub fn Strike.contact(mut s: Strike, to: Direction, blocked: bool) -> bool {
-    if s.hit || blocked || s.age < WINDUP || s.age >= WINDUP + ACTIVE { return false }
+    if s.hit || blocked || s.age < s.windup || s.age >= s.windup + s.active { return false }
     let distance = std.f32.hypot(to.x, to.z)
-    if distance < 0.001 || distance > REACH { return false }
+    if distance < 0.001 || distance > s.reach { return false }
     if to.x * s.facing.x + to.z * s.facing.z < distance * 0.7071067 { return false }
     s.hit = true
     true
+}
+
+// Directional dodge roll with i-frames, cooldown, input buffering and smooth
+// burst-to-recovery velocity profile.
+@derive(Copy) pub struct Dodge {
+    pub age: u32 = DODGE_TICKS
+    pub cooldown: u32 = 0
+    pub dir: Direction = Direction { z: -1.0 }
+    queued: Direction = Direction {}
+    left: u32 = 0
+}
+
+pub fn Dodge.press(mut d: Dodge, way: Direction) {
+    let length = std.f32.hypot(way.x, way.z)
+    if length < 0.001 { return }
+    d.queued = Direction { x: way.x / length, z: way.z / length }
+    d.left = BUFFER
+}
+
+pub fn Dodge.clear_input(mut d: Dodge) { d.left = 0 }
+
+// True exactly once when a dodge roll starts. `allowed` permits cancelling
+// strike recovery while blocking mid-windup interrupts.
+pub fn Dodge.advance(mut d: Dodge, allowed: bool) -> bool {
+    if d.age < DODGE_TICKS {
+        d.age += 1
+        if d.age == DODGE_TICKS { d.cooldown = DODGE_COOLDOWN }
+    } else if d.cooldown > 0 {
+        d.cooldown -= 1
+    }
+    if d.left == 0 { return false }
+    if d.age < DODGE_TICKS || d.cooldown > 0 || !allowed {
+        d.left -= 1
+        return false
+    }
+    d.left = 0
+    d.age = 0
+    d.dir = d.queued
+    true
+}
+
+pub fn Dodge.active(d: Dodge) -> bool { d.age < DODGE_TICKS }
+pub fn Dodge.invulnerable(d: Dodge) -> bool { d.age >= DODGE_IFRAMES_START && d.age < DODGE_IFRAMES_END }
+pub fn Dodge.progress(d: Dodge) -> f32 {
+    if d.age >= DODGE_TICKS { return 1.0 }
+    d.age.to_f32() / DODGE_TICKS.to_f32()
+}
+
+// Spell cast: committed windup, a short release, then recovery. L buffers like a strike.
+@derive(Copy) pub struct Cast {
+    pub age: u32 = CAST_PERIOD
+    pub facing: Direction = Direction { z: -1.0 }
+    queued: Direction = Direction {}
+    left: u32 = 0
+    released: bool = false
+}
+
+pub fn Cast.press(mut c: Cast, aim: Direction) {
+    let length = std.f32.hypot(aim.x, aim.z)
+    if length < 0.001 { return }
+    c.queued = Direction { x: aim.x / length, z: aim.z / length }
+    c.left = BUFFER
+}
+
+pub fn Cast.clear_input(mut c: Cast) { c.left = 0 }
+
+pub fn Cast.advance(mut c: Cast) -> bool {
+    if c.age < CAST_PERIOD { c.age += 1 }
+    if c.left == 0 { return false }
+    if c.age < CAST_PERIOD {
+        c.left -= 1
+        return false
+    }
+    c.left = 0
+    c.age = 0
+    c.facing = c.queued
+    c.released = false
+    true
+}
+
+pub fn Cast.cancel(mut c: Cast) {
+    c.age = CAST_PERIOD
+    c.left = 0
+    c.released = false
+}
+
+pub fn Cast.locked(c: Cast) -> bool { c.age < CAST_PERIOD }
+pub fn Cast.releasing(c: Cast) -> bool { c.age >= CAST_WINDUP && c.age < CAST_WINDUP + CAST_ACTIVE }
+pub fn Cast.release(mut c: Cast) -> bool {
+    if c.released || !c.releasing() { return false }
+    c.released = true
+    true
+}
+
+pub fn Dodge.speed(d: Dodge) -> f32 {
+    if !d.active() { return 0.0 }
+    let t = d.progress()
+    // Crisp launch into a long, readable 360° tumble, tapering cleanly into stand-up.
+    if t < 0.68 {
+        let u = t / 0.68
+        DODGE_PEAK * (1.0 - 0.24 * u * u)
+    } else {
+        let u = (t - 0.68) / 0.32
+        let eased = u * u * (3.0 - 2.0 * u)
+        (DODGE_PEAK * 0.76) * (1.0 - eased) + 1.4 * eased
+    }
 }

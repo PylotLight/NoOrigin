@@ -1,0 +1,11 @@
+model watch_blade
+grip: cylinder 0.024 0.20 sides=10 mat=leather color=#49282a
+pommel: ball (0.042,0.052,0.042) at=(0,-0.115,0) sides=10 mat=gold color=#d8a65a
+guard: box (0.254,0.034,0.052) at=(0,0.105,0) bevel=0.012 mat=gold color=#e9b45b
+wing_l: cylinder 0.018 from=(-0.115,0.10,0) to=(-0.16,0.14,0) sides=8 mat=gold
+wing_r: cylinder 0.018 from=(0.115,0.10,0) to=(0.16,0.14,0) sides=8 mat=gold
+blade: box (0.082,0.668,0.026) at=(0,0.454,0) bevel=0.011 mat=iron color=#d4e5fa
+tip: pyramid 0.041 0.146 at=(0,0.86,0) mat=iron color=#eef6ff
+fuller: box (0.018,0.54,0.029) at=(0,0.428,0) mat=iron color=#54718d
+seal: box (0.064,0.064,0.06) at=(0,0.124,0) rot=(0,0,45) mat=gold color=#ffcd66
+ruby: ball (0.023,0.023,0.036) at=(0,0.124,0) mat=glow color=#ef4922 glow=1.2

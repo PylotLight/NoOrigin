@@ -1,0 +1,8 @@
+model ember_wand
+grip: cylinder 0.023 0.168 sides=10 mat=leather color=#52262a
+heel: ball (0.031,0.031,0.031) at=(0,-0.092,0) mat=gold
+shaft: cylinder 0.018 0.28 at=(0,0.22,0) sides=9 mat=oak color=#6c3731
+ring_a: cylinder 0.03 0.034 at=(0,0.088,0) mat=gold
+ring_b: cylinder 0.031 0.046 at=(0,0.347,0) mat=gold
+crown: torus 0.071 0.011 at=(0,0.425,0) rot=(90,0,0) sides=16 ring=6 mat=gold color=#efb451
+gem: ball (0.039,0.055,0.039) at=(0,0.425,0) sides=7 mat=glow color=#75e6ff glow=3.4

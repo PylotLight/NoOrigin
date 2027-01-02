@@ -1,0 +1,23 @@
+# 1280x720 at 60 Hz. Aim right, walk then sprint up, turn left, attack
+# right, backpedal diagonally, reverse, change mantle and strike from idle.
+# for menus: 60 61 86 104 123 127 159 189 219 223 285 289
+# frame kind code x y
+60 3 0 950 360
+61 1 26 0 0
+86 1 225 0 0
+104 3 0 220 360
+123 3 0 880 410
+123 5 1 880 410
+127 6 1 880 410
+159 2 225 0 0
+159 2 26 0 0
+159 1 22 0 0
+159 1 7 0 0
+189 2 22 0 0
+189 2 7 0 0
+189 1 4 0 0
+219 2 4 0 0
+219 1 6 0 0
+223 2 6 0 0
+285 1 13 0 0
+289 2 13 0 0

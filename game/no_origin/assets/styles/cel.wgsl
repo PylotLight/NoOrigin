@@ -1,25 +1,99 @@
-// No Origin variant of Bones 0.11.0 cel. Keep hard daylight shapes and
-// let local pools of lantern light fall away softly over the stone.
+// No Origin PBR-driven nocturnal cel shader.
+// Preserves crisp cel bands & ink outlines while letting real PBR roughness,
+// metalness, and normal relief differentiate stone, wood, leather, and metal
+// under flickering torchlight and the handheld lantern.
 //@light
 //@with faces.wgsl
 @diagnostic(off, derivative_uniformity) fn look_light(q: Ink) -> vec3f {
-  let small = q.what == BONES_GRASS || q.what == BONES_LEAF; var cool = q.cool; if (q.what == BONES_SKIN || q.what == BONES_FACE) { cool = mix(q.cool, q.warm * vec3f(0.80, 0.50, 0.50), 0.6); bones_line = 0.9; }
-  // Leaves and blades are too small for a border on each: they take the tone of the place.
-  var facing = q.facing; if (small) { facing = 0.45 + 0.4 * q.facing; } if (q.what == BONES_EYE) { facing = 1.0; }
-  let lit = ink_cut(facing, LOOK_BORDER, LOOK_SOFT) * smoothstep(0.42, 0.58, q.shadow); var c = q.albedo * mix(cool, q.warm, lit);
-  if (LOOK_STEPS > 2.5) { c = mix(c, q.albedo * mix(cool, q.warm, 0.55), lit * (1.0 - ink_cut(facing, LOOK_BORDER + 0.35, LOOK_SOFT))); }
-  let h = normalize(q.v + bones.sun_dir.xyz); let nh = saturate(dot(q.n, h));
-  if (q.what == BONES_HAIR) { let band = abs(q.n.y - 0.45 + 0.05 * ink_noise(q.at.xz * 90.0)); c += (q.albedo * 0.6 + 0.10 * (1.0 - look_mark_lock(q))) * LOOK_HAIR * lit * (1.0 - ink_cut(band, 0.09, 0.0)); }
-  else if (!small && q.rough < 0.5) { c += mix(vec3f(1), q.albedo, 0.4 + 0.5 * q.metal) * q.warm * LOOK_GLINT * lit * ink_cut(nh, 0.955, 0.0); }
-  if (!small && q.what != BONES_GROUND) { let back = saturate(0.6 - dot(q.v, bones.sun_dir.xyz)); c += (q.albedo * 0.5 + 0.06) * q.warm * LOOK_RIM * ink_cut(1.0 - saturate(dot(q.n, q.v)), 0.78, 0.0) * lit * back; }
+  let small = q.what == BONES_GRASS || q.what == BONES_LEAF;
+  let is_skin = q.what == BONES_SKIN || q.what == BONES_FACE;
+  var cool = q.cool;
+  if (is_skin) {
+    cool = mix(q.cool, q.warm * vec3f(0.82, 0.56, 0.50), 0.35);
+    bones_line = 0.9;
+  }
+  var facing = q.facing;
+  if (small) { facing = 0.45 + 0.4 * q.facing; }
+  if (q.what == BONES_EYE) { facing = 1.0; }
+
+  // Moonlit base diffuse with subtle material-aware darkening on metals (metals
+  // draw most of their light from specular reflection rather than diffuse).
+  let diffuse_albedo = q.albedo * (1.0 - 0.65 * q.metal);
+  let lit = ink_cut(facing, LOOK_BORDER, LOOK_SOFT) * smoothstep(0.20, 0.46, q.shadow);
+  var c = diffuse_albedo * mix(cool, q.warm, lit) * mix(0.58, 1.0, q.ao);
+  // Probe GI: moon, walls and fixed lamps bounce into shade. Sampled per
+  // point so the court is not one flat ambient wash.
+  let bounce = bones_irradiance(q.n, q.w);
+  c += diffuse_albedo * bounce * mix(0.16, 0.34, 1.0 - lit) * mix(0.68, 1.0, q.ao);
+  if (LOOK_STEPS > 2.5) {
+    c = mix(c, diffuse_albedo * mix(cool, q.warm, 0.48) * mix(0.62, 1.0, q.ao), lit * (1.0 - ink_cut(facing, LOOK_BORDER + 0.35, LOOK_SOFT)));
+  }
+
+  let h = normalize(q.v + bones.sun_dir.xyz);
+  let nh = saturate(dot(q.n, h));
+  let nv = saturate(dot(q.n, q.v));
+  let fresnel = pow(1.0 - nv, 3.0);
+
+  if (q.what == BONES_HAIR) {
+    let band = abs(q.n.y - 0.45 + 0.05 * ink_noise(q.at.xz * 90.0));
+    c += (q.albedo * 0.45 + 0.08 * (1.0 - look_mark_lock(q))) * LOOK_HAIR * lit * (1.0 - ink_cut(band, 0.09, 0.0));
+  } else if (!small && q.rough < 0.62) {
+    // Crisp moonlight specular glint scaled by PBR roughness & metalness.
+    let spec_cut = mix(0.965, 0.88, q.rough);
+    let spec_col = mix(vec3f(1.0), q.albedo, 0.35 + 0.65 * q.metal);
+    let spec_str = mix(0.35, 1.35, q.metal) * (1.0 - q.rough * 0.85);
+    c += spec_col * q.warm * LOOK_GLINT * spec_str * lit * ink_cut(nh, spec_cut, 0.015);
+  }
+
+  if (!small && q.what != BONES_GROUND) {
+    let back = saturate(0.6 - dot(q.v, bones.sun_dir.xyz));
+    let rim_str = mix(1.0, 1.75, q.metal);
+    c += (q.albedo * 0.45 + 0.05) * q.warm * LOOK_RIM * rim_str * ink_cut(1.0 - nv, 0.76, 0.02) * lit * back;
+  }
+
+  // Torches and handheld lantern are the main light sources:
+  // 1) Cel-stepped diffuse torch pools (matte stone stays crisp & velvety).
+  // Ground keeps a moonlit floor so cobble joints stay stone, while torch
+  // pools and character shade still read as night.
+  if (q.what == BONES_GROUND) {
+    c = max(c, diffuse_albedo * mix(cool, q.warm, 0.16) * 0.20);
+  }
+
   let l = max(ink_grey(q.lamps), 0.0);
-  let lamp = q.lamps * (1.25 / (0.48 + l));
-  return c + q.albedo * lamp + q.glow;
+  let smooth_l = l / (1.0 + 0.45 * l);
+  let stepped_l = smoothstep(0.14, 0.28, smooth_l) * 0.34
+                + smoothstep(0.45, 0.62, smooth_l) * 0.44
+                + smoothstep(0.88, 1.12, smooth_l) * 0.36;
+  let lamp_gain = mix(smooth_l, stepped_l, 0.26) * smoothstep(0.02, 0.14, l);
+  let lamp_diff = select(vec3f(0.0), q.lamps * (lamp_gain / max(l, 1e-4)), l > 1e-4);
+
+  // 2) Real PBR specular firelight response: gold, brass, iron gleam sharply
+  // in torchlight, wood/leather pick up warm satin sheen, rough stone stays matte.
+  let pbr_s = bones_surface(q.albedo, q.n, max(q.rough, 0.12), q.metal);
+  let e = 0.55 * q.day / max(ink_noon(), 1e-5);
+  let pbr_lamps = bones_lamps(pbr_s, q.v, q.w) * e;
+  let raw_spec = max(pbr_lamps - diffuse_albedo * q.lamps, vec3f(0.0));
+  let spec_l = max(ink_grey(raw_spec), 0.0);
+  let cel_spec = smoothstep(0.04, 0.12, spec_l) * 0.45 + smoothstep(0.28, 0.42, spec_l) * 0.85;
+  let spec_weight = select(0.0, mix(spec_l, cel_spec, 0.42) / max(spec_l, 1e-4), spec_l > 1e-4);
+  let lamp_spec = raw_spec * spec_weight * mix(0.65, 1.45, q.metal) * (1.0 - smoothstep(0.68, 0.92, q.rough));
+
+  // Subtle warm firelight rim on characters and metals near torches.
+  let fire_rim = q.lamps * fresnel * smoothstep(0.08, 0.35, l) * mix(0.10, 0.45, q.metal) * select(0.0, 1.0, !small && q.what != BONES_GROUND);
+
+  return c + diffuse_albedo * lamp_diff + lamp_spec + fire_rim + q.glow;
 }
 /// A sky in three tones: the blue, the cloud, its lit side. By night it stays the game's own.
 fn look_sky(c: vec3f, d: vec3f) -> vec3f {
   let blue = saturate((c.b - c.r) / max(max(c.r, max(c.g, c.b)), 1e-4)); let cloud = 1.0 - ink_cut(blue, 0.34, 0.02); let deep = mix(vec3f(0.55, 0.80, 0.95), vec3f(0.10, 0.36, 0.76), saturate(d.y * 1.5));
   let puff = mix(vec3f(0.58, 0.68, 0.84), vec3f(1.0, 0.99, 0.95), ink_cut(ink_grey(c), 0.50, 0.02)); let day = ink_day(); return mix(c, mix(deep, puff, cloud) * day, smoothstep(0.35, 0.6, day));
+}
+fn look_air(c: vec3f, w: vec3f, haze: vec4f) -> vec3f {
+  // Keep volumetric fog readable at night: thicken the far haze a little and
+  // let lamp-lit air stay warmer than the moonlit distance.
+  let far = saturate(haze.a * LOOK_AIR * 1.12);
+  let mist = mix(haze.rgb, haze.rgb * vec3f(1.08, 0.96, 0.82), saturate(haze.r - haze.b));
+  return mix(c, mist, far);
 }
 fn look_water(q: InkWater) -> vec3f {
   let k = saturate(exp(-q.deep * 0.9)); let lit = mix(q.cool, q.warm, q.shadow); var c = mix(q.color * lit * 1.3, q.under, k * 0.7);

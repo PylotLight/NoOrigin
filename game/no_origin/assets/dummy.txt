@@ -1,9 +1,16 @@
 model dummy ground=yes
-base: cylinder 0.32 0.18 at=(0,0.09,0) mat=darkstone sides=10
-post: cylinder 0.1 1.48 at=(0,0.82,0) mat=oak color=#744228
-arms: box (1.16,0.14,0.15) at=(0,1.17,0) mat=oak color=#9a5e39 bevel=0.03
-head: ball (0.21,0.22,0.21) at=(0,1.52,0) mat=rope color=#ba875a
-coat: cylinder 0.245 0.59 at=(0,0.99,0) sides=12 mat=fabric color=#a44332
-repeat i 3
-  cord: cylinder 0.254 0.034 at=(0,0.73+i*0.052,0) mat=rope color=#d59956
-mark: box (0.22,0.22,0.05) at=(0,1.08,0.247) rot=(0,0,45) mat=gold
+style detail=1
+base: cylinder 0.34 0.16 at=(0,0.08,0) sides=20 mat=darkstone
+foot: box (0.42,0.06,0.42) at=(0,0.18,0) mat=darkstone bevel=0.02
+post: cylinder 0.09 1.42 at=(0,0.84,0) sides=16 mat=oak color=#744228 noise=(0.022,0.07)
+arms: cylinder 0.055 from=(-0.58,1.17,0) to=(0.58,1.17,0) sides=12 mat=oak color=#9a5e39
+wrap_l: cylinder 0.07 0.16 at=(-0.42,1.17,0) rot=(0,0,90) sides=12 mat=rope color=#d59956
+wrap_r: cylinder 0.07 0.16 at=(0.42,1.17,0) rot=(0,0,90) sides=12 mat=rope color=#d59956
+head: ball (0.20,0.22,0.20) at=(0,1.54,0) sides=16 mat=rope color=#ba875a noise=(0.02,0.06)
+brow: ball (0.16,0.05,0.08) at=(0,1.62,-0.12) sides=12 mat=rope color=#a8784e
+coat: cylinder 0.25 0.62 at=(0,0.98,0) sides=20 mat=fabric color=#a44332
+hem: cylinder 0.27 0.05 at=(0,0.68,0) sides=20 mat=fabric color=#8c3428
+repeat i 6
+  cord: cylinder 0.258 0.022 at=(0,0.73+i*0.036,0) sides=18 mat=rope color=#d59956
+mark: box (0.20,0.20,0.04) at=(0,1.08,0.25) rot=(0,0,45) mat=gold
+stitch: box (0.04,0.22,0.02) at=(0,1.08,0.27) mat=gold

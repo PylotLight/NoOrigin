@@ -1,8 +1,8 @@
 scene cantor_sanctum min=-8,-2,-8 max=8,10,8
 
 entity air
-  sun azimuth=128 height=20 power=1.0 color=#8fb8c8
-  sky zenith=#1c2a33 horizon=#3a5a63 ground=#223029 fog=0.05 exposure=0.94
+  sun azimuth=128 height=20 width=5.6 contact=0.22
+  sky look=dark_night black=0.70 fog=0.038 fog_near=#1c2a32 fog_far=#0a1014 bake=cantor_sanctum.bgi bounce=1.0 roofs=0.86 ao=0.44 ao_radius=0.30
 
 entity ground
   terrain size=22 relief=0 scale=22 flat=15 seed=47 color=#33454a second=#26363a
@@ -26,3 +26,13 @@ entity frozenground at=0.0,0.14,-4.6 tags=frozen_ground
 
 entity cantor at=0.0,0.14,-6.0 tags=cantor
   model file=dummy.txt
+
+entity combat_fx
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no

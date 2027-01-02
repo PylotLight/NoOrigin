@@ -1,0 +1,36 @@
+effect rime_bolt
+shot 15
+duration 1.4
+stage night
+show 1.6
+view 3.0 0.8
+
+layer core sprites
+  burst 1
+  life 1000
+  ride 1
+  look star
+  size 0.16
+  glow 0:#f2fdff*15 1:#6ec8e0*7
+  alpha 1
+  cover 0
+
+layer shards meshes
+  rate 40
+  life 0.065..0.15
+  look shard
+  facing motion
+  size 0.050..0.090
+  aspect 2.8
+  color #e8f8ff
+  glow #90d8f0*1.6
+  alpha 0:1 1:0
+
+layer mist sprites
+  rate 56
+  life 0.065..0.15
+  look smoke
+  size 0.112..0.190
+  color #c8eef8
+  alpha 0:0.68 1:0
+  cover 0

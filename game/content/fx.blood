@@ -36,7 +36,7 @@ pub const FX_CUES: [FxCueDef; 20] = [
     FxCueDef { cue: "cue.burn_frozen", effect: "steam_vent", sound: "spell_fire", about: "The thaw opens: fire that remembers is also fire that thaws." },
     FxCueDef { cue: "cue.frost_oil", effect: "frost_burst", sound: "spell_ice", about: "The oil congeals; the unintended cost of cold in a courier's pack." },
     FxCueDef { cue: "cue.shadow_litward", effect: "shield_bubble", sound: "secret_found", about: "The ward's shadow shows what stands behind it — light and dark answering." },
-    FxCueDef { cue: "cue.chain_burrower", effect: "landing_dust", sound: "land_heavy", about: "The pounce is interrupted mid-air; the leap word interrupts leaps." },
+    FxCueDef { cue: "cue.chain_burrower", effect: "club_hit", sound: "land_heavy", about: "A club finds the courier: sparks and grit, not a pale dust ring." },
     FxCueDef { cue: "cue.burn_emberroot", effect: "ember_drift", sound: "bubble_pop", about: "The root pops; emberroot burns twice — once in the cast, once in the keeping." },
 ]
 

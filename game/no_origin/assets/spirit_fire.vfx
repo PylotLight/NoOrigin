@@ -1,90 +1,47 @@
 effect spirit_fire
-duration 3
-loop yes
+duration 0.55
 stage night
-view 3 0.7
+show 1.4
+view 2.8 0.8
 
-layer flames sprites
-  burst 5
-  shape disc 0.1
-  look flame
-  facing upright
-  offset 0 0.52 0
-  ride 1
-  life 1000
-  size 0.28..0.38
-  aspect 1.75
-  color #000000
-  glow 0:#e8ffff*5.5 0.25:#80e8ff*4.4 0.5:#38a0ff*3.2 0.75:#2850e8*1.8 1:#1a0a70*0.5
-  ramp 1
-  alpha 0.85
-  cover 0.85
-  vary 0.1
-  soft 0.1
-
-layer tongues sprites
-  delay -0.3
-  rate 6
-  shape disc 0.1
-  look flame
-  facing upright
-  offset 0 0.95 0
-  speed 1.1..1.8
-  life 0.3..0.5
-  size 0.07..0.12
-  aspect 2
-  noise 2 0.5 1
-  color #000000
-  glow 0:#60c8ff*4 0.5:#3060ff*2.4 1:#2a1090*0.8
-  ramp 0.8
-  alpha 0:0 0.25:0.8 1:0
-  erode 0:0.15 1:1
-  cover 0.15
-
-layer souls trails
-  rate 5
-  shape disc 0.25 0 0
-  offset 0 0.4 0
-  speed 0.7..1.2
-  life 0.7..1.1
-  noise 2 0.6 0.7
-  vortex 1.6
-  size 0.012..0.022
-  glow 0:#c0f8ff*8 1:#3060ff*2
-  alpha 0:0 0.2:0.9 1:0
+layer pop sprites
+  burst 1
+  offset 0 1.12 0
+  look star
+  life 0.16
+  size 0.92
+  glow 0:#ffe8b0*14 1:#ff7a28*3.2
+  alpha 0:1 1:0
   cover 0
-  trail 0.45
+
+layer ring sprites
+  burst 1
+  offset 0 0.08 0
+  look ring
+  facing flat
+  life 0.36
+  size 0.42
+  grow 0:0.4 1:1.7
+  glow 0:#ffd080*6 1:#ff7020*1.4
+  alpha 0:0.95 1:0
+  cover 0
 
 layer motes sprites
-  rate 16
-  shape disc 0.4 0 0
-  speed 0.4..1.2
-  life 1..2
-  noise 3 0.5 0.6
+  burst 24
+  offset 0 1.05 0
   look spark
   facing motion
-  size 0.006..0.01
-  stretch 0.04
-  glow 0:#d0ffff*18 1:#2a50ff*3
-  alpha 0:0 0.1:1 1:0
+  spread 50
+  speed 1.6..4.2
+  life 0.22..0.36
+  size 0.05..0.10
+  glow 0:#ffe0a0*7 1:#ff6018*1.5
+  alpha 0:1 1:0
   cover 0
-
-layer halo sprites
-  burst 1
-  look glow
-  offset 0 0.5 0
-  ride 1
-  life 1000
-  size 0.75
-  glow #2a80ff*0.9
-  alpha 0.8
-  cover 0
-  flicker 0.12
 
 layer lamp light
-  offset 0 0.5 0
-  life 1000
-  glow #50b0ff*5
-  alpha 1
-  reach 1.7
-  flicker 0.18
+  offset 0 1.05 0
+  life 0.28
+  glow #ff9a40*5
+  alpha 0:1 1:0
+  reach 2.4

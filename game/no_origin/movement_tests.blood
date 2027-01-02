@@ -1,14 +1,221 @@
 namespace no_origin
 
+test "frame meter counts rendered pictures and reports spikes without averaging FPS" {
+    let m = FrameMeter {}
+    for _ in 0..45u32 { m.sample(app.Cost { gap: 10.0 }) }
+    m.sample(app.Cost { gap: 50.0 })
+    assert m.label == "92 FPS   10.9 ms   peak 50.0 ms"
+    m.sample(app.Cost { gap: 2000.0, away: true })
+    assert m.label == ""
+    for _ in 0..25u32 { m.sample(app.Cost { gap: 20.0 }) }
+    assert m.label == "50 FPS   20.0 ms   peak 20.0 ms"
+}
+
+test "mouse rays use the hero's floor and hold facing near the boots" {
+    let input = app.Input.new()
+    assert !mouse_moved(input)
+    input.apply(app.Event { kind: app.EV_MOUSE_MOVE, x: 800.0, y: 240.0 })
+    assert mouse_moved(input)
+    let feet = math.Vec3.new(4.0, 1.0, -3.0)
+    let eye = math.Vec3.new(8.0, 6.0, 5.0)
+    assert floor_aim(eye, feet.sub(eye), feet) is .None
+    assert floor_aim(eye, math.Vec3.X, feet) is .None
+    for i in 0..8u32 {
+        let angle = i.to_f32() * std.f32.PI / 4.0
+        let to = feet.add(seq.heading(angle, 0.0)).sub(eye)
+        let .Some(yaw) = floor_aim(eye, to, feet) else { assert false; return }
+        assert seq.wrap(yaw - angle).abs() < 0.001
+    }
+}
+
+test "all eight walk and run directions retain world travel at any mouse bearing" {
+    for yaw in [0.0f32, 0.79, -2.6] {
+        let ahead = seq.heading(yaw, 0.0)
+        let right = math.Vec3.new(-ahead.z, 0.0, ahead.x)
+        for speed in [motion.WALK, motion.RUN] {
+            for i in 0..8u32 {
+                let v = seq.heading(i.to_f32() * std.f32.PI / 4.0, 0.0).scale(speed)
+                let go = gait(v, yaw, 0.0)
+                assert ahead.scale(go.forward).add(right.scale(go.right)).distance(v) < 0.001
+            }
+        }
+    }
+    let middle = gait(math.Vec3.X.scale(2.9), 0.0, 0.0)
+    assert middle.style.elbow > 17.0 && middle.style.elbow < 36.0
+}
+
+test "mouse turns take the short arc and settle into a strafe without turning the velocity" {
+    provide { plat.Plat, std.sys.Host } {
+        let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(r)
+        m.face.yaw = 3.0
+        m.turn(-3.0, motion.WALK, motion.PERIOD)
+        assert seq.wrap(m.face.yaw - 3.0).abs() < 0.28
+        let v = math.Vec3.X.scale(motion.WALK)
+        for _ in 0..90u32 { m.turn(0.0, motion.WALK, motion.PERIOD) }
+        let go = gait(v, m.face.yaw, m.face.spin)
+        assert go.right > 1.99 && go.forward.abs() < 0.05
+    }
+}
+
+test "courier steps through strafes, reversals and sprints with both feet taking weight" {
+    provide { plat.Plat, std.sys.Host } {
+        let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(r)
+        let joints = r.world.clone()
+        let pos = math.Vec3.ZERO
+        let foot = r.role[anim.FOOT].to_u64()
+        for speed in [motion.WALK, motion.RUN] {
+            for i in 0..8u32 {
+                let v = seq.heading(i.to_f32() * std.f32.PI / 4.0, 0.0).scale(speed)
+                let contacts: u8 = 0
+                let raised = false
+                let start = joints[foot].p
+                for _ in 0..72u32 {
+                    pos = pos.add(v.scale(kit.TICK))
+                    m.tick(r, mut joints, pos, v, motion.PERIOD)
+                    contacts = contacts | m.walker.contacts
+                    if joints[foot].p.distance(start) > 0.08 { raised = true }
+                    assert joints[foot].p.length() < 2.0
+                }
+                assert contacts == 3 && raised
+            }
+        }
+    }
+}
+
+test "sweep reaches a reverse target on time and leaves both legs and lantern arm in stride" {
+    provide { plat.Plat, std.sys.Host } {
+        let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let a = CourierMotion.new(r)
+        assert a.sweep.is_some()
+        let b = CourierMotion.new(r)
+        let aw = r.world.clone()
+        let bw = r.world.clone()
+        let v = math.Vec3.X.scale(1.4)
+        for age in 0..motion.PERIOD + 1 {
+            let pos = v.scale(age.to_f32() * kit.TICK)
+            a.turn(3.1, 1.4, age)
+            b.turn(3.1, 1.4, age)
+            if age >= motion.WINDUP { assert seq.wrap(a.face.yaw - 3.1).abs() < 0.001 }
+            a.tick(r, mut aw, pos, v, age)
+            b.tick(r, mut bw, pos, v, motion.PERIOD)
+            for role in [anim.THIGH, anim.THIGH + anim.RIGHT] {
+                let j = r.role[role].to_u64()
+                assert a.current[j].q == b.current[j].q
+            }
+            let lamp_j = r.role[anim.HAND].to_u64()
+            assert aw[lamp_j].p.distance(bw[lamp_j].p) < 0.12
+            let arm = r.role[anim.ARM + anim.RIGHT].to_u64()
+            if age == 8 { assert a.current[arm].q != b.current[arm].q }
+            if age == motion.PERIOD { assert a.current[arm].q == b.current[arm].q }
+        }
+    }
+}
+
+test "staff stays upright while carrying and sweeps smoothly without hand teleports" {
+    provide { plat.Plat, std.sys.Host } {
+        let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(r)
+        let joints = r.world.clone()
+        let (_, up_idle) = staff_carry(0.0, 0.0)
+        let (_, up_walk) = staff_carry(motion.WALK, 0.25)
+        assert up_idle.y > 0.9 && up_walk.y > 0.8
+        let hand_l = r.role[anim.HAND].to_u64()
+        let hand_r = r.role[anim.HAND + anim.RIGHT].to_u64()
+        m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, motion.PERIOD)
+        let prev_l = joints[hand_l].p
+        let prev_r = joints[hand_r].p
+        let max_l = 0.0f32
+        let max_r = 0.0f32
+        for age in 0..motion.PERIOD + 1 {
+            m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, age)
+            max_l = max_l.max(joints[hand_l].p.distance(prev_l))
+            max_r = max_r.max(joints[hand_r].p.distance(prev_r))
+            prev_l = joints[hand_l].p
+            prev_r = joints[hand_r].p
+        }
+        assert max_r < 0.22 && max_l < 0.10
+    }
+}
+
+test "sword slash and cast raise keep the right hand from teleporting" {
+    provide { plat.Plat, std.sys.Host } {
+        let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(r)
+        m.weapon = WEAPON_SWORD
+        let (windup, active, recovery) = weapon_tune(m.weapon)
+        m.period = windup + active + recovery
+        let joints = r.world.clone()
+        let hand_r = r.role[anim.HAND + anim.RIGHT].to_u64()
+        m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, m.period)
+        let prev = joints[hand_r].p
+        let most = 0.0f32
+        for age in 0..m.period + 1 {
+            m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, age)
+            most = most.max(joints[hand_r].p.distance(prev))
+            prev = joints[hand_r].p
+        }
+        assert most < 0.22
+        m.cast_age = 0
+        m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, m.period)
+        prev = joints[hand_r].p
+        most = 0.0
+        for age in 0..motion.CAST_PERIOD + 1 {
+            m.cast_age = age
+            m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, m.period)
+            most = most.max(joints[hand_r].p.distance(prev))
+            prev = joints[hand_r].p
+        }
+        assert most < 0.38
+    }
+}
+
+test "dodge roll buffers input, grants i-frames, decays speed smoothly and respects cooldown" {
+    let d = motion.Dodge {}
+    assert !d.active() && !d.invulnerable()
+    d.press(motion.Direction { x: 1.0, z: 0.0 })
+    // Blocked during active strike windup, then fires as soon as allowed.
+    assert !d.advance(false)
+    assert d.advance(true)
+    assert d.active() && d.speed() > 6.5
+    let iframes: u32 = 0
+    let dist = d.speed() * kit.TICK
+    for _ in 1..motion.DODGE_TICKS {
+        let _ = d.advance(true)
+        dist += d.speed() * kit.TICK
+        if d.invulnerable() { iframes += 1 }
+    }
+    assert iframes >= 24 && dist > 3.2 && dist < 4.5
+    let _ = d.advance(true)
+    assert !d.active() && d.cooldown == motion.DODGE_COOLDOWN
+    // Cannot immediately chain another roll during cooldown.
+    d.press(motion.Direction { x: 0.0, z: -1.0 })
+    assert !d.advance(true)
+}
+
+test "courier roll clip and goblin raider rig both build cleanly" {
+    provide { plat.Plat, std.sys.Host } {
+        let c = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?
+        let m = CourierMotion.new(c.rig)
+        assert m.roll_clip.is_some()
+        let g = cast.make("courier", goblin_looks())?
+        assert g.rig.is_humanoid()
+        let hit = anim.clip(g.rig, "hit")?
+        let death = anim.clip(g.rig, "death")?
+        assert hit.duration > 0.0 && death.duration > 0.0
+    }
+}
+
 test "the courier rig accepts the authored sweep and both gaits" {
-    let who = cast.make("courier", courier())?
+    let who = provide { std.sys.Host } { ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)? }
     let sweep = anim.Recipe.parse(SWEEP)?.clip(who.rig)?
     assert (sweep.duration * 60.0 - motion.PERIOD.to_f32()).abs() < 1.0
     let pose = who.rig.rest.clone()
     sweep.sample(0.0, mut pose)
-    let shoulder = pose[anim.ARM + anim.RIGHT].q
+    let shoulder = pose[who.rig.of(anim.ARM + anim.RIGHT).to_u64()].q
     sweep.sample(8.0 / 60.0, mut pose)
-    assert pose[anim.ARM + anim.RIGHT].q != shoulder
+    assert pose[who.rig.of(anim.ARM + anim.RIGHT).to_u64()].q != shoulder
     for speed in [motion.WALK, motion.RUN] {
         let gait = anim.bake_stride(who.rig, "stride", anim.Move { forward: speed })
         assert gait.looped && gait.duration > 0.0
@@ -40,4 +247,108 @@ test "the real court allows eight directions, stops on release and blocks the ri
         }
         assert body.pos.z > 7.0 && body.pos.z < 8.5
     }
+}
+
+test "the shield boss faces out and both ends of a stretched bowstring stay attached" {
+    let front = math.Vec3.new(0.0, 0.0, -1.0)
+    assert shield_frame(1.0).mul_vec3(math.Vec3.Z).dot(front) > 0.98
+    assert shield_frame(0.0).mul_vec3(math.Vec3.Z).x < -0.5
+    let nock = math.Vec3.new(0.07, 1.34, -0.06)
+    for y in [0.62f32, 2.04f32] {
+        let tip = math.Vec3.new(-0.075, y, -0.45)
+        let segment = string_segment(tip, nock)
+        assert segment.transform_point3(math.Vec3.ZERO).distance(tip) < 0.001
+        assert segment.transform_point3(math.Vec3.Y).distance(nock) < 0.001
+    }
+}
+
+test "the left hand leads at full draw and both palms recover without a snap" {
+    provide { plat.Plat, std.sys.Host } {
+        let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(r)
+        let (windup, active, recovery) = weapon_tune(WEAPON_BOW)
+        m.weapon = WEAPON_BOW
+        m.period = windup + active + recovery
+        let joints = r.world.clone()
+        let l = r.of(anim.HAND).to_u64()
+        let h = r.of(anim.HAND + anim.RIGHT).to_u64()
+        m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, m.period)
+        for age in 0..m.period + 1 {
+            let left = joints[l].p
+            let right = joints[h].p
+            m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, age)
+            assert joints[l].p.distance(left) < 0.14
+            assert joints[h].p.distance(right) < 0.14
+            if age == windup {
+                let grip = joints[l].point(palm_offset(r, anim.HAND))
+                let draw = joints[h].point(palm_offset(r, anim.HAND + anim.RIGHT))
+                assert draw.z - grip.z > 0.35 && draw.y > 1.1
+                assert m.curr_staff_q.mul_vec3(math.Vec3.X).z > 0.98
+            }
+        }
+    }
+}
+
+test "both coats share the skeleton and the mantle adds geometry" {
+    provide { std.sys.Host } {
+        let bytes = std.sys.Fs.read("games/no_origin/assets/ash.glb")?
+        let base = ash(bytes)?
+        let dressed = ash_outfit(bytes, true)?
+        assert base.rig.role == dressed.rig.role
+        assert base.rig.parent == dressed.rig.parent
+        assert base.triangles(0) < dressed.triangles(0)
+        assert base.triangles(0) > 10000
+    }
+}
+
+test "linked sword cuts cross the aim line in opposite directions with planted boots" {
+    provide { plat.Plat, std.sys.Host } {
+        let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(r)
+        let joints = r.world.clone()
+        let (hit, active, recovery) = weapon_tune(WEAPON_SWORD)
+        m.period = hit + active + recovery
+        m.weapon = WEAPON_SWORD
+        let hand = r.of(anim.HAND + anim.RIGHT).to_u64()
+        let hips = r.of(anim.HIPS).to_u64()
+        let zero = math.Vec3.ZERO
+        for _ in 0..30u32 { m.tick(r, mut joints, zero, zero, m.period) }
+        for backhand in [false,true] {
+            m.rising = backhand
+            let sign = if backhand { -1.0f32 } else { 1.0f32 }
+            let prior = joints[hand].p
+            let standing = joints[hips].p
+            let left = joints[r.of(anim.FOOT).to_u64()].p
+            let right = joints[r.of(anim.FOOT + anim.RIGHT).to_u64()].p
+            for age in 0..m.period+1 {
+                m.tick(r, mut joints, zero, zero, age)
+                let wrist = joints[hand]
+                assert wrist.p.distance(prior) < 0.22
+                prior = wrist.p
+                let tip = wrist.point(palm_offset(r, anim.HAND + anim.RIGHT)).add(m.curr_staff_q.mul_vec3(math.Vec3.Y).scale(0.91))
+                if age == hit-4 { assert sign*tip.x > 0.50 }
+                if age == hit {
+                    assert tip.z < -1.05
+                    assert joints[hips].p.y < standing.y-0.03
+                    assert joints[r.of(anim.FOOT).to_u64()].p.distance(left) < 0.045
+                    assert joints[r.of(anim.FOOT+anim.RIGHT).to_u64()].p.distance(right) < 0.045
+                }
+                if age == hit+5 { assert sign*tip.x < -0.50 }
+            }
+        }
+    }
+}
+
+test "the trail starts exactly at the rendered edge and curves through fixed tick samples" {
+    let trail = Trail { model: 0, count: 7 }
+    for i in 0..7u64 {
+        let a = i.to_f32()*0.25
+        let edge = math.Vec3.new(a.sin(), 0.90, -a.cos())
+        trail.samples[i] = BladePass { edge, at: edge.scale(0.72) }
+    }
+    let mesh = trail.strip(trail.samples[0], 1.0, 1.0)
+    assert mesh.triangle_count() == 40
+    assert mesh.at(0) == trail.samples[0].edge
+    assert mesh.at(16).distance(trail.samples[2].edge) < 0.001
+    assert mesh.problem() == ""
 }

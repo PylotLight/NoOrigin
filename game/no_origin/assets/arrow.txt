@@ -1,0 +1,6 @@
+model court_arrow
+style detail=1
+shaft: cylinder 0.014 0.72 at=(0,0.36,0) sides=8 mat=oak color=#e0bc88
+head: pyramid 0.039 0.106 at=(0,0.773,0) mat=iron color=#f4f8ff
+fletch: box (0.082,0.136,0.012) at=(0,0.08,0) mat=leather color=#ef6246
+fletch_b: box (0.012,0.136,0.082) at=(0,0.08,0) mat=leather color=#e0d0a8

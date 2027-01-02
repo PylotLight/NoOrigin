@@ -1,25 +1,39 @@
 namespace no_origin
 
-// The lower body stays with Kit's collision-driven Walker. The right hand
-// carries a short ward staff, leaving the lantern arm clear of the sweep.
-const SWEEP: str = """
-    0 idle hand_r grip 1
-    0.083 spine turn_r 32 lean 4 arm_r up 70 back 26 elbow_r bend 54 hand_r grip 1 arm_l forward 22
-    0.133 snap spine turn_l 16 lean 13 arm_r up 68 forward 77 elbow_r bend 8 hand_r grip 1 arm_l back 18
-    0.200 spine turn_l 38 lean 10 arm_r up 39 forward 84 in 32 elbow_r bend 26 hand_r grip 1
-    0.367 idle hand_r grip 1
-"""
-
 pub struct Game {
     k: kit.Kit
     court: kit.Level
     hero: kit.Hero
+    trail: Trail
+    alternate: Vec<kit.Actor> = []
+    moves: CourierMotion
+    trace_motion: bool = false
+    aim: Option<f32> = .None
+    meter: FrameMeter = FrameMeter {}
     // Physics handles belong to their level. Keep the court capsule when
     // taking the same dressed rig into another world.
     court_body: phys.Character
     strike: motion.Strike = motion.Strike {}
+    dodge: motion.Dodge = motion.Dodge {}
+    cast: motion.Cast = motion.Cast {}
+    weapon: u32 = WEAPON_STAFF
+    blocking: bool = false
+    pending_spell: str = ""
+    shot_live: bool = false
+    shot_spell: str = ""
+    shot_from: math.Vec3 = math.Vec3.ZERO
+    shot_to: math.Vec3 = math.Vec3.ZERO
+    shot_left: u32 = 0
+    shot_span: u32 = 1
+    shot_kind: str = ""
+    warmed: bool = false
+    warmed_models: bool = false
+    goblin: Goblin
+    knockback: math.Vec3 = math.Vec3.ZERO
+    hurt_flash: u32 = 0
     cloak: bool = false
     hits: u32 = 0
+    goblin_slays: u32 = 0
     flash: u32 = 0
     grimoire: u32 = 0
     grimoire_seen: bool = false
@@ -41,31 +55,81 @@ pub struct Game {
     rest_at: u32 = 0  // ticks since the pools last rested
 }
 
+// Import the same asset in the game and in the movement tests. Keep the
+// procedural recipe available as a diagnostic fallback on missing assets.
+fn ash(bytes: [u8]) -> cast.Cast fails { gltf.Error, cast.Bad } {
+    ash_outfit(bytes, false)?
+}
+
+fn ash_outfit(bytes: [u8], mantle: bool) -> cast.Cast fails { gltf.Error, cast.Bad } {
+    let mesh = gltf.read(bytes, gltf.Options {})?.model
+    if !mantle {
+        for i in 0..mesh.nodes.len() {
+            let index = mesh.nodes[i].mesh
+            if index >= 0 {
+                let slot = mesh.meshes[index.to_u64()].material
+                if mesh.material_name(slot.to_u64()).starts_with("Mantle") { mesh.nodes[i].mesh = -1 }
+            }
+        }
+    }
+    let character = cast.adopt(mesh, "Ash", cast.Adopt { height: 1.68, map: "skin = auto\nrobe = none" })?
+    character.cast
+}
+
+fn player(mut k: kit.Kit, mut court: kit.Level) -> (kit.Hero, Vec<kit.Actor>) needs { rhi.Host, plat.Plat } {
+    if app.env("COURT_CLASSIC").is_none() {
+        if app.load_now(k.path("ash.glb")) is .Some(bytes) {
+            let imported: Option<cast.Cast> = try ash(bytes)
+            if imported is .Some(model) {
+                let hero = kit.Hero.new(mut k, mut court.world, anim.HumanDesc { height: 1.68, detail: 0 }, math.Vec3.ZERO, 0.0)
+                hero.look = kit.Actor.dress(mut k.batch, move model)
+                let dressed: Option<cast.Cast> = try ash_outfit(bytes, true)
+                if dressed is .Some(other) {
+                    let cape = kit.Actor.dress(mut k.batch, move other)
+                    cape.hold(1.0, 1.0)
+                    app.log("Ash: fitted courier and mantle loaded")
+                    return (hero, [cape])
+                }
+                app.log("Ash: failed to load mantle")
+                return (hero, [])
+            }
+        }
+        app.log("Ash: failed to load ash.glb, using the classic courier")
+    }
+    (kit.Hero.cast(mut k, mut court.world, "courier", courier(), math.Vec3.ZERO, 0.0), [])
+}
+
 fn courier() -> cast.Options {
     cast.Options {
-        height: 1.68, without: ["body", "hair", "scarf", "targe", "tunic", "dagger"]
+        height: 1.68, without: ["body", "face", "hair", "scarf", "targe", "tunic", "dagger", "belt", "pouch", "wraps", "hood", "cowl"]
         extra: """
-            body height=1.68 heads=4.8 legs=0.94 hands=1.16 feet=1.2 limbs=1.18
-            hair style=bob color=#f5e8da full=0.026 flick=0.03
-            cowl color=#342b38 trim=#b77b49
-            tunic low=0.58 hem=0.024 slits=2 flare=0.28 color=#45333a trim=#c69256
-            scarf color=#cc3731 size=1.2 ends=0.52
-            lantern hand=l color=gold glow=#ffbf58 size=1.35
+            colours eyes=#4d6a58 hair=#f5e8da
+            body age=22 sex=male build=athletic height=1.68 heads=6.35 legs=1.02 hands=1.09 feet=1.08 limbs=1.08 shoulders=1.12 chest=1.04 hips=0.94 waist=1.04
+            face eye=1.16 lash=0.08 freckles=0.45 nose=0.98 jaw=1.08 chin=1.04 brow=1.16 lip=0.78 cheeks=1.0 iris=0.92
+            hair style=swept color=#fff2d8 locks=28 long=0.075 full=0.023 flick=0.035
+            shirt color=#352b34 of=linen ease=0.040 wide=0.028 low=0.93 top=1.48 sleeves=0.88
+            tunic low=0.68 cap=0.18 hem=0.026 slits=2 flare=0.34 color=#303144 trim=#ce914c
+            belt at=1.03 wide=0.077 ease=0.026 color=#613421 metal=#e4ad54 tilt=0.045 big=1.3
+            pouch at=1.01 side=1.25 size=1.12 ease=0.042 color=#9a512a metal=#ecc066
+            wraps on=both color=#603829 second=#c09461 to=0.16 turns=4
+            cowl size=1.18 back=1.25 color=#282637 trim=#b5744a
+            scarf color=#d53228 size=1.24 ends=0.58
         """
     }
 }
 
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let k = kit.Kit.open(kit.KitDesc {
-        title: "No Origin", tagline: "Ward court", assets: "games/no_origin/assets", theme: "Brass", letters: "paper"
-        style: "cel steps=3 line=1.8 inner=0.8 soft=0.04 ink=#261d29 warm=#ffe8cc cool=#9aa6ce"
+        title: "No Origin", tagline: "Ward court", assets: "games/no_origin/assets", theme: "Brass"
+        style: "cel steps=3 line=1.8 inner=0.7 soft=0.06 relief=0.28 calm=8 ink=#0c0a14 warm=#ffe8cc cool=#8b97be"
         camera: COURT_RIG
-        sky: false, mouse_look: false
+        sky: true, look: "misty_night", mouse_look: false, lean: false, right_button: true
     })
     k.bind("run", "Run", app.KEY_LSHIFT, kit.PAD_A)
+    k.bind("dodge", "Dodge", app.KEY_SPACE, kit.PAD_B)
     k.bind("strike", "Strike", app.KEY_J, kit.PAD_X)
     k.bind("cloak", "Change cloak", app.KEY_C, kit.PAD_Y)
-    k.bind("grimoire", "Grimoire", app.KEY_G, kit.PAD_B)
+    k.bind("grimoire", "Grimoire", app.KEY_G, kit.PAD_START)
     k.bind("gather", "Gather", app.KEY_E, kit.PAD_LB)
     k.bind("inscribe", "Inscribe", app.KEY_K, kit.PAD_RB)
     k.bind("cast", "Cast", app.KEY_L, kit.PAD_START)
@@ -73,7 +137,12 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("spellbook", "Spellbook", app.KEY_B, kit.PAD_L2)
     k.bind("journal", "Journal", app.KEY_N, kit.PAD_R2)
     k.bind("descend", "Descend", app.KEY_ENTER, kit.PAD_BACK)
+    k.bind("block", "Block", app.KEY_F, kit.PAD_L1)
     k.ready()
+    // Compile contact, shaped lamps, mirrors and decals before the first picture
+    // so the first swing or lantern does not hitch while those parts join.
+    rhi.more()
+    rhi.reads_depth()
     let camera = CourtCamera {}
     if !k.agent.on { let _ = logic.load(CAMERA_SLOT, mut camera) }
     camera.limit()
@@ -84,20 +153,34 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let walk = content.crypt_walk(content.route_for_seed(0))
     let first: str = walk[0].clone()
     let room = kit.Level.open(k, first[5..])
-    let hero = kit.Hero.cast(mut k, mut court.world, "courier", courier(), math.Vec3.ZERO, 0.0)
+    let (hero, alternate) = player(mut k, mut court)
     hero.body.d.accel = 30.0
-    hero.look.behind = .Outline
+    hero.look.behind = .Nothing
     hero.look.hold(1.0, 1.0)
-    hero.learn("sweep", SWEEP)
-    Game { k, court, room, walk, court_body: hero.body, hero, camera }
+    let moves = CourierMotion.new(hero.look.rig)
+    let goblin = Goblin.spawn_in(mut k, mut court.world, math.Vec3.new(-4.4, 0.14, -3.6), 0.65)
+    let trail = Trail.new(mut k)
+    Game { k, trail, court, room, walk, court_body: hero.body, hero, alternate, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
 }
 
 fn Game.reset(mut g: Game) {
     g.court.reset()
     g.hero.body = g.court_body
     g.hero.spawn(mut g.court, "player")
+    g.spawn_motion()
+    g.goblin.reset(mut g.court.world)
     g.strike = motion.Strike {}
+    g.dodge = motion.Dodge {}
+    g.cast = motion.Cast {}
+    g.blocking = false
+    g.shot_live = false
+    g.pending_spell = ""
+    let (windup, active, recovery) = weapon_tune(g.weapon)
+    g.strike.tune(windup, active, recovery, weapon_reach(g.weapon))
+    g.knockback = math.Vec3.ZERO
+    g.hurt_flash = 0
     g.hits = 0
+    g.goblin_slays = 0
     g.flash = 0
     g.grimoire = 0
     g.grimoire_seen = false
@@ -165,9 +248,11 @@ fn Game.inscribe(mut g: Game) {
         let page = sim.spell_page(spell)
         let inscribed = "Inscribed: ${page.grammar} — ${page.word}, ${page.meaning}."
         let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
-        g.cue("cue.inscribe", at)
+        g.k.hear_at("inscribe", at)
+        g.cast_sparks(at, spell)
         if stage > 0 {
-            g.cue("cue.ward", at)
+            g.k.hear_at("ward", at)
+            g.k.burst_as("ward_seal", vfx.Place { pos: g.hero.body.pos.add(math.Vec3.Y.scale(0.04)), tint: spell_tint(spell) })
             g.notice_at("${inscribed} The ward warms a stage.", 240)
         } else {
             g.notice_at(inscribed, 240)
@@ -178,10 +263,8 @@ fn Game.inscribe(mut g: Game) {
     }
 }
 
-fn Game.cast(mut g: Game) {
-    // The cast word is the courier's: L throws what is inscribed and chosen,
-    // Tab turns to the next word. The price, the voice and the room's answer
-    // are all read from the tables.
+fn Game.begin_cast(mut g: Game, aim: f32) {
+    // L starts the windup. The reagent and focus leave on release, after the pose.
     let known: bool = false
     for i in 0..g.pack.known_count {
         if g.pack.known[i] == g.spell { known = true }
@@ -195,19 +278,60 @@ fn Game.cast(mut g: Game) {
         g.notice_at("The courier's focus is spent — rest returns it, and the spore circle quickens it.", 180)
         return
     }
-    if sim.spend_cast(mut g.pack, g.spell) {
+    g.pending_spell = g.spell.clone()
+    g.cast.press(ground(seq.heading(aim, 0.0)))
+}
+
+fn Game.aim_point(g: Game, reach: f32) -> math.Vec3 {
+    let feet = g.hero.body.pos
+    if g.in_court && g.goblin.alive() {
+        let to = g.goblin.body.pos.sub(feet)
+        if std.f32.hypot(to.x, to.z) <= reach + 0.4 && to.dot(seq.heading(g.hero.yaw, 0.0)) > 0.94 * to.length() {
+            return g.goblin.body.pos.add(math.Vec3.new(0.0, 0.85, 0.0))
+        }
+    }
+    let yaw = g.hero.yaw
+    feet.add(seq.heading(yaw, 0.0).scale(reach)).add(math.Vec3.new(0.0, 0.9, 0.0))
+}
+
+fn Game.launch(mut g: Game, name: str, spell: str, reach: f32, speed: f32) {
+    let from = g.muzzle()
+    let to = g.aim_point(reach)
+    let ahead = seq.heading(g.hero.yaw, 0.0)
+    if to.sub(from).dot(ahead) < 0.12 { to = from.add(ahead.scale(0.12)) }
+    g.k.shoot(name, from, to, speed)
+    let dist = from.distance(to)
+    g.shot_live = true
+    g.shot_spell = spell.clone()
+    g.shot_from = from
+    g.shot_to = to
+    g.shot_kind = name.clone()
+    g.shot_left = std.num.max(1u32, (dist / speed / kit.TICK).ceil().to_u32())
+    g.shot_span = g.shot_left
+}
+
+fn Game.finish_cast(mut g: Game) {
+    let spell = if g.pending_spell.len() > 0 { g.pending_spell.clone() } else { g.spell.clone() }
+    let price = content.spell_focus(spell)
+    if sim.spend_cast(mut g.pack, spell) {
         let _ = sim.spend_focus(mut g.pack, price)
-        g.flash = 9
-        let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
-        g.cue("cue.cast", at)
-        let page = sim.spell_page(g.spell)
-        let spent: str = content.spell_cast_item(g.spell)[5..].clone()
+        let at = g.muzzle()
+        g.k.hear_at("cast", at)
+        g.cast_sparks(at, spell)
+        let page = sim.spell_page(spell)
+        let spent: str = content.spell_cast_item(spell)[5..].clone()
         let heard = "${page.word} — ${page.meaning}. The ${spent} is spent."
+        let form = content.spell_form(spell)
+        if form == "form.bolt" {
+            g.launch(spell_shot(spell), spell, 6.4, 16.0)
+        } else if form == "form.aura" {
+            g.k.burst("spore_mist", g.hero.body.pos)
+        } else {
+            let ahead = g.hero.body.pos.add(seq.heading(g.hero.yaw, 0.0).scale(2.4))
+            g.k.burst_as("ward_seal", vfx.Place { pos: ahead.add(math.Vec3.Y.scale(0.04)), tint: spell_tint(spell) })
+        }
         if !g.in_court {
-            // The room answers with the word's full stimulus: the spell and
-            // the mark it keeps. The rule never changes with the ground; the
-            // answer does.
-            let answers = sim.spell_answers(g.spell, g.walk[g.room_at].clone(), g.pack)
+            let answers = sim.spell_answers(spell, g.walk[g.room_at].clone(), g.pack)
             if answers.len() > 0 {
                 let first = answers[0].clone()
                 heard = "${page.word} answers the room: ${first.result}"
@@ -221,10 +345,67 @@ fn Game.cast(mut g: Game) {
             }
         }
         g.notice_at(heard, 220)
+        g.pending_spell = ""
         return
     }
-    let spent: str = content.spell_cast_item(g.spell)[5..].clone()
+    let spent: str = content.spell_cast_item(spell)[5..].clone()
     g.notice_at("No ${spent} left in the pack.", 180)
+    g.pending_spell = ""
+}
+
+fn Game.resolve_shot(mut g: Game) {
+    if !g.shot_live { return }
+    if g.shot_left > 0 { g.shot_left -= 1 }
+    if g.shot_left > 0 { return }
+    g.shot_live = false
+    let at = g.shot_to
+    if g.shot_kind == "arrow" {
+        g.k.burst("club_hit", at)
+    } else {
+        g.k.burst_as("bolt_hit", vfx.Place { pos: at, tint: spell_tint(g.shot_spell) })
+    }
+    if g.in_court && g.goblin.alive() && g.goblin.body.pos.distance(at) <= 1.35 {
+        let dmg = if g.shot_kind == "arrow" { 1u32 } else { 2u32 }
+        let killed = g.goblin.take_hit(g.hero.body.pos, dmg)
+        g.hits += 1
+        if killed {
+            g.goblin_slays += 1
+            g.notice_at("The shot fells the goblin raider!", 160)
+        }
+    }
+}
+
+fn Game.wear(mut g: Game, id: u32) {
+    if id == g.weapon || id >= WEAPON_COUNT || g.strike.locked() || g.cast.locked() || g.dodge.active() { return }
+    g.moves.swap_pose = g.moves.current.clone()
+    g.trail.count = 0
+    g.moves.swap_left = 6
+    g.moves.link_left = 0
+    g.moves.rising = false
+    g.weapon = id
+    let (windup, active, recovery) = weapon_tune(id)
+    g.strike.tune(windup, active, recovery, weapon_reach(id))
+    g.blocking = false
+    let name = weapon_name(id)
+    g.notice_at("The courier takes the ${name}.", 120)
+}
+
+fn Game.warm(mut g: Game) {
+    if g.warmed { return }
+    g.warmed = true
+    // Far off the court so looping donors never wash the opening picture.
+    let hide = math.Vec3.new(200.0, 0.4, 200.0)
+    for c in content.FX_CUES {
+        let short = c.cue[4..].clone()
+        let h = g.k.burst(short, hide)
+        g.k.fx.stop(h)
+    }
+    for name in ["cinder_bolt", "rime_bolt", "shadow_bolt", "spore_mist", "arrow", "club_hit", "sword_slash", "cast_flash", "bolt_hit", "ward_seal"] {
+        let h = g.k.burst(name, hide)
+        g.k.fx.stop(h)
+        let shot = g.k.shoot(name, hide, hide.add(math.Vec3.new(0.0, 0.0, -1.2)), 18.0)
+        g.k.fx.stop(shot)
+    }
 }
 
 // The word turns: Tab cycles the inscribed spells, and the notice names the
@@ -251,7 +432,11 @@ fn Game.swap_word(mut g: Game) {
 // opens what the tables say is there.
 fn Game.descend(mut g: Game) needs { plat.Plat } {
     if g.walk.len() == 0 { return }
-    g.strike = motion.Strike {}
+    g.strike.cancel()
+    g.shot_live = false
+    g.dodge = motion.Dodge {}
+    g.cast.cancel()
+    g.pending_spell = ""
     g.flash = 0
     if g.in_court {
         g.in_court = false
@@ -266,6 +451,7 @@ fn Game.descend(mut g: Game) needs { plat.Plat } {
         g.in_court = true
         g.hero.body = g.court_body
         g.hero.spawn(mut g.court, "player")
+        g.spawn_motion()
         g.notice_at("The crypt road climbs back to the court.", 180)
     }
 }
@@ -317,18 +503,26 @@ fn grimoire_caption(page: u32) -> str {
 }
 
 fn Game.point(mut g: Game) {
+    if g.k.ui.pad { g.aim = .None; return }
+    let click = g.k.clicked()
+    let i = g.k.app.input
+    if i.mouse_x < 0.0 || i.mouse_y < 0.0 || i.mouse_x >= g.k.app.w.to_f32() || i.mouse_y >= g.k.app.h.to_f32() { return }
+    if !click && g.aim is .None && !mouse_moved(i) { return }
     let (eye, ray) = g.k.pointer()
-    let feet = g.hero.body.pos
-    if ray.y >= -0.001 { return }
-    let to = eye.add(ray.scale((feet.y - eye.y) / ray.y)).sub(feet)
-    g.strike.press(ground(if to.length() > 0.12 { to } else { seq.heading(g.hero.yaw, 0.0) }))
+    if floor_aim(eye, ray, g.courier_at(g.k.alpha())) is .Some(yaw) { g.aim = .Some(yaw) }
+    if click && !g.cast.locked() && !g.dodge.active() && !g.blocking { g.strike.press(ground(seq.heading(g.aim ?? g.hero.yaw, 0.0))) }
 }
 
 fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.k.ticks == 1 { g.reset() }
     if g.k.actions.pressed("cloak") {
         g.cloak = !g.cloak
-        if g.cloak { let _ = g.hero.equip(mut g.k, "night mantle") }
+        if g.alternate.len() > 0 {
+            std.mem.swap(mut g.hero.look, mut g.alternate[0])
+            g.hero.look.pose = g.moves.current.clone()
+            anim.to_world(g.hero.look.rig, g.hero.look.pose, mut g.hero.look.world)
+            g.hero.look.settle(g.hero.body.pos, g.hero.yaw)
+        } else if g.cloak { let _ = g.hero.equip(mut g.k, "night mantle") }
         else { let _ = g.hero.unequip(mut g.k, "back") }
     }
     if g.k.actions.pressed("grimoire") {
@@ -337,23 +531,65 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     }
     if g.k.actions.pressed("gather") { g.gather() }
     if g.k.actions.pressed("inscribe") { g.inscribe() }
-    if g.k.actions.pressed("cast") { g.cast() }
     if g.k.actions.pressed("swap") { g.swap_word() }
     if g.k.actions.pressed("spellbook") { g.toggle_screen("spellbook") }
     if g.k.actions.pressed("journal") { g.toggle_screen("journal") }
     if g.k.actions.pressed("descend") { return g.descend() }
     let go = ground(g.k.move_world()).limited()
-    if g.k.actions.pressed("strike") {
-        g.strike.press(if world(go).length() > 0.1 { go } else { ground(seq.heading(g.hero.yaw, 0.0)) })
+    let target = g.aim ?? (if world(go).length() > 0.1 { seq.yaw_of(world(go)) } else { g.hero.yaw })
+    g.blocking = !g.strike.locked() && !g.cast.locked() && g.weapon == WEAPON_SHIELD && (g.k.actions.held("block") || g.k.app.input.button[3]) && !g.dodge.active()
+    if g.k.actions.pressed("cast") && !g.dodge.active() && !g.strike.locked() {
+        g.begin_cast(target)
     }
-    let start = g.strike.advance()
-    if start { g.hero.yaw = seq.yaw_of(world(g.strike.facing)) }
-    g.hero.run = g.strike.speed(g.k.actions.held("run"))
-    if g.in_court { g.hero.step(mut g.court.world, world(go), true, false, !g.strike.locked()) }
-    else { g.hero.step(mut g.room.world, world(go), true, false, !g.strike.locked()) }
-    if start { g.hero.act("sweep") }
+    if g.k.actions.pressed("dodge") {
+        let roll_dir = if world(go).length() > 0.1 { go } else { ground(seq.heading(target, 0.0)) }
+        g.dodge.press(roll_dir)
+    }
+    let can_dodge = (!g.strike.locked() || g.strike.recovering()) && (!g.cast.locked() || g.cast.age >= motion.CAST_WINDUP)
+    if g.dodge.advance(can_dodge) {
+        g.strike.cancel()
+        g.cast.cancel()
+        g.pending_spell = ""
+        g.k.hear_at("chain_burrower", g.hero.body.pos)
+    }
+    if g.k.actions.pressed("strike") && !g.dodge.active() && !g.cast.locked() && !g.blocking {
+        g.strike.press(ground(seq.heading(target, 0.0)))
+    }
+    if g.moves.link_left > 0 { g.moves.link_left -= 1 }
+    if !g.dodge.active() && !g.cast.locked() && !g.blocking {
+        if g.strike.advance() {
+            g.moves.rising = g.weapon == WEAPON_SWORD && g.moves.link_left > 0 && !g.moves.rising
+            g.moves.link_left = g.strike.period + 19
+        }
+    } else {
+        g.moves.link_left = 0
+        g.strike.clear_input()
+    }
+    if !g.dodge.active() && !g.strike.locked() { let _ = g.cast.advance() }
+    g.step_courier(world(go), target)
+    g.record_blade()
+    g.resolve_shot()
+    if g.cast.release() { g.finish_cast() }
     let feet = g.hero.body.pos
-    if g.in_court { g.court.step(mut g.k, feet) }
+    if g.trace_motion { g.motion_sample() }
+    if g.hurt_flash > 0 { g.hurt_flash -= 1 }
+    if g.in_court {
+        g.court.step(mut g.k, feet)
+        let g_hit = g.goblin.step(mut g.court.world, feet, g.dodge.invulnerable() || g.blocking)
+        if g_hit == 1 {
+            let away = feet.sub(g.goblin.body.pos)
+            g.knockback = math.Vec3.new(away.x, 0.0, away.z).normalize_or_zero().scale(5.2)
+            g.hurt_flash = 12
+            g.k.hear_at("chain_burrower", feet)
+            g.k.burst("club_hit", feet.add(math.Vec3.Y.scale(0.75)))
+            g.notice_at("Goblin club connects! Press Space to dodge the windup.", 140)
+        } else if g_hit == 2 {
+            if g.blocking {
+                g.k.burst("club_hit", feet.add(math.Vec3.Y.scale(1.15)).add(seq.heading(g.hero.yaw, 0.0).scale(0.6)))
+                g.notice_at("Blocked!", 90)
+            } else { g.notice_at("Clean dodge!", 90) }
+        }
+    }
     else { g.room.step(mut g.k, feet) }
     if g.flash > 0 { g.flash -= 1 }
     if g.notice_ticks > 0 { g.notice_ticks -= 1 }
@@ -388,9 +624,34 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         let to = at.add(math.Vec3.new(0.0, 0.6, 0.0)).sub(feet)
         if to.length() <= 2.2 { g.k.agent.marker("gather", at) }
     }
+    if g.strike.age == g.strike.windup {
+        if weapon_melee(g.weapon) {
+            g.k.burst_as("sword_slash", vfx.Place { pos: g.weapon_point(edge_length(g.weapon)*0.86), dir: world(g.strike.facing) })
+        } else if g.weapon == WEAPON_BOW {
+            g.launch("arrow", "", weapon_reach(WEAPON_BOW), 17.0)
+        } else if g.weapon == WEAPON_WAND {
+            g.cast_sparks(g.muzzle(), g.spell)
+            g.launch(spell_shot(g.spell), g.spell, weapon_reach(WEAPON_WAND), 19.0)
+        }
+    }
+    if g.in_court && weapon_melee(g.weapon) && g.strike.age >= g.strike.windup && g.strike.age < g.strike.windup + g.strike.active {
+        if g.goblin.alive() {
+            let g_to = g.goblin.body.pos.sub(feet)
+            let g_dist = std.f32.hypot(g_to.x, g_to.z)
+            if g_dist <= g.strike.reach + 0.2 && g.strike.contact(ground(g_to.scale(if g_dist > g.strike.reach { (g.strike.reach - 0.001) / g_dist } else { 1.0 })), false) {
+                g.hits += 1
+                let killed = g.goblin.take_hit(feet, weapon_damage(g.weapon))
+                g.k.burst("club_hit", g.goblin.body.pos.add(math.Vec3.new(0.0, 0.75, 0.0)))
+                if killed {
+                    g.goblin_slays += 1
+                    g.notice_at("Goblin raider felled! (Respawns in 4 s)", 160)
+                }
+            }
+        }
+    }
     if g.in_court && g.court.find("dummy") is .Some(target) {
         g.k.agent.marker("staff", target)
-        if g.strike.age >= motion.WINDUP && g.strike.age < motion.WINDUP + motion.ACTIVE {
+        if weapon_melee(g.weapon) && g.strike.age >= g.strike.windup && g.strike.age < g.strike.windup + g.strike.active {
             let up = math.Vec3.new(0.0, 0.8, 0.0)
             let wall = g.court.hides("dummy", feet.add(up), target.add(up))
             if g.strike.contact(ground(target.sub(feet)), wall) {
@@ -408,30 +669,75 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         if g.court.follow(mut g.k) { g.reset() }
     } else if g.room.follow(mut g.k) {
         g.hero.spawn(mut g.room, "player")
+        g.spawn_motion()
         g.cue("cue.descend", g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0)))
     }
     // Capture clicks once per frame, even if this picture has no physics tick.
     let ready = if g.in_court { g.court.ready } else { g.room.ready }
-    if !g.k.playing() || !ready { g.strike.clear_input() }
+    if !g.k.playing() || !ready {
+        g.strike.clear_input()
+        g.dodge.clear_input()
+        g.cast.clear_input()
+    }
     else {
         let over_camera = g.camera_input()
-        if !over_camera && g.k.clicked() { g.point() }
+        if !over_camera && !g.reading() && !g.k.ui.busy {
+            let i = g.k.app.input
+            if i.hit(app.KEY_1) { g.wear(WEAPON_STAFF) }
+            if i.hit(app.KEY_2) { g.wear(WEAPON_SWORD) }
+            if i.hit(app.KEY_3) { g.wear(WEAPON_SHIELD) }
+            if i.hit(app.KEY_4) { g.wear(WEAPON_BOW) }
+            if i.hit(app.KEY_6) { g.wear(WEAPON_SHORT) }
+            if i.hit(app.KEY_7) { g.wear(WEAPON_GREAT) }
+            if i.hit(app.KEY_5) { g.wear(WEAPON_WAND) }
+            g.point()
+        }
     }
+    if ready { g.warm() }
+    if ready { rhi.more() }
     if ready { while g.k.tick() {
         g.step()
         if !g.in_court && !g.room.ready { break }
     } }
-    if g.in_court { g.hero.film(mut g.k, g.court.world) }
-    else { g.hero.film(mut g.k, g.room.world) }
+    if g.in_court { g.film_courier(g.court.world) }
+    else { g.film_courier(g.room.world) }
     if !g.k.drawing() { return }
     if g.in_court { g.court.draw(mut g.k) }
     else { g.room.draw(mut g.k) }
-    g.hero.draw(mut g.k)
-    if g.court.model("staff.txt") is .Some(m) { g.k.batch.push(m, g.hero.grip(g.k.alpha())) }
-    // HAND is the left hand. Kit uses HAND + RIGHT for the staff grip.
-    let hand = g.hero.stand(g.k.alpha()).mul(g.hero.look.joint(anim.HAND))
-    let lamp = hand.transform_point3(math.Vec3.new(0.0, -0.12, 0.0))
-    g.k.light(gfx.Light { pos: lamp, color: math.Vec3.new(5.5, 2.3, 0.55), range: 2.5, shadow: false })
+    let stand = g.draw_courier()
+    let lamp = g.draw_gear(stand)
+    if g.shot_live {
+        let span = std.num.max(1u32, g.shot_span).to_f32()
+        let t = (1.0 - (g.shot_left.to_f32() + 1.0 - g.k.ease()) / span).clamp(0.0, 1.0)
+        let at = g.shot_from.lerp(g.shot_to, t)
+        if g.shot_kind != "arrow" {
+            if g.shot_kind == "cinder_bolt" {
+                if g.court.model("cinder.txt") is .Some(m) {
+                    let axis = g.shot_to.sub(g.shot_from).normalize_or_zero()
+                    let spin = math.Quat.from_rotation_y(13.0 * t)
+                    let q = staff_frame(axis, math.Vec3.Y).mul(spin)
+                    g.k.batch.push(m, math.Mat4.from_rotation_translation(q, at))
+                }
+            }
+            g.k.light(gfx.Light { pos: at, color: spell_tint(g.shot_spell).scale(5.0), range: 2.2, shadow: false })
+        } else if g.court.model("arrow.txt") is .Some(m) {
+            let dir = g.shot_to.sub(g.shot_from)
+            let axis = dir.normalize_or_zero()
+            let q = if axis.length_sq() > 0.001 { staff_frame(axis, math.Vec3.Y) } else { math.Quat.IDENTITY }
+            g.k.batch.push(m, math.Mat4.from_rotation_translation(q, at.sub(axis.scale(0.80 * t))))
+        }
+    }
+    if !g.warmed_models {
+        g.warmed_models = true
+        let hide = math.Mat4.from_translation(math.Vec3.new(200.0, -4.0, 200.0))
+        g.k.batch.push(g.trail.model, hide)
+        for file in ["staff.txt", "shortsword.txt", "greatsword.txt", "sword.txt", "shield.txt", "bow.txt", "wand.txt", "arrow.txt", "goblin_club.txt", "bowstring.txt", "lantern.txt", "cinder.txt"] {
+            if g.court.model(file) is .Some(m) { g.k.batch.push(m, hide) }
+        }
+    }
+    if g.in_court { g.goblin.draw(mut g.k, g.court.model("goblin_club.txt")) }
+    let flick = 1.0 + 0.06 * (g.k.ticks.to_f32() * 0.23).sin() + 0.04 * (g.k.ticks.to_f32() * 0.57).cos()
+    g.k.light(gfx.Light { pos: lamp, color: math.Vec3.new(4.0, 1.9, 0.54).scale(flick), range: 5.8, shadow: false, contact: 0.0 })
     if g.in_court && g.flash > 0 { if g.court.find("dummy") is .Some(p) {
         g.k.light(gfx.Light { pos: p.add(math.Vec3.Y), color: math.Vec3.new(2.0, 1.0, 0.25).scale(g.flash.to_f32()), range: 3.0, shadow: false })
     } }
@@ -445,8 +751,9 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     // grimoire page, then a brief movement hint.
     if g.notice_ticks > 0 { g.k.caption(g.notice) }
     else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
-    else if g.k.playing() && g.k.ticks < 240 { g.k.caption("WASD walk    Shift run    J / click strike    C cloak    V camera") }
+    else if g.k.playing() && g.k.ticks < 280 { g.k.caption("WASD move  Shift run  Space dodge  1-7 weapons  F block  L cast  Click / J strike") }
     if ready && g.k.playing() && g.camera_open && !g.reading() { g.camera_panel() }
+    g.performance()
     // The screens are drawn last, above the world and the hint: the spellbook
     // and journal over the pages sim generates, from the courier's own pack.
     g.screens.show(mut g.k, "spellbook", spellbook_view(g.pack))

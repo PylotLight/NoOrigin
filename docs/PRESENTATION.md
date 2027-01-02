@@ -11,7 +11,7 @@ All data below is live in `game/content/` — 25 validation tests, lint clean.
 
 > A courier walks into a drowned chapel to recover the language that held
 > the world in place — because somewhere down there, someone still knows
-> her name. Magic is not a skill tree: it is a grammar you learn word by
+> his name. Magic is not a skill tree: it is a grammar you learn word by
 > word, and every word you learn costs the same root that feeds the
 > village. The deeper you go, the more of the language answers — and the
 > more expressive your magic becomes.
@@ -145,7 +145,7 @@ Maren's own and never published. Materials and blueprints, craft and forge
 Four beats (first light → the quiet arch → the drowned choir →
 homecoming), three endings: **The Hearth** (the village survives),
 **The Answer** (the water calms; the Winter Line opens), **The Word** (the
-courier speaks her own name at the hearth; Pell asks to carry the first lit
+courier speaks his own name at the hearth; Pell asks to carry the first lit
 word out next run). Journal: four codex tracks, contradictory fragments,
 no arbitration.
 

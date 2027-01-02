@@ -1,20 +1,39 @@
 scene court min=-28,-6,-28 max=28,22,28
 
 entity air
-  sun azimuth=128 height=36 power=2.2 color=#ffdfb4
-  sky zenith=#344362 horizon=#778ba7 ground=#383144 fog=0.012 exposure=0.95
+  sun azimuth=138 height=26 width=4.2 contact=0.32
+  sky look=misty_night black=0.78 fog=0.026 fog_near=#1e2a3c fog_far=#0c1016 bake=court.bgi bounce=0.86 roofs=0.26 ao=0.54 ao_radius=0.34
 entity hill
-  terrain size=120 relief=9 scale=18 flat=14 seed=19 color=#364c46 second=#263d46
+  terrain size=120 relief=9 scale=18 flat=14 seed=19 color=#1d2926 second=#151f26
   material say=grass
 entity terrace
   model file=paving.txt
   material file=materials/cobble_lane.mat
 entity start at=0,0.14,1.6 yaw=-135
   spawn who=player
-entity dummy at=0,0.14,-0.85
+entity dummy at=1.2,0.14,-0.85
   model file=dummy.txt
 entity stock tags=stock
   model file=staff.txt
+entity club_prop at=0,-5,0
+  model file=goblin_club.txt
+entity sword_prop at=0,-5,0
+  model file=sword.txt
+entity shield_prop at=0,-5,0
+  model file=shield.txt
+entity bow_prop at=0,-5,0
+  model file=bow.txt
+entity wand_prop at=0,-5,0
+  model file=wand.txt
+entity arrow_prop at=0,-5,0
+  model file=arrow.txt
+
+entity gear tags=stock
+  model file=lantern.txt
+  model file=bowstring.txt
+  model file=cinder.txt
+  model file=shortsword.txt
+  model file=greatsword.txt
 
 entity rim
   model file=wall.txt
@@ -29,12 +48,14 @@ prefab beacon
   entity stone
     model file=lamp.txt
     material file=materials/hearth_ember.mat
-    light point power=36 range=5.5 color=#ff9c40 offset=0,1.42,0
-    script name=flicker amount=0.09
+    light point power=22 range=6.4 color=#ff882b offset=0,1.86,0 shadow=no
+    script name=flicker amount=0.16
 end
-entity west of=beacon at=-3.6,0.14,1
-entity east of=beacon at=3.6,0.14,1
-entity inner of=beacon at=0,0.14,-6.7
+entity west of=beacon at=-3.8,0.14,1.2
+entity east of=beacon at=3.8,0.14,1.2
+entity inner of=beacon at=0,0.14,-6.5
+entity shaft at=0,0.14,-6.5
+  light point power=18 range=6.2 color=#ff9a40 offset=0,1.86,0 shadow=no
 entity autumn
   model file=tree.txt
   place ring of 19 around 0,0 radius 16.8 turn 8 on ground scale 0.65..1.0
@@ -80,7 +101,17 @@ entity fx
   sound name=frost_oil file=spell_ice.sfx loop=no
   effect name=shadow_litward file=shield_bubble.vfx play=no
   sound name=shadow_litward file=secret_found.sfx loop=no
-  effect name=chain_burrower file=landing_dust.vfx play=no
+  effect name=chain_burrower file=club_hit.vfx play=no
   sound name=chain_burrower file=land_heavy.sfx loop=no
   effect name=burn_emberroot file=ember_drift.vfx play=no
   sound name=burn_emberroot file=bubble_pop.sfx loop=no
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no
+  effect name=bolt_hit file=bolt_hit.vfx play=no
+  effect name=ward_seal file=ward_seal.vfx play=no

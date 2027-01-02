@@ -1,0 +1,29 @@
+effect ward_seal
+duration 1.2
+stage night
+show 1.5
+view 3.6 0.6
+
+layer seal slash
+  shape disc 0.66 0 0
+  dir 0 1 0
+  life 1.05
+  look energy
+  glow 0:#ffffff*6 0.25:#ffffff*3 1:#cccae0*1.2
+  alpha 0:1 0.72:0.85 1:0
+  cover 0
+  arc -180..180
+  width 0.055
+  ramp 0.18
+
+layer dust sprites
+  burst 24
+  shape disc 0.62
+  look spark
+  facing motion
+  life 0.38..1.12
+  speed 0.25..0.95
+  size 0.018..0.04
+  glow #ffffff*4
+  alpha 0:1 1:0
+  cover 0

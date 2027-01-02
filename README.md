@@ -8,11 +8,33 @@
 
 ## Play the 3D movement test
 
-On the configured Mac, run `sh tools/court.sh` from the repository root. This builds and opens the native Bones game. Enter starts play. Walk with WASD or arrows, hold Shift to run, press J to strike in your movement or facing direction, click to aim a strike, and press C to toggle the mantle. Try W+D toward the dummy from spawn. Esc pauses.
+On the configured Mac, run `sh tools/court.sh` from the repository root. This builds and opens the native Bones game. Enter starts play. Move with WASD or arrows and hold Shift to run. Move the mouse to face the cursor independently of travel. Click or press J to swing in that direction. Before the first mouse movement, the courier faces the direction of travel. C toggles the mantle and Esc pauses.
+
+**F3** toggles the performance readout. Every half second it shows average FPS, mean frame time and the slowest frame in that window. These are intervals between pictures, including presentation waits. They do not measure GPU execution time alone.
+
+For a repeatable movement check, run `sh tools/court.sh replay`. The short sequence in [tests/courier.txt](tests/courier.txt) turns the courier across a sprint, strikes while moving, reverses direction, changes the mantle and swings from idle. Watch the boots during turns, the staff through contact and the lantern hand during recovery.
+
+Use **1** for the staff, **2** for the sword, **3** for sword and shield, **4** for the bow and **5** for the wand. Hold **F** or the right mouse button with the shield to guard. **Space** rolls. Weapon changes take effect between actions. Run `sh tools/court.sh gear` to replay [the equipment sequence](tests/gear.txt) at 1280×720. Check the bowstring around frame 99, the raised shield at 153, the sword at 238, the wand at 289 and the staff at 346.
+
+Run `sh tools/court.sh footwork` for the [eight-direction and sword replay](tests/footwork.txt). The courier walks and runs around the compass with his aim held on the mouse. With the sword alone, press attack again late in recovery or within 19 ticks of finishing a cut to chain a rising return. Watch the boots, wrist and tip through frames 340–408. C swaps the mantle at frame 418.
 
 Press **V** during play to adjust zoom, downward tilt, follow lag and look-ahead while moving. Scroll or pinch over the world to zoom with the panel hidden or open. Compare **Original** (100%), **Default** (120%) and **Close-up** (160%). Each preset also resets tilt and follow settings. **Hide** keeps the current view for this session. **Save view** makes it your starting view next time.
 
 The current target is movement and readability in the ward court. E gathers, K inscribes, L casts, G cycles the grimoire, B and N open the book and journal, and Enter visits the experimental crypt rooms during play.
+
+### Character animation
+
+The native game loads [Ash](game/no_origin/assets/ash.glb), an original 21-joint skinned courier. The [importer](game/no_origin/no_origin.blood) maps the skeleton into Bones and prepares both outfits. Material names beginning with `Mantle` mark removable clothing. Both variants share one animation controller. The GLB stores geometry, materials and skin weights. In-game animation lives in Blood. `COURT_CLASSIC=1 sh tools/court.sh` selects the older procedural character for comparison.
+
+Rebuild the model with `sh tools/courier.sh` from the repository root. This needs uv and Blender 5.3 on PATH. [The Blender source](tools/courier.py) writes the playable GLB and an editable `game/build/ash.blend`. To inspect the source model offline run `uv run --no-project --offline blender -b game/build/ash.blend -t 3 --python-exit-code 1 --python tools/ash_preview.py`. This produces a CPU render in `game/build/ash-preview.png`. The native replays show the cel shader, retargeting and equipment.
+
+[locomotion.blood](game/no_origin/locomotion.blood) drives one Bones Walker from distance travelled after collision. It projects velocity onto the courier's forward and right axes, so the same ongoing step cycle supports strafing, diagonals and backpedalling. Tune the walk and run styles in `gait` and the turn response in `CourierMotion.turn`. [Weapon timings](game/no_origin/weapons.blood) use 60 Hz ticks. [Sword cuts](game/no_origin/combat_pose.blood) use a circular hand path with a delayed blade rotation, hip shift and a two-bone solve to keep both feet on their gait targets. The [sweep trail](game/no_origin/blade_trail.blood) interpolates seven simulation poses and starts on the rendered blade. The other weapon poses use seconds. Archery drives both arms, with the string following the drawing hand until release. [Equipment](game/no_origin/equipment.blood) attaches to interpolated palms for rendering and samples the current simulation pose for spell origins. Run `sh tools/court.sh check` after editing the rig or timing.
+
+#### Choosing assets
+
+Keep one skinned courier for movement, equipment and costume changes. The tested Bloodrig 0.12 courier GLB had 68 joints and eight clips (idle, walk, run, attack, cast, hit, die and cheer). Its gear shares the character mesh. Using it as the player would still require separating the equipment and authoring strafing, backpedalling, guard, roll and weapon-specific actions. It remains suitable for offline character studies.
+
+[Baku](https://github.com/anomalyco/baku) 0.7.5 with Blender 5.3 ran directly on Apple Silicon. An offline guard and jewel test produced a validated GLB with two materials and 212 triangles. This tested export only. Baku provides scriptable modelling tools and needs authored geometry or source assets. The playable weapons use Bones model recipes. For a replacement prop, use metres, put the origin inside the closed palm, point the shaft along +Y and the shield boss toward +Z. Bow tips sit at (0.154, ±0.71, 0) in bow space. Compare at gameplay zoom through the gear replay before adopting it. Record the source and redistribution terms for any third-party asset.
 
 ### Set up another checkout
 

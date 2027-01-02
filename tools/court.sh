@@ -29,9 +29,19 @@ bones() {
 }
 
 case "${1:-play}" in
-    play)
+    play|replay|gear|footwork)
         bones build no_origin
         export BONES_ASSETS="$PWD/no_origin/assets"
+        if [ "${1:-play}" = replay ]; then
+            export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=321
+            export BONES_SCRIPT="$PWD/../tests/courier.txt"
+        elif [ "${1:-play}" = footwork ]; then
+            export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=470
+            export BONES_SCRIPT="$PWD/../tests/footwork.txt"
+        elif [ "${1:-play}" = gear ]; then
+            export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=370
+            export BONES_SCRIPT="$PWD/../tests/gear.txt"
+        fi
         exec "build/agent/$BONES_SESSION/bin/no_origin"
         ;;
     check)
@@ -40,5 +50,5 @@ case "${1:-play}" in
         bones test no_origin
         ;;
     web) bones build no_origin --web ;;
-    *) echo "Usage: sh tools/court.sh [play|check|web]" >&2; exit 2 ;;
+    *) echo "Usage: sh tools/court.sh [play|replay|gear|footwork|check|web]" >&2; exit 2 ;;
 esac

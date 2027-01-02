@@ -1,0 +1,14 @@
+model court_bow
+grip: cylinder 0.026 0.22 sides=10 mat=leather color=#41272a
+wrap_u: cylinder 0.033 0.032 at=(0,0.11,0) sides=12 mat=gold color=#eabe68
+limb_u: cylinder 0.028 from=(0,0.11,0) to=(0.016,0.27,0) sides=9 mat=oak color=#a96639
+curve_u: cylinder 0.023 from=(0.016,0.27,0) to=(0.094,0.46,0) sides=9 mat=oak color=#c78b48
+tip_u: cylinder 0.018 from=(0.094,0.46,0) to=(0.185,0.6,0) sides=8 mat=oak color=#8c4d31
+horn_u: cylinder 0.014 from=(0.185,0.6,0) to=(0.154,0.71,0) sides=8 mat=gold color=#d3ab6d
+nock_u: ball (0.021,0.026,0.021) at=(0.154,0.71,0) sides=8 mat=gold
+wrap_d: cylinder 0.033 0.032 at=(0,-0.11,0) sides=12 mat=gold color=#eabe68
+limb_d: cylinder 0.028 from=(0,-0.11,0) to=(0.016,-0.27,0) sides=9 mat=oak color=#a96639
+curve_d: cylinder 0.023 from=(0.016,-0.27,0) to=(0.094,-0.46,0) sides=9 mat=oak color=#c78b48
+tip_d: cylinder 0.018 from=(0.094,-0.46,0) to=(0.185,-0.6,0) sides=8 mat=oak color=#8c4d31
+horn_d: cylinder 0.014 from=(0.185,-0.6,0) to=(0.154,-0.71,0) sides=8 mat=gold color=#d3ab6d
+nock_d: ball (0.021,0.026,0.021) at=(0.154,-0.71,0) sides=8 mat=gold

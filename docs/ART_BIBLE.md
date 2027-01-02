@@ -133,7 +133,7 @@ fails in the suite, not in play.
 | Architecture | 2 house silhouettes, forge, gate, 2 arch pieces, beams, fence | props 100–2k tris each | `todo` — court scene props (arch, wall, lintel, lamp, tree) are the first set |
 | Terrain | continuous meadow/rock, path segments, crypt wall/floor set | ≤ 150k visible tris total | `partial` — `hill` terrain + `paving` exist; crypt set todo |
 | Clutter | ~6 plants/trees, crates/barrel, lantern, bench, rubble, roots | instancing masks | `partial` — tree ring + beacons exist; rest todo |
-| Characters | courier (live), Maren, Pell, 4 enemies | hero 8–30k, enemies 3–15k tris | `partial` — courier cast figure live; rest todo |
+| Characters | courier (live), Maren, Pell, 4 enemies | hero 8–30k, enemies 3–15k tris | `partial` — Ash GLB live at 13,512 triangles plus 796 for the mantle. Goblin uses a Bones recipe. Remaining characters pending. |
 | Magic | 5 VFX recipes (cinder, frost, ward, hit, pickup) | pooled 500–1000 particles | `todo` — donors mapped above |
 | UI | health/focus/stamina/lantern/supplies icons, essence/form/modifier glyphs, inventory | cohesive line weight, ivory-on-slate | `todo` |
 

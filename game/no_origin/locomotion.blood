@@ -1,0 +1,648 @@
+namespace no_origin
+
+// Intersect the floor in world space, including when the follow camera lags.
+// Keep the previous heading over the boots instead of amplifying tiny motions.
+fn floor_aim(eye: math.Vec3, ray: math.Vec3, feet: math.Vec3) -> Option<f32> {
+    if ray.y >= -0.001 { return .None }
+    let t = (feet.y - eye.y) / ray.y
+    if t < 0.0 { return .None }
+    let to = eye.add(ray.scale(t)).sub(feet)
+    if std.f32.hypot(to.x, to.z) < 0.22 { return .None }
+    .Some(seq.yaw_of(to))
+}
+
+// Unlocked cursors can report absolute positions without relative deltas.
+fn mouse_moved(i: app.Input) -> bool {
+    i.mouse_dx != 0.0 || i.mouse_dy != 0.0 || i.events.any { e => e.kind == app.EV_MOUSE_MOVE }
+}
+
+// Smoothstep 0..1.
+fn ease01(x: f32) -> f32 {
+    let t = x.clamp(0.0, 1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+// Orthonormal frame whose +Y points along `up`, with +X roughly along `side`.
+fn staff_frame(up: math.Vec3, side: math.Vec3) -> math.Quat {
+    let y = up.normalize_or_zero()
+    if y.length_sq() < 0.001 { return math.Quat.IDENTITY }
+    let x = side.sub(y.scale(side.dot(y)))
+    if x.length_sq() < 0.0001 {
+        let alt = if y.y.abs() < 0.9 { math.Vec3.Y } else { math.Vec3.X }
+        x = alt.sub(y.scale(alt.dot(y)))
+    }
+    x = x.normalize_or_zero()
+    let z = x.cross(y).normalize_or_zero()
+    x = y.cross(z).normalize_or_zero()
+    let q1 = math.Quat.from_rotation_arc(math.Vec3.Y, y)
+    let x1 = q1.mul_vec3(math.Vec3.X)
+    // A 180 degree roll must still rotate about the shaft, even when the
+    // shortest arc between the two side vectors is ambiguous.
+    let roll = std.f32.atan2(y.dot(x1.cross(x)), x1.dot(x))
+    math.Quat.from_axis_angle(y, roll).mul(q1)
+}
+
+// Monotone Hermite tangent slope (prevents overshoot between sweep keyframes).
+fn hermite_slope(a: f32, b: f32) -> f32 {
+    if a * b <= 0.0 { 0.0 } else { 2.0 * a * b / (a + b) }
+}
+
+fn hermite_scalar(t0: f32, t1: f32, t2: f32, t3: f32, v0: f32, v1: f32, v2: f32, v3: f32, u: f32) -> f32 {
+    let h = t2 - t1
+    if h <= 1.0e-5 { return v2 }
+    let s = (v2 - v1) / h
+    let m0 = if t1 > t0 { hermite_slope((v1 - v0) / (t1 - t0), s) } else { 0.0 }
+    let m1 = if t3 > t2 { hermite_slope(s, (v3 - v2) / (t3 - t2)) } else { 0.0 }
+    let u2 = u * u
+    let u3 = u2 * u
+    v1 * (2.0 * u3 - 3.0 * u2 + 1.0) + m0 * h * (u3 - 2.0 * u2 + u) + v2 * (3.0 * u2 - 2.0 * u3) + m1 * h * (u3 - u2)
+}
+
+// One staff pose in reference character space (hip height 0.93 m, +X right, +Y up, -Z forward).
+@derive(Copy) struct StaffKey {
+    t: f32
+    at: math.Vec3
+    up: math.Vec3
+    spine_yaw: f32   // radians (+ turns left, - turns right)
+    spine_lean: f32  // radians (+ leans forward)
+}
+
+fn StaffKey.sample(keys: [StaffKey], t: f32) -> StaffKey {
+    let n = keys.len()
+    let i: u64 = 0
+    while i + 1 < n && keys[i + 1].t <= t { i += 1 }
+    let k1 = keys[i]
+    let k2 = keys[std.num.min(i + 1, n - 1)]
+    let k0 = keys[if i > 0 { i - 1 } else { 0 }]
+    let k3 = keys[std.num.min(i + 2, n - 1)]
+    if k2.t <= k1.t { return k2 }
+    let u = ((t - k1.t) / (k2.t - k1.t)).clamp(0.0, 1.0)
+    let at = math.Vec3.new(
+        hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.at.x, k1.at.x, k2.at.x, k3.at.x, u),
+        hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.at.y, k1.at.y, k2.at.y, k3.at.y, u),
+        hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.at.z, k1.at.z, k2.at.z, k3.at.z, u),
+    )
+    let up = math.Vec3.new(
+        hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.up.x, k1.up.x, k2.up.x, k3.up.x, u),
+        hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.up.y, k1.up.y, k2.up.y, k3.up.y, u),
+        hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.up.z, k1.up.z, k2.up.z, k3.up.z, u),
+    ).normalize_or_zero()
+    let spine_yaw = hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.spine_yaw, k1.spine_yaw, k2.spine_yaw, k3.spine_yaw, u)
+    let spine_lean = hermite_scalar(k0.t, k1.t, k2.t, k3.t, k0.spine_lean, k1.spine_lean, k2.spine_lean, k3.spine_lean, u)
+    StaffKey { t, at, up, spine_yaw, spine_lean }
+}
+
+// Natural staff orientation during idle, walk, and run (sways organically with
+// the live swinging right arm instead of pinning the hand to a rigid IK point).
+fn staff_carry(pace: f32, stride_phase: f32) -> (math.Vec3, math.Vec3) {
+    let walk = anim.smooth(0.15, motion.WALK, pace)
+    let run = anim.smooth(motion.WALK, motion.RUN, pace)
+    let sway = (stride_phase * 6.2831853).cos()
+    let at_idle = math.Vec3.new(0.28, 0.94, -0.14)
+    let at_walk = math.Vec3.new(0.29, 0.95, -0.14 - 0.04 * sway)
+    let at_run = math.Vec3.new(0.31, 0.97, -0.12 - 0.06 * sway)
+    let up_idle = math.Vec3.new(0.05, 0.99, -0.10).normalize_or_zero()
+    let up_walk = math.Vec3.new(0.08, 0.90, -0.42 - 0.06 * sway).normalize_or_zero()
+    let up_run = math.Vec3.new(0.12, 0.68, -0.72 - 0.06 * sway).normalize_or_zero()
+    let at = at_idle.lerp(at_walk, walk).lerp(at_run, run)
+    let up = up_idle.lerp(up_walk, walk).lerp(up_run, run).normalize_or_zero()
+    (at, up)
+}
+
+// Weighty horizontal-diagonal staff sweep timed to motion.WINDUP/ACTIVE/PERIOD.
+fn staff_sweep_sample(t: f32, carry_at: math.Vec3, carry_up: math.Vec3) -> StaffKey {
+    weapon_sweep_sample(WEAPON_STAFF, t, carry_at, carry_up, motion.PERIOD)
+}
+
+fn weapon_carry(weapon: u32, pace: f32, stride_phase: f32) -> (math.Vec3, math.Vec3) {
+    let (at, up) = staff_carry(pace, stride_phase)
+    match weapon {
+        1 | 2 | 5 => (at.add(math.Vec3.new(0.06, 0.08, -0.04)), math.Vec3.new(0.22, 0.78, -0.58).normalize_or_zero()),
+        3 => (math.Vec3.new(0.28, 1.18, -0.36), math.Vec3.new(0.02, 0.99, -0.12).normalize_or_zero()),
+        4 => (at.add(math.Vec3.new(-0.02, 0.12, -0.10)), math.Vec3.new(0.10, 0.70, -0.70).normalize_or_zero()),
+        _ => (at, up),
+    }
+}
+
+fn weapon_sweep_sample(weapon: u32, t: f32, carry_at: math.Vec3, carry_up: math.Vec3, period: u32) -> StaffKey {
+    let end = period.to_f32() * kit.TICK
+    match weapon {
+        1 | 2 => blade_key(weapon, t, carry_at, carry_up, false),
+        4 => {
+            let keys: [StaffKey; 7] = [
+                StaffKey { t: 0.000, at: carry_at, up: carry_up, spine_yaw: 0.0, spine_lean: 0.0 },
+                StaffKey { t: 0.060, at: math.Vec3.new(0.28, 1.32, -0.02), up: math.Vec3.new(0.12, 0.96, 0.24).normalize_or_zero(), spine_yaw: -0.22, spine_lean: -0.10 },
+                StaffKey { t: 0.115, at: math.Vec3.new(0.16, 1.26, -0.26), up: math.Vec3.new(0.08, 0.58, -0.80).normalize_or_zero(), spine_yaw: 0.00, spine_lean: 0.08 },
+                StaffKey { t: 0.165, at: math.Vec3.new(0.04, 1.16, -0.62), up: math.Vec3.new(0.02, 0.12, -0.99).normalize_or_zero(), spine_yaw: 0.16, spine_lean: 0.20 },
+                StaffKey { t: 0.220, at: math.Vec3.new(0.10, 1.12, -0.46), up: math.Vec3.new(0.06, 0.36, -0.92).normalize_or_zero(), spine_yaw: 0.10, spine_lean: 0.10 },
+                StaffKey { t: 0.300, at: math.Vec3.new(0.18, 1.08, -0.30), up: math.Vec3.new(0.08, 0.64, -0.76).normalize_or_zero(), spine_yaw: 0.04, spine_lean: 0.03 },
+                StaffKey { t: end, at: carry_at, up: carry_up, spine_yaw: 0.0, spine_lean: 0.0 },
+            ]
+            StaffKey.sample(keys, t)
+        }
+        _ => {
+            let keys: [StaffKey; 7] = [
+                StaffKey { t: 0.000, at: carry_at, up: carry_up, spine_yaw: 0.0, spine_lean: 0.0 },
+                StaffKey { t: 0.070, at: math.Vec3.new(0.41, 1.12, 0.02), up: math.Vec3.new(0.48, 0.76, 0.44).normalize_or_zero(), spine_yaw: -0.38, spine_lean: 0.05 },
+                StaffKey { t: 0.117, at: math.Vec3.new(0.34, 1.10, -0.34), up: math.Vec3.new(0.74, 0.36, -0.56).normalize_or_zero(), spine_yaw: -0.08, spine_lean: 0.14 },
+                StaffKey { t: 0.155, at: math.Vec3.new(0.04, 1.07, -0.52), up: math.Vec3.new(-0.10, 0.22, -0.97).normalize_or_zero(), spine_yaw: 0.30, spine_lean: 0.18 },
+                StaffKey { t: 0.205, at: math.Vec3.new(-0.20, 1.02, -0.40), up: math.Vec3.new(-0.80, 0.34, -0.49).normalize_or_zero(), spine_yaw: 0.44, spine_lean: 0.12 },
+                StaffKey { t: 0.285, at: math.Vec3.new(0.16, 1.00, -0.32), up: math.Vec3.new(-0.12, 0.82, -0.56).normalize_or_zero(), spine_yaw: 0.14, spine_lean: 0.04 },
+                StaffKey { t: end, at: carry_at, up: carry_up, spine_yaw: 0.0, spine_lean: 0.0 },
+            ]
+            StaffKey.sample(keys, t)
+        }
+    }
+}
+
+fn cast_sweep_sample(t: f32, carry_at: math.Vec3, carry_up: math.Vec3) -> StaffKey {
+    let end = motion.CAST_PERIOD.to_f32() * kit.TICK
+    let keys: [StaffKey; 6] = [
+        StaffKey { t: 0.000, at: carry_at, up: carry_up, spine_yaw: 0.0, spine_lean: 0.0 },
+        StaffKey { t: 0.060, at: math.Vec3.new(0.22, 1.32, -0.04), up: math.Vec3.new(0.08, 0.98, 0.16).normalize_or_zero(), spine_yaw: -0.16, spine_lean: -0.08 },
+        StaffKey { t: 0.108, at: math.Vec3.new(0.14, 1.42, -0.08), up: math.Vec3.new(0.04, 0.99, 0.08).normalize_or_zero(), spine_yaw: -0.20, spine_lean: -0.12 },
+        StaffKey { t: 0.153, at: math.Vec3.new(0.08, 1.26, -0.28), up: math.Vec3.new(0.04, 0.74, -0.66).normalize_or_zero(), spine_yaw: 0.04, spine_lean: 0.08 },
+        StaffKey { t: motion.CAST_WINDUP.to_f32() * kit.TICK, at: math.Vec3.new(0.04, 1.16, -0.58), up: math.Vec3.new(0.02, 0.14, -0.98).normalize_or_zero(), spine_yaw: 0.16, spine_lean: 0.20 },
+        StaffKey { t: end, at: carry_at, up: carry_up, spine_yaw: 0.0, spine_lean: 0.0 },
+    ]
+    StaffKey.sample(keys, t)
+}
+
+// Relaxed joint-space right-arm posture for carrying a walking staff so the
+// arm still swings organically with the gait (zero chicken-wing IK elbows).
+const STAFF_CARRY_RECIPE: str = """
+    0 idle arm_r forward 16 out 4 elbow_r bend 34 hand_r grip 1
+    1 hold
+"""
+
+// Keep `SWEEP` recipe exported for rig validation tests while driving the live
+// attack through the smoother Hermite IK sweep path above.
+const SWEEP: str = """
+    0 idle hand_r grip 1
+    0.070 spine turn_r 22 lean 3 arm_r up 44 back 14 elbow_r bend 54 hand_r grip 1
+    0.117 spine turn_r 5 lean 8 arm_r up 58 forward 42 elbow_r bend 34 hand_r grip 1
+    0.155 spine turn_l 17 lean 10 arm_r up 54 forward 72 elbow_r bend 18 hand_r grip 1
+    0.205 spine turn_l 25 lean 7 arm_r up 42 forward 68 in 28 elbow_r bend 26 hand_r grip 1
+    0.285 spine turn_l 8 lean 2 arm_r up 22 forward 38 in 10 elbow_r bend 40 hand_r grip 1
+    0.367 idle hand_r grip 1
+"""
+
+// A single phase drives the full circle. Physics already accelerates and
+// brakes the capsule, so use actual travel, including sliding along walls.
+fn gait(v: math.Vec3, yaw: f32, spin: f32) -> anim.Move {
+    let ahead = seq.heading(yaw, 0.0)
+    let right = math.Vec3.new(-ahead.z, 0.0, ahead.x)
+    let forward = v.dot(ahead).clamp(-motion.RUN, motion.RUN)
+    let side = v.dot(right).clamp(-motion.RUN, motion.RUN)
+    let speed = std.f32.hypot(forward, side)
+    let t = ease01((speed - motion.WALK) / (motion.RUN - motion.WALK))
+    let walk = anim.Style { bounce: 0.82, swing: 0.96, stride: 1.02, elbow: 18.0, open: 5.0, grip: 0.84, lift: 0.026, sway: 1.12, width: 1.10 }
+    let run = anim.Style { bounce: 0.97, swing: 1.11, stride: 1.09, elbow: 35.0, open: 6.0, grip: 0.95, lift: 0.055, sway: 0.9, width: 1.15 }
+    let style = walk.mix(run, t)
+    let strafe = side.abs() / speed.max(0.6)
+    let back = (-forward).max(0.0) / speed.max(0.6)
+    style.width += 0.26 * strafe
+    style.sway += 0.12 * strafe
+    style.lift += 0.012 * back
+    style.stagger = 0.12 * strafe
+    style.stride *= 1.0 - 0.10 * strafe - 0.14 * back
+    style.crouch = 0.09 * strafe + 0.08 * back
+    anim.Move { forward, right: side, turn: spin.clamp(-6.0, 6.0), style }
+}
+
+// Natural directional speed scaling when walking while facing the mouse cursor:
+// full speed forward, slightly calmer strafe and backpedal so feet stay planted.
+fn directional_walk_speed(go: math.Vec3, yaw: f32, running: bool, locked: bool) -> f32 {
+    if locked { return 1.4 }
+    let len = std.f32.hypot(go.x, go.z)
+    if len < 0.01 { return motion.WALK }
+    let ahead = seq.heading(yaw, 0.0)
+    let align = (go.x * ahead.x + go.z * ahead.z) / len
+    if running { return motion.RUN * (0.87 + 0.13 * align) }
+    if align >= 0.0 {
+        1.85 + 0.25 * align
+    } else {
+        1.85 + 0.22 * align
+    }
+}
+
+struct CourierMotion {
+    face: anim.Facing = anim.Facing {}
+    // Native Bones Walker.tick setup (matching kit.Hero): carry[0]=0.45 gives
+    // a relaxed lantern bend while keeping full organic shoulder/arm swing.
+    walker: anim.Walker = anim.Walker { grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
+    crossing: f32 = 0.0
+    pass: f32 = 0.0
+    fresh: bool = true
+    prev_pos: math.Vec3 = math.Vec3.ZERO
+    prev_yaw: f32 = 0.0
+    pace: f32 = 0.0
+    look_offset: f32 = 0.0
+    staff_up: math.Vec3 = math.Vec3.new(0.05, 0.99, -0.10)
+    prev_staff_q: math.Quat = math.Quat.IDENTITY
+    curr_staff_q: math.Quat = math.Quat.IDENTITY
+    weapon: u32 = WEAPON_STAFF
+    period: u32 = motion.PERIOD
+    cast_age: u32 = motion.CAST_PERIOD
+    rising: bool = false
+    link_left: u32 = 0
+    blocking: bool = false
+    guard: f32 = 0.0
+    prev_guard: f32 = 0.0
+    current: Vec<anim.Xf>
+    carry_pose: Vec<anim.Xf>
+    carry_mask: Vec<f32>
+    both_arms: Vec<f32>
+    swap_pose: Vec<anim.Xf>
+    swap_left: u32 = 0
+    roll_pose: Vec<anim.Xf>
+    sweep: Option<anim.Anim>
+    roll_clip: Option<anim.Anim>
+}
+
+fn CourierMotion.new(r: anim.Rig) -> CourierMotion needs { plat.Plat } {
+    let sweep: Option<anim.Anim> = try { .Some(anim.Recipe.parse(SWEEP)?.clip(r)?) } catch {
+        anim.Bad { why } => { app.log("Staff sweep: ${why}"); .None }
+    }
+    let roll_clip: Option<anim.Anim> = try { .Some(anim.clip(r, "roll")?) } catch {
+        anim.Bad { why } => { app.log("Dodge roll: ${why}"); .None }
+    }
+    let carry_pose = r.rest.clone()
+    let carry_ok: Option<anim.Anim> = try { .Some(anim.Recipe.parse(STAFF_CARRY_RECIPE)?.clip(r)?) } catch { anim.Bad { .. } => .None }
+    if carry_ok is .Some(c) { c.sample(0.0, mut carry_pose) }
+    // Mask only the right arm below the clavicle so shoulder & trunk move naturally.
+    let carry_mask: Vec<f32> = []
+    let both_arms: Vec<f32> = []
+    for j in 0..r.len() {
+        let parent = r.parent[j]
+        let w = if parent < 0 { 0.0f32 } else { carry_mask[parent.to_u64()] }
+        if r.role[anim.ARM + anim.RIGHT] == j.to_i32() { w = 1.0 }
+        carry_mask.push(w)
+        let arm = w > 0.0 || r.role[anim.ARM] == j.to_i32() || (parent >= 0 && both_arms[parent.to_u64()] > 0.0)
+        both_arms.push(if arm { 1.0 } else { 0.0 })
+    }
+    let (_, up0) = staff_carry(0.0, 0.0)
+    let q0 = staff_frame(up0, math.Vec3.X)
+    CourierMotion {
+        current: r.rest.clone(),
+        carry_pose,
+        carry_mask,
+        both_arms,
+        swap_pose: r.rest.clone(),
+        roll_pose: r.rest.clone(),
+        sweep,
+        roll_clip,
+        staff_up: up0,
+        prev_staff_q: q0,
+        curr_staff_q: q0,
+    }
+}
+
+fn CourierMotion.turn(mut m: CourierMotion, target: f32, speed: f32, age: u32) {
+    let (windup, _, _) = weapon_tune(m.weapon)
+    let casting = m.cast_age < motion.CAST_PERIOD
+    let contact = if casting { motion.CAST_WINDUP } else { windup }
+    let end = if casting { motion.CAST_PERIOD } else { m.period }
+    if age >= contact && age < end {
+        m.face = anim.Facing { yaw: target }
+        return
+    }
+    let before = m.face.yaw
+    m.face.follow(target, speed, kit.TICK)
+    // Weight the middle of a pivot most, reaching the hit arc at contact.
+    if age < contact {
+        let t = age.to_f32() / contact.to_f32()
+        let next = (age + 1).to_f32() / contact.to_f32()
+        let eased = t * t * (3.0 - 2.0 * t)
+        let fraction = (next * next * (3.0 - 2.0 * next) - eased) / (1.0 - eased)
+        m.face.yaw = before + seq.wrap(target - before) * fraction
+        m.face.spin = seq.wrap(m.face.yaw - before) / kit.TICK
+    }
+}
+
+fn CourierMotion.apply_upper_body(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], age: u32) {
+    let k = r.hip_height / 0.93
+    let chest = r.of(anim.CHEST).to_u64()
+    let spine = r.of(anim.SPINE).to_u64()
+    let head = r.of(anim.HEAD).to_u64()
+    let hand_r = r.of(anim.HAND + anim.RIGHT).to_u64()
+
+    let (carry, carry_up) = weapon_carry(m.weapon, m.pace, m.walker.phase)
+    // Fold the sword back beside the shoulder as the shield comes up.
+    if m.weapon == WEAPON_SHIELD {
+        carry = carry.lerp(math.Vec3.new(0.39, 1.02, 0.045), m.guard)
+        carry_up = carry_up.lerp(math.Vec3.new(0.24, 0.94, 0.24), m.guard).normalize_or_zero()
+    }
+    let damp = if m.fresh { 1.0f32 } else { 1.0 - (-kit.TICK * 14.0).exp() }
+    m.staff_up = m.staff_up.lerp(carry_up, damp).normalize_or_zero()
+
+    let casting = m.cast_age < motion.CAST_PERIOD
+    let swinging = age < m.period && !casting
+    // Let the gaze lead the slower change of stance.
+    if !swinging && !casting && m.look_offset.abs() > 0.02 {
+        let clamped = m.look_offset.clamp(-0.95, 0.95)
+        anim.gaze(r, mut m.current, mut joints, clamped * 0.22, clamped * 0.68, 0.0, 0.72)
+    }
+
+    let ride = joints[chest].p.sub(r.world[chest].p)
+    if paired(m.weapon) {
+        m.two_hands(r, mut joints, age, k, ride)
+        return
+    }
+    if m.weapon == WEAPON_BOW {
+        m.archery(r, mut joints, age, k, ride)
+        if casting {
+            let key = cast_sweep_sample(m.cast_age.to_f32() * kit.TICK, joints[hand_r].p.sub(ride).scale(1.0 / k), math.Vec3.Y)
+            anim.hand_to(r, mut m.current, mut joints, 1, key.at.scale(k).add(ride), .None, 0.92)
+        }
+        return
+    }
+
+    // Establish the same underlying carry pose on both sides of every action.
+    let run = anim.smooth(motion.WALK, motion.RUN, m.pace)
+    anim.blend_masked(mut m.current, m.carry_pose, m.carry_mask, 0.60 - 0.13 * run)
+    anim.to_world(r, m.current, mut joints)
+    let grip = staff_frame(m.staff_up, math.Vec3.X)
+    let wrist = grip.mul(math.Quat.from_rotation_x(std.f32.HALF_PI)).mul(r.stand[hand_r])
+    let carry_goal = carry.scale(k).add(ride)
+    anim.hand_to(r, mut m.current, mut joints, 1, carry_goal, .None, 0.55 - 0.14 * run)
+    anim.turn_to(r, mut m.current, mut joints, hand_r, wrist)
+    m.curr_staff_q = grip
+    if m.weapon == WEAPON_SHIELD {
+        let guard = math.Vec3.new(-0.34, 1.00, -0.27).lerp(math.Vec3.new(-0.14, 1.22, -0.405), m.guard)
+        anim.hand_to(r, mut m.current, mut joints, 0, guard.scale(k).add(ride), .None, 0.9)
+    }
+
+    if !swinging && !casting { return }
+    // Start from the current gait and return to it during recovery.
+    let live_at = joints[hand_r].p.sub(ride).scale(1.0 / k)
+    let pose_age = if casting { m.cast_age } else { age }
+    let pose_period = if casting { motion.CAST_PERIOD } else { m.period }
+    let key = if casting {
+        cast_sweep_sample(pose_age.to_f32() * kit.TICK, live_at, m.staff_up)
+    } else if m.weapon == WEAPON_SWORD || m.weapon == WEAPON_SHIELD || m.weapon == WEAPON_SHORT {
+        blade_key(m.weapon, pose_age.to_f32() * kit.TICK, live_at, m.staff_up, m.rising)
+    } else {
+        weapon_sweep_sample(m.weapon, pose_age.to_f32() * kit.TICK, live_at, m.staff_up, pose_period)
+    }
+    let enter = ease01(pose_age.to_f32() / 3.5)
+    let exit = ease01((pose_period - pose_age).to_f32() / 6.0)
+    let ik_w = enter * exit
+
+    if key.spine_yaw.abs() > 0.001 || key.spine_lean.abs() > 0.001 {
+        let head_q = joints[head].q
+        let left_arm = r.of(anim.ARM).to_u64()
+        let left_arm_q = joints[left_arm].q
+        let lower = math.Quat.from_rotation_y(key.spine_yaw * 0.42).mul(math.Quat.from_rotation_x(-key.spine_lean * 0.45))
+        let upper = math.Quat.from_rotation_y(key.spine_yaw * 0.58).mul(math.Quat.from_rotation_x(-key.spine_lean * 0.55))
+        anim.turn_to(r, mut m.current, mut joints, spine, lower.mul(joints[spine].q))
+        anim.turn_to(r, mut m.current, mut joints, chest, upper.mul(joints[chest].q))
+        anim.turn_to(r, mut m.current, mut joints, head, head_q)
+        anim.turn_to(r, mut m.current, mut joints, left_arm, left_arm_q)
+        if swinging && m.weapon == WEAPON_SWORD {
+            let off = math.Vec3.new(-0.39, 1.03, 0.10 + key.spine_yaw * 0.42)
+            anim.hand_to(r, mut m.current, mut joints, 0, off.scale(k).add(ride), .None, 0.74 * ik_w)
+        }
+    }
+    let ride2 = joints[chest].p.sub(r.world[chest].p)
+    let goal = key.at.scale(k).add(ride2)
+    let sword = (m.weapon == WEAPON_SWORD || m.weapon == WEAPON_SHIELD || m.weapon == WEAPON_SHORT) && !casting
+    // Keep the blade's edge in the cutting plane even as the tip passes sideways.
+    let across = if sword { key.up.cross(math.Vec3.new(-0.51, 1.0, 0.0)) } else { math.Vec3.X }
+    let q_staff = staff_frame(key.up, across)
+    let wrist_q = q_staff.mul(math.Quat.from_rotation_x(std.f32.HALF_PI)).mul(r.stand[hand_r])
+    anim.hand_to(r, mut m.current, mut joints, 1, goal, .Some(wrist_q), ik_w)
+    m.curr_staff_q = staff_frame(m.staff_up, math.Vec3.X).slerp(q_staff, ik_w)
+}
+
+fn CourierMotion.archery(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], age: u32, k: f32, ride: math.Vec3) {
+    // The bow stays in the left hand. The right fingers pull to the cheek,
+    // let go, then travel back to the string after the recoil.
+    let (windup, _, _) = weapon_tune(WEAPON_BOW)
+    let t = age.to_f32()
+    let fire = windup.to_f32()
+    let raise = ease01(t / 9.0) * (1.0 - ease01((t - fire - 4.0) / 12.0))
+    let pull = ease01((t - 3.0) / (fire - 4.0)) * (1.0 - ease01((t - fire - 2.0) / 12.0))
+    let kick = ease01((t - fire) / 2.0) * (1.0 - ease01((t - fire - 2.0) / 5.0))
+    let chest = r.of(anim.CHEST).to_u64()
+    let head = r.of(anim.HEAD).to_u64()
+    let head_q = joints[head].q
+    anim.turn_to(r, mut m.current, mut joints, chest, math.Quat.from_rotation_y(-0.48 * raise).mul(joints[chest].q))
+    anim.turn_to(r, mut m.current, mut joints, head, head_q)
+    let bow = math.Vec3.new(-0.32, 0.98, -0.26).lerp(math.Vec3.new(-0.075, 1.33, -0.61), raise)
+    let hand = math.Vec3.new(0.23, 0.94, -0.17).lerp(math.Vec3.new(0.055, 1.385, -0.39), raise)
+    hand.z += 0.34 * pull + 0.125 * kick
+    hand.x += 0.055 * pull + 0.14 * kick
+    hand.y += 0.06 * pull
+    let tilt = -0.43 + 0.35 * raise + 0.08 * kick
+    m.curr_staff_q = staff_frame(math.Vec3.new(tilt, 1.0, -0.09 * kick), math.Vec3.Z)
+    let wrist = math.Quat.from_rotation_z(-tilt).mul(math.Quat.from_rotation_x(std.f32.HALF_PI)).mul(r.stand[r.of(anim.HAND).to_u64()])
+    anim.hand_to(r, mut m.current, mut joints, 0, bow.scale(k).add(ride), .Some(wrist), 0.94 + 0.06 * raise)
+    anim.hand_to(r, mut m.current, mut joints, 1, hand.scale(k).add(ride), .None, 0.63 + 0.37 * raise)
+}
+
+fn CourierMotion.apply_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], dodge: motion.Dodge) {
+    let .Some(clip) = m.roll_clip else { return }
+    let progress = dodge.progress()
+    // Play full 1.20 s roll clip smoothly across 40 ticks (0.67 s) — clear dive, tuck,
+    // 360° shoulder tumble and grounded recovery step (never a 3-frame flash).
+    let sample_t = (progress * clip.duration).clamp(0.0, clip.duration)
+    clip.sample(sample_t, mut m.roll_pose)
+    let hips = r.of(anim.HIPS).to_u64()
+    let root_p = m.roll_pose[hips].p
+    m.roll_pose[hips].p = math.Vec3.new(0.0, root_p.y, 0.0)
+    let enter = ease01(dodge.age.to_f32() / 4.0)
+    let exit = ease01((motion.DODGE_TICKS - dodge.age).to_f32() / 8.0)
+    let w = enter * exit
+    anim.cross_fade(r, mut m.current, mut joints, m.roll_pose, w)
+    let hand_r = r.of(anim.HAND + anim.RIGHT).to_u64()
+    let hand = if m.weapon == WEAPON_BOW { r.of(anim.HAND).to_u64() } else { hand_r }
+    let rolled_q = joints[hand].q.mul(r.stand[hand].inverse()).mul(math.Quat.from_rotation_x(-std.f32.HALF_PI))
+    m.curr_staff_q = m.curr_staff_q.slerp(rolled_q, w)
+}
+
+fn CourierMotion.tick(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], pos: math.Vec3, velocity: math.Vec3, age: u32) {
+    m.tick_with_dodge(r, mut joints, pos, velocity, age, motion.Dodge {})
+}
+
+fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], pos: math.Vec3, velocity: math.Vec3, age: u32, dodge: motion.Dodge) {
+    m.prev_staff_q = m.curr_staff_q
+    m.prev_guard = m.guard
+    m.guard += ((if m.blocking { 1.0f32 } else { 0.0 }) - m.guard) * 0.32
+    let desired = gait(velocity, m.face.yaw, m.face.spin)
+    let speed = std.f32.hypot(velocity.x, velocity.z)
+    if m.fresh {
+        m.walker.at = pos
+        m.walker.yaw = m.face.yaw
+        m.walker.go = anim.Move { forward: 0.0, right: 0.0, turn: 0.0, style: desired.style }
+        m.pace = speed
+    } else {
+        m.pace += (speed - m.pace) * (1.0 - (-kit.TICK * 8.0).exp())
+    }
+    if dodge.active() {
+        m.swap_left = 0
+        m.crossing = 0.0
+        m.walker.at = pos
+        m.walker.yaw = m.face.yaw
+        m.walker.feet.reset()
+        m.walker.stride(r, kit.TICK, mut m.current, mut joints, { _, _ => pos.y })
+        m.apply_upper_body(r, mut joints, m.period)
+        m.apply_dodge(r, mut joints, dodge)
+    } else {
+        let legs = desired
+        // Drive Walker.tick the exact way Bones' kit.Hero does: anchor at previous
+        // position/yaw, let steer+stride advance cleanly, and let Facing lead the head.
+        m.walker.at = pos.sub(velocity.scale(kit.TICK))
+        m.walker.yaw = m.face.yaw - m.face.spin * kit.TICK
+        m.walker.heed = 0.0
+        m.walker.tick(r, legs, kit.TICK, mut m.current, mut joints, { _, _ => pos.y })
+        m.walker.at = pos
+        m.walker.yaw = m.face.yaw
+        m.face.pose(r, mut m.current, mut joints)
+        m.cross_step(r, mut joints, legs)
+        m.plant(r, mut joints, age)
+        m.apply_upper_body(r, mut joints, age)
+        if m.swap_left > 0 {
+            m.swap_left -= 1
+            anim.blend_masked(mut m.current, m.swap_pose, m.both_arms, ease01(m.swap_left.to_f32() / 6.0))
+            anim.to_world(r, m.current, mut joints)
+        }
+    }
+    if m.fresh {
+        m.prev_staff_q = m.curr_staff_q
+        m.fresh = false
+    }
+}
+
+fn Game.spawn_motion(mut g: Game) {
+    let pos = g.hero.body.pos
+    let yaw = g.hero.yaw
+    g.moves.walker = anim.Walker { at: pos, yaw, grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
+    g.moves.face = anim.Facing { yaw }
+    g.moves.prev_pos = pos
+    g.moves.prev_yaw = yaw
+    g.moves.pace = 0.0
+    g.moves.look_offset = 0.0
+    g.trail.count = 0
+    g.moves.fresh = true
+    g.aim = .None
+    g.dodge = motion.Dodge {}
+    g.moves.weapon = g.weapon
+    g.moves.period = g.strike.period
+    g.moves.cast_age = motion.CAST_PERIOD
+    g.moves.blocking = false
+    g.moves.crossing = 0.0
+    g.moves.pass = 0.0
+    g.moves.guard = 0.0
+    g.moves.swap_left = 0
+    g.moves.link_left = 0
+    g.moves.rising = false
+    g.moves.tick(g.hero.look.rig, mut g.hero.look.world, pos, math.Vec3.ZERO, g.moves.period)
+    g.hero.look.pose = g.moves.current.clone()
+    g.hero.look.settle(pos, yaw)
+    g.hero.look.settle(pos, yaw)
+}
+
+fn Game.step_courier(mut g: Game, go: math.Vec3, aim_yaw: f32) {
+    g.moves.prev_pos = g.hero.body.pos
+    g.moves.prev_yaw = g.moves.face.yaw
+    g.moves.weapon = g.weapon
+    g.moves.period = g.strike.period
+    g.moves.cast_age = g.cast.age
+    let running = g.k.actions.held("run") && !g.strike.locked() && !g.dodge.active() && !g.cast.locked()
+    let target = aim_yaw
+    let look_off = 0.0f32
+    if g.dodge.active() {
+        target = seq.yaw_of(world(g.dodge.dir))
+    } else if g.cast.locked() {
+        target = seq.yaw_of(world(g.cast.facing))
+    } else if g.strike.locked() {
+        target = seq.yaw_of(world(g.strike.facing))
+    } else if g.aim.is_some() {
+        // Keep the feet camera-relative while the head leads turns toward the cursor.
+        look_off = seq.wrap(aim_yaw - g.moves.face.yaw)
+    }
+    let damp_look = 1.0 - (-kit.TICK * 10.0).exp()
+    g.moves.look_offset += (look_off - g.moves.look_offset) * damp_look
+
+    // High capsule acceleration during dodge gives an immediate, long, crisp roll.
+    g.hero.body.d.accel = if g.dodge.active() { 95.0 } else { 26.0 }
+    let move_vel = if g.dodge.active() {
+        world(g.dodge.dir).scale(g.dodge.speed())
+    } else {
+        let speed = directional_walk_speed(go, g.moves.face.yaw, running, g.strike.locked() || g.cast.locked() || g.blocking)
+        g.hero.run = speed
+        go.scale(speed)
+    }
+    let total_vel = move_vel.add(g.knockback)
+    g.knockback = g.knockback.scale((-kit.TICK * 10.0).exp())
+    if g.knockback.length_sq() < 0.01 { g.knockback = math.Vec3.ZERO }
+
+    let walk = phys.Walk { go: total_vel, jump: false }
+    if g.in_court { g.hero.body.step(mut g.court.world, walk) }
+    else { g.hero.body.step(mut g.room.world, walk) }
+    let feet = g.hero.body.pos
+    let v = feet.sub(g.moves.prev_pos).scale(1.0 / kit.TICK)
+
+    if g.dodge.active() {
+        let diff = seq.wrap(target - g.moves.face.yaw)
+        g.moves.face.yaw += diff * 0.35
+        g.moves.face.spin = 0.0
+    } else {
+        let pose_age = if g.cast.locked() { g.cast.age } else { g.strike.age }
+        g.moves.turn(target, std.f32.hypot(v.x, v.z), pose_age)
+    }
+    g.hero.yaw = g.moves.face.yaw
+    g.moves.blocking = g.blocking
+    g.moves.tick_with_dodge(g.hero.look.rig, mut g.hero.look.world, feet, v, g.strike.age, g.dodge)
+    g.hero.look.pose = g.moves.current.clone()
+    g.hero.look.settle(feet, g.hero.yaw)
+}
+
+fn Game.courier_at(g: Game, alpha: f32) -> math.Vec3 {
+    g.moves.prev_pos.lerp(g.hero.body.pos, alpha)
+}
+
+fn Game.courier_stand(g: Game) -> math.Mat4 {
+    let ease = g.k.ease()
+    let yaw = g.moves.prev_yaw + seq.wrap(g.moves.face.yaw - g.moves.prev_yaw) * ease
+    math.Mat4.from_rotation_translation(math.Quat.from_rotation_y(yaw), g.courier_at(g.k.alpha()))
+}
+
+fn Game.film_courier(mut g: Game, world: phys.World) {
+    let skip = g.hero.body.body
+    let who = seq.Subject {
+        pos: g.courier_at(g.k.alpha()),
+        yaw: g.hero.yaw,
+        size: math.Vec3.new(0.6, g.hero.body.d.height, 0.4),
+        vel: g.hero.body.vel,
+        grounded: g.hero.body.grounded,
+    }
+    g.k.follow([who], { from, dir, max => kit.arm(world, skip, from, dir, max) })
+    g.k.agent.player(g.hero.body.pos, g.hero.yaw)
+}
+
+fn Game.draw_courier(mut g: Game) -> math.Mat4 {
+    let at = g.courier_stand()
+    g.hero.look.tint = if g.hurt_flash > 0 {
+        math.Vec4.new(1.8, 0.55, 0.45, 1.0)
+    } else if g.dodge.invulnerable() {
+        math.Vec4.new(1.16, 1.22, 1.36, 1.0)
+    } else {
+        math.Vec4.ONE
+    }
+    g.hero.look.show(mut g.k, at)
+    at
+}
+
+// Replay diagnostic in metres, in the courier's local frame. A renderer
+// isn't needed to compare joint paths on a recorded input sequence.
+fn Game.motion_sample(g: Game) needs { plat.Plat } {
+    let w = g.moves.walker
+    let line = "courier ${g.k.ticks} ${g.strike.age} ${g.hero.yaw} ${w.go.forward} ${w.go.right} ${w.contacts}"
+    for role in [anim.HAND, anim.HAND + anim.RIGHT, anim.FOOT, anim.FOOT + anim.RIGHT, anim.HEAD] {
+        let p = g.hero.look.world[g.hero.look.rig.role[role].to_u64()].p
+        line.push(" ${p.x} ${p.y} ${p.z}")
+    }
+    app.log(line)
+}

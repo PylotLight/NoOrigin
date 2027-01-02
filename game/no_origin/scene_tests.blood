@@ -90,6 +90,16 @@ test "the art bible's eight recipes exist, and every wired scene opens clean" {
             let g = kit.Ground.open("games/no_origin/assets/${s}.scene")?
             assert std.text.join(g.problems, "\n") == ""
         }
+        let court = std.sys.Fs.read_text("games/no_origin/assets/court.scene")?
+        assert court.contains("sky look=misty_night")
+        assert court.contains("fog_near=")
+        assert court.contains("bake=court.bgi")
+        assert (std.sys.Fs.exists("games/no_origin/assets/court.bgi") ?? false)
+        for room in ["narthex", "combat_cell", "junction", "treasure_hollow", "root_vault", "shrine", "cantor_sanctum"] {
+            let text = std.sys.Fs.read_text("games/no_origin/assets/${room}.scene")?
+            assert text.contains("bake=${room}.bgi")
+            assert (std.sys.Fs.exists("games/no_origin/assets/${room}.bgi") ?? false)
+        }
     }
 }
 
@@ -106,5 +116,16 @@ test "the court teaches every cue and the game ships its sound and effect" {
             taught = taught + 1
         }
         assert taught == 20
+        for file in ["sword.txt", "shield.txt", "bow.txt", "wand.txt", "staff.txt", "arrow.txt", "lantern.txt", "bowstring.txt", "cinder.txt", "bolt_hit.vfx", "ward_seal.vfx", "club_hit.vfx", "cinder_bolt.vfx", "rime_bolt.vfx", "shadow_bolt.vfx", "spore_mist.vfx", "arrow.vfx", "sword_slash.vfx", "cast_flash.vfx"] {
+            assert (std.sys.Fs.exists("games/no_origin/assets/${file}") ?? false)
+        }
+        for name in ["cinder_bolt", "rime_bolt", "shadow_bolt", "spore_mist", "arrow", "sword_slash", "cast_flash", "bolt_hit", "ward_seal"] {
+            assert court.contains("effect name=${name} file=${name}.vfx")
+        }
+        assert court.contains("contact=0.32")
+        assert court.contains("black=0.78")
+        let style = std.sys.Fs.read_text("games/no_origin/no_origin.blood")?
+        assert style.contains("warm=#ffe8cc")
+        assert style.contains("rhi.more()")
     }
 }

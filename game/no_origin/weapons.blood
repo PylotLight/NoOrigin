@@ -1,0 +1,93 @@
+namespace no_origin
+
+// The courier's loadout. Staff stays the default so the original sweep tests hold.
+pub const WEAPON_STAFF: u32 = 0
+pub const WEAPON_SWORD: u32 = 1
+pub const WEAPON_SHIELD: u32 = 2
+pub const WEAPON_BOW: u32 = 3
+pub const WEAPON_WAND: u32 = 4
+pub const WEAPON_SHORT: u32 = 5
+pub const WEAPON_GREAT: u32 = 6
+pub const WEAPON_COUNT: u32 = 7
+
+fn weapon_name(id: u32) -> str {
+    match id {
+        1 => "sword",
+        2 => "sword and shield",
+        3 => "bow",
+        4 => "wand",
+        5 => "shortsword",
+        6 => "greatsword",
+        _ => "staff",
+    }
+}
+
+fn weapon_file(id: u32) -> str {
+    match id {
+        1 | 2 => "sword.txt",
+        3 => "bow.txt",
+        4 => "wand.txt",
+        5 => "shortsword.txt",
+        6 => "greatsword.txt",
+        _ => "staff.txt",
+    }
+}
+
+fn weapon_melee(id: u32) -> bool { id <= WEAPON_SHIELD || id == WEAPON_SHORT || id == WEAPON_GREAT }
+
+fn paired(id: u32) -> bool { id == WEAPON_STAFF || id == WEAPON_GREAT }
+
+fn edge_length(id: u32) -> f32 {
+    match id { 5 => 0.64, 6 => 1.22, 0 => 0.88, _ => 0.91 }
+}
+
+fn weapon_reach(id: u32) -> f32 {
+    match id {
+        1 => 1.45,
+        2 => 1.35,
+        3 => 7.5,
+        4 => 6.4,
+        5 => 1.14,
+        6 => 1.85,
+        _ => 1.58,
+    }
+}
+
+fn weapon_damage(id: u32) -> u32 {
+    if id == WEAPON_GREAT { 2 } else { 1 }
+}
+
+// Windup, active, recovery in ticks.
+fn weapon_tune(id: u32) -> (u32, u32, u32) {
+    match id {
+        1 => (12, 5, 17),
+        2 => (13, 5, 17),
+        3 => (16, 2, 14),
+        4 => (10, 2, 12),
+        5 => (9, 4, 13),
+        6 => (22, 6, 27),
+        _ => (15, 5, 20),
+    }
+}
+
+fn spell_shot(spell: str) -> str {
+    let essence = content.spell_essence(spell)
+    if essence == "essence.rime" { return "rime_bolt" }
+    if essence == "essence.shadow" { return "shadow_bolt" }
+    if essence == "essence.spore" { return "spore_mist" }
+    "cinder_bolt"
+}
+
+fn spell_tint(spell: str) -> math.Vec3 {
+    let essence = content.spell_essence(spell)
+    if essence == "essence.rime" { return math.Vec3.new(0.24, 0.74, 1.0) }
+    if essence == "essence.shadow" { return math.Vec3.new(0.56, 0.28, 1.0) }
+    if essence == "essence.spore" { return math.Vec3.new(0.53, 1.0, 0.21) }
+    math.Vec3.new(1.0, 0.34, 0.06)
+}
+
+fn Game.cast_sparks(mut g: Game, at: math.Vec3, spell: str) {
+    let _ = g.k.burst_as("cast_flash", vfx.Place {
+        pos: at, dir: seq.heading(g.hero.yaw, 0.0), tint: spell_tint(spell)
+    })
+}

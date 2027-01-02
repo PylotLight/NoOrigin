@@ -1,0 +1,30 @@
+effect spore_mist
+duration 1.5
+stage night
+show 2.2
+view 3.6 0.9
+
+layer cloud sprites
+  burst 16
+  shape disc 0.70
+  offset 0 0.75 0
+  look smoke
+  life 0.90..1.34
+  size 0.24..0.48
+  grow 0:0.4 0.3:1 1:1.8
+  color #9ccc6c
+  glow #c4ea88*1.5
+  alpha 0:0 0.12:0.45 1:0
+  cover 0
+
+layer motes sprites
+  burst 25
+  shape sphere 0.46
+  offset 0 0.80 0
+  look spark
+  life 0.68..1.12
+  speed 0.2..1.1
+  size 0.06..0.12
+  glow 0:#e4f8b0*7 1:#6a9040*1.6
+  alpha 0:1 1:0
+  cover 0
