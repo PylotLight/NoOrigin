@@ -63,7 +63,7 @@ fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host }
     let left = palm(g.hero.look, anim.HAND)
     let right = palm(g.hero.look, anim.HAND + anim.RIGHT)
     let a = g.k.ease()
-    let q = g.moves.prev_staff_q.slerp(g.moves.curr_staff_q, a)
+    let q = g.moves.prev_staff_q.slerp(g.moves.curr_staff_q, a).slerp(g.contacts.hero_hold.q,g.contacts.hero_hold.weight())
     let bow = g.weapon == WEAPON_BOW
     let shield = g.weapon == WEAPON_SHIELD
     let (origin, grip_q) = if g.dodge.active() { (if bow { left } else { right }, q) } else { held_frame(g.weapon, left, right, q) }
@@ -90,6 +90,12 @@ fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host }
 // Simulation-space emitter for this tick. Render joint() refers to the last
 // picture and would lag the release, especially with several ticks per frame.
 fn Game.weapon_point(g: Game, distance: f32) -> math.Vec3 {
+    g.weapon_point_q(distance,g.moves.curr_staff_q)
+}
+
+// Shared construction, different pose ownership: damage uses weapon_point
+// before contact presentation; the visual trail passes the held orientation.
+fn Game.weapon_point_q(g: Game, distance: f32, authored: math.Quat) -> math.Vec3 {
     let role = anim.HAND + anim.RIGHT
     let joint = g.hero.look.world[g.hero.look.rig.of(role).to_u64()]
     let right = joint.point(palm_offset(g.hero.look.rig, role))
@@ -97,7 +103,7 @@ fn Game.weapon_point(g: Game, distance: f32) -> math.Vec3 {
     let left = l.point(palm_offset(g.hero.look.rig, anim.HAND))
     // Arrow release still begins at the draw hand; all melee shapes use
     // exactly the same frame construction as drawing.
-    let (grip, q) = if g.weapon == WEAPON_BOW { (right, g.moves.curr_staff_q) } else { held_frame(g.weapon, left, right, g.moves.curr_staff_q) }
+    let (grip, q) = if g.weapon == WEAPON_BOW { (right, authored) } else { held_frame(g.weapon, left, right, authored) }
     let local = grip.add(q.mul_vec3(math.Vec3.Y).scale(distance))
     g.hero.body.pos.add(math.Quat.from_rotation_y(g.hero.yaw).mul_vec3(local))
 }

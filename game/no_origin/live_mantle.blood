@@ -54,6 +54,14 @@ fn mantle_joints(r: anim.Rig, joints: [anim.Xf], at: math.Mat4) -> Vec<math.Vec3
     [at.transform_point3(joints[r.of(role).to_u64()].p) for role in roles]
 }
 
+// A flipped pose or discontinuous arm rotation must not impart an
+// explosive collider speed to the garment. Character rolls still collide
+// through the actual previous/current joint positions.
+fn mantle_velocity(delta: math.Vec3) -> math.Vec3 {
+    let v = delta.scale(1.0/kit.TICK)
+    if v.length() > 12.0 { return v.normalize_or_zero().scale(12.0) }
+    v
+}
 fn mantle_capsules(now: [math.Vec3], was: [math.Vec3], scale: f32, pos: math.Vec3) -> Vec<cloth.Collider> {
     let hits: Vec<cloth.Collider> = []
     for q in [
@@ -63,8 +71,8 @@ fn mantle_capsules(now: [math.Vec3], was: [math.Vec3], scale: f32, pos: math.Vec
     ] {
         let a = now[q.0]
         let b = now[q.1]
-        let va = a.sub(was[q.0]).scale(1.0/kit.TICK)
-        let vb = b.sub(was[q.1]).scale(1.0/kit.TICK)
+        let va = mantle_velocity(a.sub(was[q.0]))
+        let vb = mantle_velocity(b.sub(was[q.1]))
         hits.push(cloth.Collider { friction: 0.2, ..cloth.Collider.limb(a,b,q.2*scale,va,vb) })
     }
     // Standalone presentation ground helps the coat during a roll and is
@@ -108,6 +116,9 @@ fn MantleSim.step(mut c: MantleSim, r: anim.Rig, joints: [anim.Xf], pos: math.Ve
     let scale = r.hip_height/0.93
     let hits = mantle_capsules(now,c.last_joints,scale,pos)
     c.body.tick(hits)
+    // Never stream a blown-up mesh to the renderer; re-dress on next tick.
+    // A non-finite point also fails this comparison.
+    if c.body.bodies[0].x.any({ p => !(p.distance(pos) < 2.5) }) { c.reset(); return }
     c.last_joints = move now
     c.pos = pos
     c.yaw = yaw

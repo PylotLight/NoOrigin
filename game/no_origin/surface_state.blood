@@ -1,0 +1,65 @@
+namespace no_origin
+
+// The wet-ground reaction in the narthex is no longer only a caption.
+// It is a reversible, room-local simulated platform. Deep water is not a
+// target; the authored reaction table remains the source of the rule.
+const ICE_SIZE: math.Vec3 = math.Vec3 { x: 1.74, y: 0.045, z: 1.39 }
+struct RoomIce {
+    at: math.Vec3 = math.Vec3.ZERO
+    model: u32
+    body: u32 = phys.NONE
+    wet: bool = false
+}
+fn RoomIce.new(mut k: kit.Kit) -> RoomIce needs { rhi.Host } {
+    let material = geo.Material { albedo: math.Vec3.new(0.40,0.67,0.78), rough: 0.26, metal: 0.02, double_sided: false }
+    RoomIce { model: k.batch.add_mesh(geo.box(ICE_SIZE), material) }
+}
+fn ice_body(mut world: phys.World, at: math.Vec3) -> u32 {
+    let shape = world.box(ICE_SIZE)
+    world.add(phys.BodyDesc { shape, pos: at, kind: .Static, friction: 0.08, ground: geo.ICE })
+}
+fn RoomIce.freeze(mut ice: RoomIce, mut world: phys.World, water: math.Vec3) -> bool {
+    if ice.body != phys.NONE { return false }
+    ice.at = water.add(math.Vec3.Y.scale(0.035))
+    ice.body = ice_body(mut world, ice.at)
+    world.refresh()
+    ice.wet = false
+    true
+}
+fn RoomIce.thaw(mut ice: RoomIce, mut world: phys.World) -> bool {
+    if ice.body == phys.NONE { return false }
+    world.remove(ice.body)
+    world.refresh()
+    ice.body = phys.NONE
+    ice.wet = true
+    true
+}
+fn RoomIce.clear(mut ice: RoomIce) {
+    // The prior level owns its bodies and is dropped on transition; never
+    // remove a numeric handle from the new level's distinct physics world.
+    ice.body = phys.NONE
+    ice.wet = false
+    ice.at = math.Vec3.ZERO
+}
+fn RoomIce.speed(ice: RoomIce, at: math.Vec3) -> f32 {
+    if !ice.wet { return 1.0 }
+    let d = at.sub(ice.at)
+    if d.x.abs() < ICE_SIZE.x*0.5 && d.z.abs() < ICE_SIZE.z*0.5 { 0.72 } else { 1.0 }
+}
+fn Game.freeze_wet_ground(mut g: Game) {
+    if !g.in_court && g.walk[g.room_at] == "room.narthex" {
+        if g.room.find("dampfloor") is .Some(water) { let _ = g.ice.freeze(mut g.room.world,water) }
+    }
+}
+fn Game.thaw_wet_ground(mut g: Game, spell: str) -> bool {
+    if g.in_court || g.ice.body == phys.NONE || content.spell_status(spell) != "status.burn" { return false }
+    let at = g.ice.at
+    if !g.ice.thaw(mut g.room.world) { return false }
+    g.cue("cue.burn_frozen",at)
+    true
+}
+fn Game.draw_ice(mut g: Game) {
+    if !g.in_court && g.ice.body != phys.NONE {
+        g.k.batch.push(g.ice.model,math.Mat4.from_rotation_translation(math.Quat.IDENTITY,g.ice.at))
+    }
+}

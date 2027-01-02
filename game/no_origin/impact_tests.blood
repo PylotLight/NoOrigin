@@ -1,0 +1,105 @@
+namespace no_origin
+
+test "one ground contact per landing, no seam chatter and no idle footstep" {
+    let feet = FootContacts {}
+    assert feet.landed(3,1,true) == 0
+    assert feet.landed(1,2,true) == 0
+    assert feet.landed(3,3,true) == 2
+    assert feet.landed(1,4,true) == 0
+    assert feet.landed(3,5,true) == 0
+    assert feet.landed(2,6,true) == 0
+    assert feet.landed(3,7,true) == 1
+    assert feet.landed(1,8,true) == 0
+    assert feet.landed(3,11,true) == 2
+    assert feet.landed(2,12,false) == 0
+    assert feet.landed(3,13,false) == 0
+    assert feet.landed(3,14,true) == 0
+    feet.reset()
+    assert feet.landed(3,15,true) == 0
+    assert ground_surface(geo.WOOD) == "wood" && ground_surface(geo.WATER) == "water"
+    assert ground_surface(geo.ROCK) == "stone" && ground_surface(geo.GRASS) == "grass"
+}
+
+test "local hitstop retains arms briefly, never changes a foot or the underlying attack" {
+    provide { plat.Plat, std.sys.Host } {
+        let rig = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m = CourierMotion.new(rig)
+        let joints = rig.world.clone()
+        let h = ContactPose {}
+        let strike = motion.Strike {}
+        strike.tune(15,5,20,1.58)
+        m.period = strike.period
+        strike.press(motion.Direction { x: 0.0, z: -1.0 })
+        let arm = rig.of(anim.ARM).to_u64()
+        let foot = rig.of(anim.FOOT).to_u64()
+        let pos = math.Vec3.ZERO
+        for age in 0..26u32 {
+            let _ = strike.advance()
+            m.tick(rig,mut joints,pos,math.Vec3.ZERO,strike.age)
+            if age == 15 { h.hold(m.current,m.curr_staff_q,4) }
+            let normal = m.current.clone()
+            let drawn = m.current.clone()
+            h.apply(mut drawn,m.both_arms)
+            assert drawn[foot].p.distance(normal[foot].p) < 0.00001
+            assert drawn[foot].q.dot(normal[foot].q).abs() > 0.9999
+            if age >= 15 && age < 20 {
+                assert drawn[arm].q.dot(h.pose[arm].q).abs() > 0.9999
+                assert h.weight() == 1.0
+            }
+            if age >= 21 {
+                assert h.weight() == 0.0
+                assert drawn[arm].q.dot(normal[arm].q).abs() > 0.9999
+            }
+            // Pose copy cannot mutate the actual strike or controller.
+            assert m.current[arm].q.dot(normal[arm].q).abs() > 0.9999
+            if age > 0 { assert strike.age == age }
+            h.tick()
+        }
+        h.clear()
+        assert h.left == 0 && h.pose.len() == 0
+    }
+}
+
+test "contact director maps only accepted strikes to presentation impulses" {
+    assert ContactKind.Melee.word() == "courier_light"
+    assert ContactKind.Heavy.word() == "courier_heavy"
+    assert ContactKind.Blocked.word() == "courier_block"
+    assert ContactKind.Foot.word() == "" && ContactKind.Roll.word() == ""
+    let c = Contacts {}
+    c.events.push(ContactEvent {kind:.Melee,pos:math.Vec3.ZERO,tick:9,target:2})
+    c.tick()
+    assert c.events.len() == 1
+    c.reset()
+    assert c.events.len() == 0
+}
+
+test "melee cannot pass a static wall even if the actors are within reach" {
+    let w = phys.World.new()
+    let shape = w.box(math.Vec3.new(0.2,2.0,1.2))
+    let _ = w.add(phys.BodyDesc { shape, kind: .Static, pos: math.Vec3.new(0.0,1.0,0.0) })
+    w.refresh()
+    assert blocked_contact(w,math.Vec3.new(-0.6,0.0,0.0),math.Vec3.new(0.6,0.0,0.0))
+    assert !blocked_contact(w,math.Vec3.new(-0.6,0.0,2.0),math.Vec3.new(0.6,0.0,2.0))
+}
+
+test "weight shift follows real acceleration and returns to neutral at steady speed" {
+    let lean = math.Vec3.ZERO
+    for _ in 0..30u32 { lean = weight_lean(lean,math.Vec3.NEG_Z.scale(1.5)) }
+    assert lean.z < -0.1 && lean.length() < 0.121
+    for _ in 0..40u32 { lean = weight_lean(lean,math.Vec3.ZERO) }
+    assert lean.length() < 0.001
+    for _ in 0..15u32 { lean = weight_lean(lean,math.Vec3.Z.scale(1.5)) }
+    assert lean.z > 0.10
+}
+
+test "authored known stone floors correct the pinned engine's generic collider labels" {
+    let at: Option<math.Vec3> = .Some(math.Vec3.ZERO)
+    assert authored_surface("court",geo.WOOD,math.Vec3.new(2.0,0.14,1.0),at) == "stone"
+    assert authored_surface("court",geo.WOOD,math.Vec3.new(9.0,0.14,0.0),at) == "wood"
+    assert authored_surface("court",geo.WOOD,math.Vec3.new(2.0,0.8,1.0),at) == "wood"
+    assert authored_surface("court",geo.GRASS,math.Vec3.ZERO,at) == "grass"
+    assert authored_surface("room.shrine",geo.GRASS,math.Vec3.ZERO,.None) == "stone"
+    assert authored_surface("room.root_vault",geo.GRASS,math.Vec3.ZERO,.None) == "grass"
+    assert authored_surface("room.shrine",geo.WATER,math.Vec3.ZERO,.None) == "water"
+    assert authored_surface("room.future",geo.GRASS,math.Vec3.ZERO,.None) == "grass"
+}

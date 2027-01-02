@@ -1,0 +1,115 @@
+namespace no_origin
+
+// Presentation only. The simulation emits one event per committed action;
+// the mixer picks samples without feeding state or randomness back into it.
+struct CueCycle {
+    name: str
+    next: u32 = 1
+}
+struct AudioDirector {
+    cycles: Vec<CueCycle> = []
+    bed: mixer.Voice = mixer.Voice {}
+    bed_kind: str = ""
+    bed_gain: f32 = 0.0
+}
+fn AudioDirector.take(mut a: AudioDirector, cue: str) -> u32 {
+    for cycle in mut a.cycles {
+        if cycle.name == cue {
+            let n = cycle.next
+            cycle.next = if n == 1 { 2 } else { 1 }
+            return n
+        }
+    }
+    a.cycles.push(CueCycle { name: cue.clone(), next: 2 })
+    1
+}
+fn audio_name(cue: str, take: u32) -> str { "nr_${cue}_0${take}" }
+fn spell_audio(phase: str, spell: str) -> str {
+    let family = match content.spell_essence(spell) {
+        "essence.cinder" => "cinder", "essence.rime" => "frost", "essence.spore" => "spore", "essence.shadow" => "shadow", _ => ""
+    }
+    if family.is_empty() { return "" }
+    if phase == "charge" || phase == "release" || phase == "impact" { "${family}_${phase}" } else { "" }
+}
+fn step_audio(surface: str, run: bool) -> str {
+    let kind = if surface == "grass" { "grass" } else if surface == "gravel" || surface == "dirt" { "gravel" } else if surface == "water" || surface == "puddle" { "puddle" } else { "stone_tile" }
+    let prefix = if run { "run" } else { "footstep" }
+    "${prefix}_${kind}"
+}
+fn AudioDirector.play(mut a: AudioDirector, mut k: kit.Kit, cue: str, at: math.Vec3, gain: f32 = 1.0) -> bool {
+    if cue.is_empty() { return false }
+    let take = a.take(cue)
+    let name = audio_name(cue, take)
+    if k.find_sound(name).is_none() { return false }
+    let quiet = if cue.starts_with("footstep_") || cue.starts_with("run_") { true } else { false }
+    k.play(name, mixer.Play { gain: gain.clamp(0.0,1.0), pitch: if take == 1 { 0.985 } else { 1.015 }, priority: if quiet { 35.0 } else { 55.0 }, most: 2, within: 0.12, place: .Some(mixer.Place { pos: at, near: 2.0, far: 18.0, reverb: 0.55 }) })
+    true
+}
+fn AudioDirector.stop(mut a: AudioDirector, mut k: kit.Kit) {
+    if k.mix.playing(a.bed) { k.mix.stop(a.bed, 0.40) }
+    a.bed_kind = ""
+    a.bed = mixer.Voice {}
+    a.bed_gain = 0.0
+}
+// One bed for the active world. No per-frame playback, old bed fades on
+// room-family changes or pause; crypt reverb stays scoped to current room.
+fn AudioDirector.sync(mut a: AudioDirector, mut k: kit.Kit, active: bool, court: bool, danger: bool) {
+    if !active {
+        a.stop(mut k)
+        k.mix.zones = []
+        return
+    }
+    let kind = if court { "village_breeze" } else { "crypt_draft" }
+    let gain = if danger { 0.17f32 } else { 0.30f32 }
+    if a.bed_kind != kind || !k.mix.playing(a.bed) {
+        a.stop(mut k)
+        let name = audio_name(kind, 1)
+        if k.find_sound(name) is .Some(sound) {
+            a.bed = k.mix.play(sound, mixer.Play { bus: mixer.AMBIENCE, looped: true, gain, fade_in: 0.45, most: 1, priority: 18.0 })
+            a.bed_kind = kind
+            a.bed_gain = gain
+        }
+        k.mix.zones = if court { [] } else { [mixer.ReverbZone { pos: math.Vec3.new(0.0,1.5,0.0), half: math.Vec3.new(12.0,5.0,12.0), room: mixer.Room { size: math.Vec3.new(9.0,4.0,8.0), walls: geo.ROCK, floor: geo.ROCK, open: 0.12, soft: 0.08, wet: 0.40 } }] }
+    }
+    if (gain-a.bed_gain).abs() > 0.01 {
+        k.mix.set_gain(a.bed, gain, 0.35)
+        a.bed_gain = gain
+    }
+}
+fn Game.original_audio(mut g: Game, cue: str, at: math.Vec3, fallback: str = "", gain: f32 = 1.0) {
+    if !g.audio.play(mut g.k, cue, at, gain) && !fallback.is_empty() { g.k.hear_at(fallback, at) }
+}
+fn Game.magic_sound(mut g: Game, phase: str, spell: str, at: math.Vec3) {
+    g.original_audio(spell_audio(phase, spell), at, if phase == "release" { "cast" } else { "" }, 0.85)
+}
+fn world_audio(cue: str) -> str {
+    match cue {
+        "cue.gather" => "gather_herb", "cue.inscribe" => "spell_learn", "cue.ward" => "cinder_ward",
+        "cue.descend" => "gate_stone", "cue.lantern_refuel" => "torch_light",
+        "cue.rime_wetground" => "frost_impact", "cue.rime_deepwater" => "frost_impact",
+        "cue.burn_sporebed" => "spore_impact", "cue.cinder_moss" => "cinder_impact", "cue.shadow_glyph" => "shadow_impact",
+        "cue.spread_web" => "cinder_impact", "cue.burn_frozen" => "cinder_impact", "cue.frost_oil" => "frost_impact",
+        "cue.shadow_litward" => "shadow_impact", "cue.burn_emberroot" => "cinder_impact", _ => ""
+    }
+}
+
+// Drain after all fixed simulation ticks and before Kit draws/mixes. Spell
+// impact audio already belongs to magic_impact (including scenery), so the
+// actual target contact only adds a death cue here. No donor duplicates.
+fn contact_sound(e: ContactEvent) -> str {
+    match e.kind {
+        .Foot => step_audio(e.surface,e.power >= 0.65),
+        .Roll => "dodge", .Hurt => "player_hurt", .Blocked => "shield_block",
+        .Melee => "strike_flesh_light", .Heavy => "strike_flesh_heavy",
+        .Dummy => "strike_wood", .Projectile => "arrow_impact", .Spell => "",
+    }
+}
+fn Game.contact_audio(mut g: Game) {
+    let contacts = g.contacts.events.clone()
+    for e in contacts {
+        let cue = contact_sound(e)
+        let fallback = if e.kind == .Hurt || e.kind == .Roll { "chain_burrower" } else { "" }
+        g.original_audio(cue,e.pos,fallback,if e.kind == .Foot { 0.70 } else { 0.9 })
+        if e.killed { g.original_audio("enemy_death", e.pos) }
+    }
+}

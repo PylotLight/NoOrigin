@@ -1,0 +1,50 @@
+effect spore_hit
+duration 0.9
+stage night
+show 2
+view 3.6 0.8
+
+layer petals sprites
+  burst 18 over 0.14
+  shape sphere 0.2
+  out 0.3..1.25
+  swirl 1.4
+  speed 0.3..0.7
+  gravity -0.2
+  look petal
+  size 0.06..0.10
+  spin -150..150
+  life 0.5..0.85
+  color #acd47d
+  glow #bde477*0.8
+  alpha 0:0.9 0.7:0.7 1:0
+  cover 0.4
+  shadow no
+
+layer pollen sprites
+  burst 16
+  shape sphere 0.16
+  out 0.6..1.5
+  noise 0.7 0.5 0.5
+  look spark
+  size 0.012..0.024
+  life 0.65..1.2
+  glow 0:#e8f5bf*5 1:#688f4c*1.0
+  alpha 0:0.8 1:0
+  cover 0
+
+layer diffuse_halo sprites
+  burst 1
+  look glow
+  size 0.52
+  grow 0:0.4 1:1.35
+  life 0.70
+  glow #bde58c*1.4
+  alpha 0:0.6 1:0
+  cover 0
+
+layer living_light light
+  life 0.5
+  reach 2.3
+  glow 0:#b5dc74*1.9 1:#7cb45e*0.1
+  alpha 0:0.85 1:0

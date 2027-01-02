@@ -42,3 +42,27 @@ test "crypt scenes no longer place the giant ward-court paving as a local prop" 
         }
     }
 }
+
+test "golden shrine preserves the clear aisle and the real pool through imported GLB hulls" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let g = kit.Ground.open("games/no_origin/assets/shrine.scene")?
+        assert std.text.join(g.problems, "\n") == ""
+        // A ray above the water must reach the excavated terrain rather than a
+        // merged convex decorative mesh that accidentally bridges the pool.
+        let water = g.world.ray(math.Vec3.new(-1.55, 2.0, -1.72), math.Vec3.NEG_Y, 4.0, phys.Filter {})
+        assert water is .Some(h) && 2.0 - h.t < 0.02
+        // The visual flags and foliage have no walk-blocking hulls. The actor
+        // can approach the threshold along the original central corridor.
+        let aisle = g.world.ray(math.Vec3.new(0.0, 0.65, 2.9), math.Vec3.new(0.0, 0.0, -1.0), 6.2, phys.Filter {})
+        assert aisle.is_none()
+        for id in ["laid_flags", "far_vault", "shrine_ferns"] {
+            let .Some(at) = g.flat.find(id) else { return assert false }
+            assert g.flat.tagged(at, "ghost")
+        }
+        for id in ["floor", "threshold", "basin", "ward", "brazier", "ecology", "backdrop"] {
+            assert (std.sys.Fs.exists("games/no_origin/assets/shrine/${id}.glb") ?? false)
+        }
+        let text = std.sys.Fs.read_text("games/no_origin/assets/materials/shrine_mortar.mat")?
+        let _program = mat.compile(text, [], 128)?
+    }
+}

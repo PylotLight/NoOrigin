@@ -6,11 +6,13 @@
 
 [Production checklist](docs/CHECKLIST.md) — live status of every milestone and backlog task, with verification commands. · [Content design bible](docs/CONTENT.md) — world, characters, spell grammar, inventory, blueprints and loot as authored data. · [Art bible](docs/ART_BIBLE.md) — palette, shading/outline rules, material donors and asset budgets. · [Visual foundation pass](docs/VISUAL_FOUNDATION_PASS.md) — lighting, VFX, art and motion implementation with validation and the native/WebGPU qualification gates. · [Game quality audit](docs/GAME_QUALITY_AUDIT.md) — engine-fit priorities across 17 domains and measurable production gates.
 
+[Golden-room production pass](docs/GOLDEN_ROOM_PASS.md) · new authored shrine, elemental FX, original sound palette, contact feedback, ice and quality controls.
+
 ## Play the 3D movement test
 
 On the configured Mac, run `sh tools/court.sh` from the repository root. This builds and opens the native Bones game. Enter starts play. Move with WASD or arrows and hold Shift to run. Move the mouse to face the cursor independently of travel. Click or press J to swing in that direction. Before the first mouse movement, the courier faces the direction of travel. C toggles the mantle and Esc pauses.
 
-**F3** toggles the performance readout. Every half second it shows average FPS, mean frame time and the slowest frame in that window. These are intervals between pictures, including presentation waits. They do not measure GPU execution time alone.
+**F3** toggles the performance readout. **F4** adds recent p95/p99, GPU timing when available, quality tier and render scale. The Graphics settings tab has optional temporal antialiasing; Hits has camera shake and flash intensity. Every half second it shows average FPS, mean frame time and the slowest frame in that window. These are intervals between pictures, including presentation waits. They do not measure GPU execution time alone.
 
 For a repeatable movement check, run `sh tools/court.sh replay`. The short sequence in [tests/courier.txt](tests/courier.txt) turns the courier across a sprint, strikes while moving, reverses direction, changes the mantle and swings from idle. Watch the boots during turns, the staff through contact and the lantern hand during recovery.
 
