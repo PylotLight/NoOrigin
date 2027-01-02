@@ -1,16 +1,16 @@
 // Walkable surface village: cabin clearing -> lantern path -> pine forest ->
 // closed cave door. Its display name belongs to narrative data, not asset IDs.
-scene emberhollow min=-36,-5,-42 max=36,18,27
+scene emberhollow min=-36,-5,-42 max=36,29,27
 
 entity air
   sun azimuth=300 height=-12 power=0.04 color=#9aaed2 width=5 contact=0.30
   sky look=moonlit black=0.40 fog=0.020 fog_near=#273c4b fog_far=#101a29 exposure=1.1 roofs=0.15 ao=0.46 ao_radius=0.42
 
-// Flat play area blends to actual rounded hills outside the village/door.
-// Native terrain cover and native path painting are terrain-owned, not a
-// giant floating mesh or the old boxed practice ring.
-entity ground
-  terrain size=100 relief=7.2 scale=24 flat=28 seed=291 color=#34463c second=#243731
+// Real 201x201 native heightfield, 0.5m samples. The small cottage clearing
+// stays near level, then the actual ground climbs more than six metres
+// along the forest trail. The surrounding hills rise higher than the road.
+entity ground at=0,0,7
+  terrain size=100 relief=10 scale=25 flat=8 seed=220 color=#34463c second=#243731
   material say=grass
   cover kind=forest thick=0.65 height=0.18 flowers=0.18 stones=0.52 reach=44
   vary how=none
@@ -26,18 +26,22 @@ entity workshop_path
 
 entity start at=0,0.14,12 yaw=0
   spawn who=player
-entity return at=0,0.14,-21.4 yaw=180
+entity return at=0,6.330,-21.4 yaw=180
   spawn who=return
 
 // Side-on buildings leave the northbound route open and the player visible.
 entity west_cottage at=-7.1,0,8.7 yaw=90
   building kind=cottage style=timber seed=37 storeys=1
+  place on ground
 entity east_cottage at=7.5,0,8.1 yaw=-90
   building kind=cottage style=nordic seed=29 storeys=1
+  place on ground
 entity west_longhouse at=-8.0,0,-1.7 yaw=90
   building kind=cottage style=timber seed=11 storeys=1
+  place on ground
 entity workshop at=8.1,0,-1.7 yaw=-90
   building kind=smithy style=stone seed=8 storeys=1
+  place on ground
 
 // Warm windows/lantern-row contrast with cool forest. Only the near hearth
 // and the final cave lamp request local shadows; no fake baked GI references.
@@ -45,7 +49,7 @@ entity window_west at=-4.6,1.6,8.7 tags=ghost
   light point power=10 range=5.0 color=#ffb36a shadow=no
 entity window_east at=4.8,1.6,8.1 tags=ghost
   light point power=10 range=5.0 color=#ffbd7e shadow=no
-entity workshop_window at=5.1,1.6,-1.7 tags=ghost
+entity workshop_window at=5.1,1.73,-1.7 tags=ghost
   light point power=9 range=5 color=#ffb96c shadow=no
 
 entity hearth_anchor at=-2.65,0,5.15 tags=hearth_anchor
@@ -55,7 +59,7 @@ entity hearth_fire at=-2.65,0.31,5.15 tags=ghost,beacon_flame
   light point power=17.5 range=5.8 color=#ff983c offset=0,0.55,0 shadow=yes contact=0.24
   script name=flicker amount=0.09
 entity maren_anchor at=-2.3,0,6.5 yaw=30 tags=ghost,maren_anchor
-entity pell_anchor at=2.8,0,-4.7 yaw=180 tags=ghost,pell_anchor
+entity pell_anchor at=2.8,0.382,-4.7 yaw=180 tags=ghost,pell_anchor
 // The gather demo finds stock by entity ID. Keep its visible plant patch
 // beside the lane; hidden model registration is a different entity.
 entity stock at=2.5,0,6.15 tags=ghost
@@ -71,9 +75,22 @@ prefab lane_lamp power=7 casts=no
     script name=flicker amount=0.08
 end
 entity south_lamp of=lane_lamp at=2.6,0,10.1
-entity northern_lamp of=lane_lamp at=-2.0,0,-3.4
-entity way_lamp of=lane_lamp at=4.0,0,-11.1
-entity cave_lamp of=lane_lamp at=-2.4,0,-21.8 power=12 casts=yes
+entity northern_lamp of=lane_lamp at=-2.0,0.152,-3.4
+entity way_lamp of=lane_lamp at=4.0,2.389,-11.1
+entity cave_lamp of=lane_lamp at=-2.4,6.15,-21.8 power=12 casts=yes
+
+// Workshop storage and practice corner: optional progression from the
+// ordinary walk-up step to a clear, low static ledge. All roofs/props are
+// away from the tops and the main route remains open.
+entity practice_step at=4.1,0,3.1 tags=practice
+  mesh box size=0.85,0.22,1.20 color=#777069
+  material say=stone
+entity practice_crate at=5.45,0,3.1 tags=practice
+  model file=village_practice_crate.txt with="h=0.62 w=1.15 d=1.20"
+  vary how=none
+entity practice_high at=6.85,0,3.1 tags=practice
+  model file=village_practice_crate.txt with="h=0.8 w=1.30 d=1.35"
+  vary how=none
 
 // Tall foliage is kept several metres off the deliberate camera/readability
 // corridor. Hand-authored specimens form a forest edge; native groves
@@ -122,6 +139,24 @@ entity pine_11 at=13.6,0,12.1 yaw=47 scale=0.91
   model file=village_pine.txt
   place on ground
 
+// Cliff outcrops embedded into the already steep physical terrain on the
+// shoulders, not floating cosmetic mountains. The 2.45m trail remains clear.
+entity cliff_west_low at=-7.7,0,-12.8 yaw=90
+  model file=village_cliff.txt
+  place on ground sunk 0.18
+entity cliff_west_high at=-8.9,0,-18.3 yaw=72 scale=1.17
+  model file=village_cliff.txt
+  place on ground sunk 0.24
+entity cliff_east_low at=11.4,0,-8.6 yaw=-75 scale=0.88
+  model file=village_cliff.txt
+  place on ground sunk 0.15
+entity cliff_east_high at=11.2,0,-18.9 yaw=-102 scale=1.06
+  model file=village_cliff.txt
+  place on ground sunk 0.16
+entity cliff_cave_flank at=5.5,0,-28.1 yaw=-34 scale=1.12
+  model file=village_cliff.txt
+  place on ground sunk 0.24
+
 // Hand-positioned low roots/ferns and rubble on the path shoulders only.
 entity ferns_w1 at=-2.8,0,-13.7 tags=ghost
   model file=shrine_fern.txt
@@ -148,16 +183,16 @@ entity rubble_right at=4.8,0,-22.2
 // North endpoint: dark stone slopes wrap the actual architectural doorway.
 // Door faces the village (+z) and is closed by geometry; the interaction
 // anchor is on the path in front of its collision, never inside the door.
-entity cave_mound at=0,0,-25.5
+entity cave_mound at=0,6.80,-25.5
   model file=village_cave.txt
-entity cave_arch at=0,0,-24.9
+entity cave_arch at=0,6.97,-24.9
   model file=shrine/threshold.glb
   vary how=none
-entity cave_door at=0,0,-25.24
+entity cave_door at=0,6.97,-25.24
   model file=village_door.txt
-entity cave_moon at=0,3.4,-23.7 tags=ghost
+entity cave_moon at=0,10.12,-23.7 tags=ghost
   light point power=3.0 range=5.4 color=#87b0d7 shadow=no
-entity dungeon_gate at=0,0,-22.55 tags=dungeon_gate,ghost
+entity dungeon_gate at=0,6.475,-22.55 tags=dungeon_gate,ghost
   goal name=dungeon_gate
 
 // The courtyard asset registry is also taught by the village so the same

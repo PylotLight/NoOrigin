@@ -1,0 +1,41 @@
+namespace no_origin
+
+test "imported Ash plants boots against real separate terrain heights on an uphill walk" {
+    provide { plat.Plat, std.sys.Host, std.tasks.PoolTasks } {
+        let rig=ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
+        let m=CourierMotion.new(rig)
+        let joints=rig.world.clone()
+        let w=phys.World.new()
+        let slope=geo.Heights.from_fn(21,1.0) { x,_ => x*0.30 }
+        let shape=w.heights(slope)
+        let _=w.add(phys.BodyDesc {shape,kind:.Static,ground:geo.ROCK})
+        let body=w.character(phys.CharacterDesc {pos:math.Vec3.new(-2.0,-0.56,0.0),height:1.68,radius:0.32})
+        ground_body(mut w,mut body)
+        m.face.yaw = -std.f32.HALF_PI
+        let good=0u32
+        let planted=0u32
+        for t in 0..120u32 {
+            let before=body.pos
+            body.step(mut w,phys.Walk {go:math.Vec3.X.scale(1.5)})
+            w.step()
+            let v=body.pos.sub(before).scale(1.0/kit.TICK)
+            m.tick_in_world(rig,mut joints,body,v,m.period,motion.Dodge {},w)
+            assert !m.walker.feet.fresh
+            if t<20 || !body.grounded { continue }
+            let at=math.Mat4.from_rotation_translation(math.Quat.from_rotation_y(m.face.yaw),body.pos)
+            for side in 0..2u64 {
+                if m.walker.contacts & (1u8<<side.to_u8()) == 0 { continue }
+                let foot=rig.of(anim.FOOT+(side*8).to_u32()).to_u64()
+                let sole=rig.sole(side)
+                let q=joints[foot].q.mul(rig.world[foot].q.conjugate())
+                let heel=at.transform_point3(joints[foot].p.add(q.mul_vec3(sole.heel.sub(sole.ankle))))
+                let ball=at.transform_point3(joints[foot].p.add(q.mul_vec3(sole.ball.sub(sole.ankle))))
+                let residual=(heel.y-slope.height(heel.x,heel.z)).min(ball.y-slope.height(ball.x,ball.z))
+                planted += 1
+                if residual.abs()<0.12 { good += 1 }
+                assert residual > -0.21 && residual <0.21
+            }
+        }
+        assert planted>45 && good*10>=planted*9
+    }
+}

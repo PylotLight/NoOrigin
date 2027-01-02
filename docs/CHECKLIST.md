@@ -10,6 +10,20 @@ production workspace (feel lab, motion, content).
 
 **Status legend:** `done` · `partial` · `todo` · `blocked (reason)`.
 
+## Current opening / integration baseline (2 January)
+
+The older checklist below is historical progress for the court lab; the
+new [active game-wide roadmap](ROADMAP.md) §12 is the authoritative next-task
+matrix with priorities, dependencies and observable acceptance. In
+particular, the surface village, live title, new night lighting, real
+elevated cave road, deliberate climbing and Maren/Pell routine/conversation
+slice are now integrated and validated in PR #4 (153 tests, 108 recipes and actual gameplay replays). Quest progression,
+actual crypt encounters, crafting/inventory UI, persistent save and full
+ending remain incomplete. See [surface](VILLAGE_SURFACE.md),
+[traversal](TERRAIN_TRAVERSAL.md), [NPCs](ORRAVEL_RESIDENTS.md) and
+[opening](PLAYABLE_INTRO_ROADMAP.md). The earlier milestone IDs below are
+retained as history; do not interpret their outdated statuses as new tasks.
+
 ## Verification commands
 
 From the repository root, use `sh tools/court.sh check` for the current Bones workspace and `sh tools/court.sh replay` to review movement at 1280×720.

@@ -177,7 +177,7 @@ fn Game.record_feet(mut g: Game) {
     let body = g.hero.body
     let velocity = body.pos.sub(g.moves.prev_pos).scale(1.0/kit.TICK)
     let speed = std.f32.hypot(velocity.x,velocity.z)
-    if g.dodge.active() {
+    if g.dodge.active() || g.moves.climb.showing {
         g.contacts.hero_feet.reset()
         return
     }
@@ -197,7 +197,7 @@ fn Game.record_feet(mut g: Game) {
 // Walker/weapon solve starts from m.current and writes a fresh world pose.
 // Only the actor's presented arm chains and held prop orientation are held.
 fn Game.present_contact_pose(mut g: Game) {
-    if g.dodge.active() || g.k.settings.access.reduced_motion { g.contacts.hero_hold.clear() }
+    if g.dodge.active() || g.moves.climb.showing || g.k.settings.access.reduced_motion { g.contacts.hero_hold.clear() }
     if g.contacts.hero_hold.left > 0 {
         g.hero.look.pose = g.moves.current.clone()
         g.contacts.hero_hold.apply(mut g.hero.look.pose,g.moves.both_arms)

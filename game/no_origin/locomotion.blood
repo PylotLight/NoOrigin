@@ -233,6 +233,8 @@ struct CourierMotion {
     walker: anim.Walker = anim.Walker { grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
     lantern: LanternSwing = LanternSwing {}
     weight_lean: math.Vec3 = math.Vec3.ZERO
+    leap: anim.Leap = anim.Leap {}
+    climb: Climb = Climb {}
     recoil_dir: math.Vec3 = math.Vec3.ZERO
     recoil_age: u32 = 18
     crossing: f32 = 0.0
@@ -470,6 +472,22 @@ fn CourierMotion.tick(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], 
 }
 
 fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], pos: math.Vec3, velocity: math.Vec3, age: u32, dodge: motion.Dodge) {
+    m.tick_on(r,mut joints,pos,velocity,age,dodge,true,false,{ _, _ => pos.y })
+}
+
+fn CourierMotion.tick_in_world(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], body: phys.Character, velocity: math.Vec3, age: u32, dodge: motion.Dodge, w: phys.World) {
+    if m.climb.showing {
+        m.leap = anim.Leap {}
+        m.tick_on(r,mut joints,body.pos,math.Vec3.ZERO,age,motion.Dodge {},true,true,{ _,_ => body.pos.y })
+        m.climb_pose(r,mut joints,body.pos)
+        m.walker.contacts = 0
+        return
+    }
+    m.leap.step(mut m.walker,body.pos.y,body.vel.y,body.grounded,body.jumped,body.landed,kit.TICK)
+    m.tick_on(r,mut joints,body.pos,velocity,age,dodge,body.grounded,uneven_ground(w,body),{ x,z => foot_ground(w,body,x,z) })
+}
+
+fn CourierMotion.tick_on(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], pos: math.Vec3, velocity: math.Vec3, age: u32, dodge: motion.Dodge, grounded: bool, uneven: bool, ground_at: |f32,f32| -> f32 from {}) {
     let before = m.lantern.travel
     let fresh = m.lantern.rest
     m.lantern.tick(velocity)
@@ -494,7 +512,7 @@ fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: 
         m.walker.at = pos
         m.walker.yaw = m.face.yaw
         m.walker.feet.reset()
-        m.walker.stride(r, kit.TICK, mut m.current, mut joints, { _, _ => pos.y })
+        m.walker.stride(r, kit.TICK, mut m.current, mut joints, ground_at)
         m.apply_upper_body(r, mut joints, m.period)
         m.apply_dodge(r, mut joints, dodge)
     } else {
@@ -504,12 +522,13 @@ fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: 
         m.walker.at = pos.sub(velocity.scale(kit.TICK))
         m.walker.yaw = m.face.yaw - m.face.spin * kit.TICK
         m.walker.heed = 0.0
-        m.walker.tick(r, legs, kit.TICK, mut m.current, mut joints, { _, _ => pos.y })
+        m.walker.tick(r, legs, kit.TICK, mut m.current, mut joints, ground_at)
         m.walker.at = pos
         m.walker.yaw = m.face.yaw
         m.face.pose(r, mut m.current, mut joints)
-        m.cross_step(r, mut joints, legs)
-        m.plant(r, mut joints, age)
+        if !uneven && grounded { m.cross_step(r, mut joints, legs) } else { m.crossing = 0.0 }
+        if grounded { m.plant(r, mut joints, age) }
+        if !grounded || m.leap.air > 0.0 { m.leap.pose(r,mut m.current,mut joints) }
         // Only the idle/moving torso leans into acceleration or brakes.
         // The authored combat windup and leg locks remain unchanged.
         if age >= m.period && m.cast_age >= motion.CAST_PERIOD && !m.blocking {
@@ -555,6 +574,8 @@ fn Game.spawn_motion(mut g: Game) {
     g.moves.crossing = 0.0
     g.moves.lantern = LanternSwing {}
     g.moves.weight_lean = math.Vec3.ZERO
+    g.moves.leap = anim.Leap {}
+    g.moves.climb = Climb {}
     g.moves.recoil_age = 18
     g.moves.pass = 0.0
     g.moves.guard = 0.0
@@ -603,12 +624,22 @@ fn Game.step_courier(mut g: Game, go: math.Vec3, aim_yaw: f32) {
     if g.knockback.length_sq() < 0.01 { g.knockback = math.Vec3.ZERO }
 
     let walk = phys.Walk { go: total_vel, jump: false }
-    if g.in_court { g.hero.body.step(mut g.court.world, walk) }
-    else { g.hero.body.step(mut g.room.world, walk) }
+    let request = g.k.actions.pressed("climb") && !g.strike.locked() && !g.cast.locked() && !g.dodge.active() && !g.blocking && g.knockback.length_sq()<0.05
+    let dir = if go.length_sq()>0.01 { go } else { seq.heading(g.hero.yaw,0.0) }
+    let climbing = if g.in_court { g.moves.climb.step(mut g.hero.body,mut g.court.world,walk,request,dir) }
+        else { g.moves.climb.step(mut g.hero.body,mut g.room.world,walk,request,dir) }
+    if climbing { target=seq.yaw_of(g.moves.climb.plan.dir) }
+    if request && !climbing { g.notice_at("No safe high ledge in reach.",65) }
+    if request && climbing {
+        g.strike.clear_input()
+        g.cast.clear_input()
+        g.dodge.clear_input()
+        g.contacts.hero_hold.clear()
+    }
     let feet = g.hero.body.pos
     let v = feet.sub(g.moves.prev_pos).scale(1.0 / kit.TICK)
 
-    if g.dodge.active() {
+    if g.dodge.active() || climbing {
         let diff = seq.wrap(target - g.moves.face.yaw)
         g.moves.face.yaw += diff * 0.35
         g.moves.face.spin = 0.0
@@ -618,7 +649,8 @@ fn Game.step_courier(mut g: Game, go: math.Vec3, aim_yaw: f32) {
     }
     g.hero.yaw = g.moves.face.yaw
     g.moves.blocking = g.blocking
-    g.moves.tick_with_dodge(g.hero.look.rig, mut g.hero.look.world, feet, v, g.strike.age, g.dodge)
+    if g.in_court { g.moves.tick_in_world(g.hero.look.rig,mut g.hero.look.world,g.hero.body,v,g.strike.age,g.dodge,g.court.world) }
+    else { g.moves.tick_in_world(g.hero.look.rig,mut g.hero.look.world,g.hero.body,v,g.strike.age,g.dodge,g.room.world) }
     // Presentation holds are applied only after damage and contact tests.
     g.hero.look.pose = g.moves.current.clone()
 }
@@ -672,4 +704,6 @@ fn Game.motion_sample(g: Game) needs { plat.Plat } {
         line.push(" ${p.x} ${p.y} ${p.z}")
     }
     app.log(line)
+    let p = g.hero.body.pos
+    app.log("traversal ${g.k.ticks} ${p.x} ${p.y} ${p.z} grounded=${g.hero.body.grounded} climb=${g.moves.climb.showing} stage=${g.moves.climb.age}")
 }

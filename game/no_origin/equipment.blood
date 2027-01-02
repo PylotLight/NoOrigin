@@ -68,10 +68,12 @@ fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host }
     let shield = g.weapon == WEAPON_SHIELD
     let (origin, grip_q) = if g.dodge.active() { (if bow { left } else { right }, q) } else { held_frame(g.weapon, left, right, q) }
     let local = math.Mat4.from_rotation_translation(grip_q, origin)
-    if g.court.model(weapon_file(g.weapon)) is .Some(m) { g.k.batch.push(m, stand.mul(local)) }
-    if weapon_melee(g.weapon) { g.draw_blade(stand.mul(local)) }
-    if bow { g.draw_bow(stand, local, right) }
-    if shield {
+    if !g.moves.climb.showing {
+      if g.court.model(weapon_file(g.weapon)) is .Some(m) { g.k.batch.push(m, stand.mul(local)) }
+      if weapon_melee(g.weapon) { g.draw_blade(stand.mul(local)) }
+      if bow { g.draw_bow(stand, local, right) }
+    }
+    if shield && !g.moves.climb.showing {
         let guard = g.moves.prev_guard + a * (g.moves.guard - g.moves.prev_guard)
         if g.court.model("shield.txt") is .Some(m) {
             g.k.batch.push(m, stand.mul(math.Mat4.from_rotation_translation(shield_frame(guard), left)))

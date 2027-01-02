@@ -10,9 +10,9 @@
 
 ## Play No Origin
 
-[Live title](docs/TITLE_SCENE.md) · [Orravel, Vessan and Nereth surface route](docs/VILLAGE_SURFACE.md) · [Playable opening roadmap](docs/PLAYABLE_INTRO_ROADMAP.md) · [World naming](docs/WORLD_NAMES.md) · [Night lighting and fire](docs/NIGHT_LIGHTING.md).
+[Live title](docs/TITLE_SCENE.md) · [Orravel, Vessan and Nereth surface route](docs/VILLAGE_SURFACE.md) · [Playable opening roadmap](docs/PLAYABLE_INTRO_ROADMAP.md) · [World naming](docs/WORLD_NAMES.md) · [Night lighting and fire](docs/NIGHT_LIGHTING.md) · [Terrain traversal](docs/TERRAIN_TRAVERSAL.md) · [Residents](docs/ORRAVEL_RESIDENTS.md).
 
-The ordinary title **Begin** opens the walkable village and woodland path. Walk to the cave and press E near the door to enter Nereth. E near the entrance in the narthex returns to the village. Quest and crafting progression remain work-in-progress.
+The ordinary title **Begin** opens the walkable village and woodland path. Walk to the cave and press E near the door to enter Nereth. E near the entrance in the narthex returns to the village. The trail climbs about 6.5m; walk low steps and use Q on a suitable static ledge. Maren and Pell follow actual routines; T opens a nearby conversation and number keys or click choose a reply. Quest and crafting progression remain work-in-progress.
 
 ## Play the 3D movement test
 

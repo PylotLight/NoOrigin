@@ -30,3 +30,7 @@ BONES_ENGINE=/path/to/pinned/bones sh tools/court.sh play
 For a native 640x360 test replay, run the built game with `KIT_MENU=play BONES_HEADLESS=1 BONES_SIZE=640x360 BONES_SCRIPT=/absolute/path/to/tests/lighting_fire.txt BONES_FRAMES=60 BONES_SHOT=/absolute/path/to/flight.png`. Use 80 frames for the requested contact smoke frame. Timings and exposure/cel band readability require a real Mac GPU and WebGPU browser check as final acceptance; cloud software rendering is not a performance benchmark.
 
 Sources: pinned Bones [sky weather and key](https://github.com/spacemandev-git/bones-games-engine/blob/v0.11.0/engine/sky/sky.blood), [scene look overrides](https://github.com/spacemandev-git/bones-games-engine/blob/v0.11.0/engine/kit/level.blood), [night angle and rendering](https://github.com/spacemandev-git/bones-games-engine/blob/v0.11.0/engine/kit/kit.blood), [particle semantics](https://github.com/spacemandev-git/bones-games-engine/blob/v0.11.0/engine/vfx/README.md), and [effect rendering](https://github.com/spacemandev-git/bones-games-engine/blob/v0.11.0/engine/gfx/ink.blood).
+
+![Actual native Cinder release frame](renders/cinder-night-court-smoke.png)
+
+This is the integrated opening build, captured at 480×270 on the Linux software Vulkan card path at frame 60 of `tests/lighting_fire.txt`. The ASH release has spent its reagent and the new dynamic warm light is visible against the cool court. It is an actual game frame rather than a composited mockup, but is not a full flight/impact visual review or a Mac frame-rate measurement.

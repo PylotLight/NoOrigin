@@ -31,7 +31,7 @@ fn CourtCamera.apply(c: CourtCamera, mut rig: seq.Rig) {
 }
 
 fn Game.reading(g: Game) -> bool {
-    g.screens.is_open("spellbook") || g.screens.is_open("journal")
+    g.screens.is_open("spellbook") || g.screens.is_open("journal") || g.dialogue_open()
 }
 
 fn over_camera_panel(u: ui.Ui, i: app.Input) -> bool {

@@ -30,23 +30,60 @@ test "surface forest road reaches the cave door without crossing a prop" {
         assert g.flat.items[gate.to_u64()].block("goal").is_some()
         assert g.flat.tagged(gate, "dungeon_gate")
         assert g.flat.tagged(gate, "ghost")
-        assert g.flat.items[start.to_u64()].pos().distance(math.Vec3.new(0.0, 0.14, 12.0)) < 0.01
-        assert g.flat.items[back.to_u64()].pos().distance(math.Vec3.new(0.0, 0.14, -21.4)) < 0.01
-        assert g.flat.items[gate.to_u64()].pos().distance(math.Vec3.new(0.0, 0.0, -22.55)) < 0.01
+        let spawn_pos = g.flat.items[start.to_u64()].pos()
+        let return_pos = g.flat.items[back.to_u64()].pos()
+        let gate_pos = g.flat.items[gate.to_u64()].pos()
+        assert spawn_pos.distance(math.Vec3.new(0.0, 0.14, 12.0)) < 0.01
+        assert return_pos.distance(math.Vec3.new(0.0, 6.330, -21.4)) < 0.01
+        assert gate_pos.distance(math.Vec3.new(0.0, 6.475, -22.55)) < 0.01
+        assert (spawn_pos.y-g.height(spawn_pos.x,spawn_pos.z)-0.14).abs() < 0.03
+        assert (return_pos.y-g.height(return_pos.x,return_pos.z)-0.14).abs() < 0.03
+        assert (gate_pos.y-g.height(gate_pos.x,gate_pos.z)).abs() < 0.03
         assert g.flat.items[door.to_u64()].pos().z < -24.5
-        // A courier-radius corridor remains free at shin, waist and head
-        // height. The final solid door is behind the reachable gate marker.
+        assert gate_pos.y-spawn_pos.y > 6.0
+        let .Some(hf) = g.heights else { return assert false }
+        // Check 70 physical 0.5m terrain samples, not the old flat-world
+        // assumption. Ground.facet matches the triangles used by physics.
+        // 33° cap (normal.y ~.84) leaves margin under the native 48.7° limit.
         for x in [-0.35f32, 0.0f32, 0.35f32] {
-            for y in [0.23f32, 0.65f32, 1.2f32] {
-                assert g.world.ray(math.Vec3.new(x, y, 12.0), math.Vec3.new(0.0, 0.0, -1.0), 34.6, phys.Filter {}).is_none()
+            for i in 0..69u32 {
+                let z = 12.0 - i.to_f32()*0.5
+                let (h,n) = hf.facet(x,z)
+                let (h2,n2) = hf.facet(x,z-0.5)
+                assert n.y > 0.84 && n2.y > 0.84
+                assert (h2-h).abs() < 0.33
+                // A physical ray from overhead must land on the true ground
+                // rather than an invisible solid across the traversed path.
+                let hit = g.world.ray(math.Vec3.new(x,h+2.0,z),math.Vec3.NEG_Y,2.5,phys.Filter {})
+                assert hit is .Some(q) && (q.t-2.0).abs() < 0.04
+                for offset in [0.23f32,0.65f32,1.20f32] {
+                    let a = math.Vec3.new(x,h+offset,z)
+                    let b = math.Vec3.new(x,h2+offset,z-0.5)
+                    let d = b.sub(a)
+                    assert g.world.ray(a,d.normalize_or_zero(),d.length(),phys.Filter {}).is_none()
+                }
             }
         }
-        // The path has a real ground surface below it all the way, rather
-        // than a flat display plane over a hole or an invisible barrier.
-        for i in 0..34 {
-            assert g.height(0.0, 12.0 - i.to_f32()).abs() < 0.20
+        // Native Character capsule walks the full sloping route in the very
+        // same physical world as play, without an invisible lift/teleport.
+        let body = g.world.character(phys.CharacterDesc { pos: spawn_pos, height: 1.68, radius: 0.32, accel: 30.0 })
+        for _ in 0..620u32 {
+            if body.pos.z <= gate_pos.z+0.18 { break }
+            body.step(mut g.world, phys.Walk { go: math.Vec3.new(0.0,0.0,-4.6) })
         }
-        for name in ["maren_anchor", "pell_anchor", "hearth_anchor", "cave_mound", "forest_trail", "grove_west", "grove_east", "waymark_west", "waymark_east", "stock", "staff_stock"] {
+        assert body.pos.z <= gate_pos.z+0.25
+        assert body.pos.x.abs() < 0.90
+        assert (body.pos.y-g.height(body.pos.x,body.pos.z)).abs() < 0.25
+        // Adjacent real terrain rises several metres above the path.
+        assert g.height(-7.7,-12.8)-g.height(0.0,-12.8) > 1.0
+        // From above, nothing overhangs each stable practice landing.
+        let step_top = g.world.ray(math.Vec3.new(4.1,3.0,3.1),math.Vec3.NEG_Y,3.2,phys.Filter {})
+        assert step_top is .Some(q) && (3.0-q.t-0.22).abs() < 0.08
+        let crate_top = g.world.ray(math.Vec3.new(5.45,3.0,3.1),math.Vec3.NEG_Y,3.2,phys.Filter {})
+        assert crate_top is .Some(q) && (3.0-q.t-0.62).abs() < 0.08
+        let high_top = g.world.ray(math.Vec3.new(6.85,3.0,3.1),math.Vec3.NEG_Y,3.2,phys.Filter {})
+        assert high_top is .Some(q) && (3.0-q.t-0.80).abs() < 0.08
+        for name in ["maren_anchor", "pell_anchor", "hearth_anchor", "cave_mound", "forest_trail", "grove_west", "grove_east", "waymark_west", "waymark_east", "stock", "staff_stock", "cliff_west_low", "cliff_east_high", "practice_step", "practice_crate", "practice_high"] {
             assert g.flat.find(name).is_some()
         }
         let .Some(stock) = g.flat.find("stock") else { return assert false }

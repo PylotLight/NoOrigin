@@ -137,11 +137,13 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.desc.ears = .Subject
     k.bind("run", "Run", app.KEY_LSHIFT, kit.PAD_A)
     k.bind("dodge", "Dodge", app.KEY_SPACE, kit.PAD_B)
+    k.bind("climb", "Climb ledge", app.KEY_Q, 0xffffffffu32)
     k.bind("strike", "Strike", app.KEY_J, kit.PAD_X)
     k.bind("cloak", "Fitted cloak", app.KEY_C, kit.PAD_Y)
     k.bind("live_mantle", "Simulated mantle", app.KEY_X, 0xffffffffu32)
     k.bind("grimoire", "Grimoire", app.KEY_G, kit.PAD_START)
     k.bind("gather", "Gather", app.KEY_E, kit.PAD_LB)
+    k.bind("talk", "Talk", app.KEY_T, kit.PAD_R3)
     k.bind("inscribe", "Inscribe", app.KEY_K, kit.PAD_RB)
     k.bind("cast", "Cast", app.KEY_L, kit.PAD_START)
     k.bind("swap", "Next word", app.KEY_TAB, kit.PAD_L3)
@@ -208,7 +210,7 @@ fn Game.reset(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     g.court.reset()
     g.hero.body = g.court_body
     g.hero.spawn(mut g.court, "player")
-    g.npc_gallery.anchor_village(g.court)
+    g.npc_gallery.anchor_village(mut g.court)
     g.strike = motion.Strike {}
     let (windup, active, recovery) = weapon_tune(g.weapon)
     g.strike.tune(windup, active, recovery, weapon_reach(g.weapon))
@@ -430,7 +432,7 @@ fn Game.resolve_shot(mut g: Game) {
 }
 
 fn Game.wear(mut g: Game, id: u32) {
-    if id == g.weapon || id >= WEAPON_COUNT || g.strike.locked() || g.cast.locked() || g.dodge.active() { return }
+    if id == g.weapon || id >= WEAPON_COUNT || g.moves.climb.active || g.strike.locked() || g.cast.locked() || g.dodge.active() { return }
     g.contacts.hero_hold.clear()
     g.moves.swap_pose = g.moves.current.clone()
     g.trail.count = 0
@@ -573,44 +575,45 @@ fn Game.point(mut g: Game) {
     if !click && g.aim is .None && !mouse_moved(i) { return }
     let (eye, ray) = g.k.pointer()
     if floor_aim(eye, ray, g.courier_at(g.k.alpha())) is .Some(yaw) { g.aim = .Some(yaw) }
-    if click && !g.cast.locked() && !g.dodge.active() && !g.blocking { g.strike.press(ground(seq.heading(g.aim ?? g.hero.yaw, 0.0))) }
+    if click && !g.moves.climb.active && !g.cast.locked() && !g.dodge.active() && !g.blocking { g.strike.press(ground(seq.heading(g.aim ?? g.hero.yaw, 0.0))) }
 }
 
 fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.k.ticks == 1 { g.reset() }
     if g.contacts.hero_hold.left > 0 { anim.to_world(g.hero.look.rig,g.moves.current,mut g.hero.look.world) }
     g.contacts.tick()
-    if g.k.actions.pressed("cloak") {
+    if !g.moves.climb.active && g.k.actions.pressed("cloak") {
         g.live_mantle.enabled = false
         g.live_mantle.sim.reset()
         g.change_fitted_cloak(!g.cloak)
     }
-    if g.k.actions.pressed("live_mantle") { g.toggle_live_mantle() }
-    if g.k.actions.pressed("grimoire") {
+    if !g.moves.climb.active && g.k.actions.pressed("live_mantle") { g.toggle_live_mantle() }
+    if !g.moves.climb.active && g.k.actions.pressed("grimoire") {
         g.grimoire_seen = true
         g.grimoire = (g.grimoire + 1) % 4
     }
-    if g.k.actions.pressed("gather") {
+    if g.k.actions.pressed("talk") && g.start_dialogue() { return }
+    if !g.moves.climb.active && g.k.actions.pressed("gather") {
         if g.village && g.in_court && g.at_village_gate() { return g.descend() }
         if g.village && !g.in_court && g.room_at == 0 && g.at_narthex_exit() { return g.return_surface() }
         g.gather()
     }
-    if g.k.actions.pressed("inscribe") { g.inscribe() }
-    if g.k.actions.pressed("swap") { g.swap_word() }
-    if g.k.actions.pressed("spellbook") { g.toggle_screen("spellbook") }
-    if g.k.actions.pressed("journal") { g.toggle_screen("journal") }
-    if g.k.actions.pressed("descend") { return g.descend() }
+    if !g.moves.climb.active && g.k.actions.pressed("inscribe") { g.inscribe() }
+    if !g.moves.climb.active && g.k.actions.pressed("swap") { g.swap_word() }
+    if !g.moves.climb.active && g.k.actions.pressed("spellbook") { g.toggle_screen("spellbook") }
+    if !g.moves.climb.active && g.k.actions.pressed("journal") { g.toggle_screen("journal") }
+    if g.k.actions.pressed("descend") && !g.moves.climb.active { return g.descend() }
     let go = ground(g.k.move_world()).limited()
     let target = g.aim ?? (if world(go).length() > 0.1 { seq.yaw_of(world(go)) } else { g.hero.yaw })
-    g.blocking = !g.strike.locked() && !g.cast.locked() && g.weapon == WEAPON_SHIELD && (g.k.actions.held("block") || g.k.app.input.button[3]) && !g.dodge.active()
-    if g.k.actions.pressed("cast") && !g.dodge.active() && !g.strike.locked() {
+    g.blocking = !g.moves.climb.active && !g.strike.locked() && !g.cast.locked() && g.weapon == WEAPON_SHIELD && (g.k.actions.held("block") || g.k.app.input.button[3]) && !g.dodge.active()
+    if g.k.actions.pressed("cast") && !g.moves.climb.active && !g.dodge.active() && !g.strike.locked() {
         g.begin_cast(target)
     }
-    if g.k.actions.pressed("dodge") {
+    if g.k.actions.pressed("dodge") && !g.moves.climb.active {
         let roll_dir = if world(go).length() > 0.1 { go } else { ground(seq.heading(target, 0.0)) }
         g.dodge.press(roll_dir)
     }
-    let can_dodge = (!g.strike.locked() || g.strike.recovering()) && (!g.cast.locked() || g.cast.age >= motion.CAST_WINDUP)
+    let can_dodge = !g.moves.climb.active && (!g.strike.locked() || g.strike.recovering()) && (!g.cast.locked() || g.cast.age >= motion.CAST_WINDUP)
     if g.dodge.advance(can_dodge) {
         g.strike.cancel()
         g.cast.cancel()
@@ -618,7 +621,7 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.contacts.hero_hold.clear()
         g.record_contact(ContactEvent { kind: .Roll, pos: g.hero.body.pos, dir: world(g.dodge.dir), surface: g.contact_surface(g.hero.body.ground_kind,g.hero.body.pos), target: 1 })
     }
-    if g.k.actions.pressed("strike") && !g.dodge.active() && !g.cast.locked() && !g.blocking {
+    if g.k.actions.pressed("strike") && !g.moves.climb.active && !g.dodge.active() && !g.cast.locked() && !g.blocking {
         g.strike.press(ground(seq.heading(target, 0.0)))
     }
     if g.moves.link_left > 0 { g.moves.link_left -= 1 }
@@ -643,11 +646,15 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.trace_motion { g.motion_sample() }
     if g.hurt_flash > 0 { g.hurt_flash -= 1 }
     if g.in_court {
+        if g.village { g.npc_gallery.tick_village(mut g.court) }
+        else {
+            if g.k.actions.pressed("gallery_layers") { g.npc_gallery.toggle() }
+            g.npc_gallery.tick()
+        }
         g.court.step(mut g.k, feet)
-        if g.k.actions.pressed("gallery_layers") { g.npc_gallery.toggle() }
-        g.npc_gallery.tick()
         let g_hit = if g.village { 0u32 } else { g.goblin.step(mut g.court.world, feet, g.dodge.invulnerable() || g.blocking) }
         if g_hit == 1 {
+            g.moves.climb.active = false
             let away = feet.sub(g.goblin.body.pos)
             g.knockback = math.Vec3.new(away.x, 0.0, away.z).normalize_or_zero().scale(5.2)
             g.hurt_flash = 12
@@ -763,6 +770,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     }
     if g.title.active { g.leave_title() }
     g.contacts.events.clear()
+    g.dialogue_input()
     if g.in_court {
         if g.court.follow(mut g.k) { g.reset() }
     } else if g.room.follow(mut g.k) {
@@ -795,7 +803,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if ready { rhi.more() }
     if ready { while g.k.tick() {
         g.step()
-        if !g.in_court && !g.room.ready { break }
+        if g.dialogue_open() || !g.in_court && !g.room.ready { break }
     } }
     g.contact_audio()
     if g.trace_motion {
@@ -814,7 +822,15 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     let scene = if g.in_court { if g.village { "emberhollow" } else { "court" } } else { g.walk[g.room_at].clone() }
     let beacons = if g.in_court { g.court.tagged("beacon_flame") } else { g.room.tagged("beacon_flame") }
     g.beacon_flames.sync(mut g.k, scene, beacons)
-    if g.in_court { g.npc_gallery.draw(mut g.k) }
+    if g.in_court {
+        g.npc_gallery.draw(mut g.k)
+        if g.village && g.k.playing() {
+            if g.npc_gallery.near(g.court,g.hero.body.pos) is .Some(i) {
+                let npc = g.npc_gallery.people[i]
+                g.k.says_at(npc.spec.at.add(math.Vec3.Y.scale(npc.actor.height()+0.14)),"T  Talk · ${npc.spec.label}",resident_activity(npc.resident))
+            }
+        }
+    }
     let stand = g.draw_courier()
     g.draw_live_mantle()
     let lamp = g.draw_gear(stand)
@@ -859,14 +875,16 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     else if ready && g.k.playing() && g.village && g.in_court && g.at_village_gate() { g.k.caption("E   Enter Nereth") }
     else if ready && g.k.playing() && g.village && !g.in_court && g.room_at == 0 && g.at_narthex_exit() { g.k.caption("E   Return to Orravel") }
     else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
+    else if g.village && g.in_court && g.k.playing() && nearby_practice(g.court,g.hero.body.pos) { g.k.caption("Walk low steps · Q climb a safe ledge") }
     else if g.village && g.in_court && g.k.playing() && g.k.ticks < 280 { g.k.caption("Orravel · Follow the lanterns into Vessan.") }
-    else if !g.village && g.k.playing() && g.k.ticks < 280 { g.k.caption("WASD move  Shift run  Space dodge  1-7 weapons  C cloak / X cloth  F block  L cast") }
+    else if !g.village && g.k.playing() && g.k.ticks < 280 { g.k.caption("WASD move  Shift run  Space dodge  Q climb  1-7 weapons  C cloak / X cloth  F block  L cast") }
     if ready && g.k.playing() && g.camera_open && !g.reading() { g.camera_panel() }
     g.performance()
     // The screens are drawn last, above the world and the hint: the spellbook
     // and journal over the pages sim generates, from the courier's own pack.
     g.screens.show(mut g.k, "spellbook", spellbook_view(g.pack))
     g.screens.show(mut g.k, "journal", journal_view(g.pack))
+    g.dialogue_panel()
     g.k.show()
 }
 

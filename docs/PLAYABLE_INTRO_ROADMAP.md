@@ -4,7 +4,7 @@
 
 ## Current surface milestone
 
-The live wayside title, walkable Orravel/Vessan surface, cave approach into Nereth, and return interaction are the first foundation for this plan. See [surface](VILLAGE_SURFACE.md), [title](TITLE_SCENE.md), and [approved names](WORLD_NAMES.md). The audit below describes the pre-pass baseline; finite resource nodes, quests, live crypt enemies and all four story beats are still implementation work. The current village residents are non-interactive, its hearth is lit, and Enter still advances experimental deeper rooms after the first cave. No intro quest completion is assumed.
+The live wayside title, walkable Orravel/Vessan surface, cave approach into Nereth, and return interaction are the first foundation for this plan. See [surface](VILLAGE_SURFACE.md), [title](TITLE_SCENE.md), and [approved names](WORLD_NAMES.md). The audit below describes the pre-pass baseline; finite resource nodes, quests, live crypt enemies and all four story beats are still implementation work. The current village residents now autonomously walk their schedules and have branching conversations, but do not yet complete quest beats; its hearth is lit, and Enter still advances experimental deeper rooms after the first cave. No intro quest completion is assumed.
 
 ## The opening pitch
 
