@@ -327,6 +327,7 @@ fn CourierMotion.turn(mut m: CourierMotion, target: f32, speed: f32, age: u32) {
 }
 
 fn CourierMotion.apply_upper_body(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], age: u32) {
+    if m.weapon == UNARMED && m.cast_age >= motion.CAST_PERIOD { return }
     let k = r.hip_height / 0.93
     let chest = r.of(anim.CHEST).to_u64()
     let spine = r.of(anim.SPINE).to_u64()
@@ -612,10 +613,11 @@ fn Game.step_courier(mut g: Game, go: math.Vec3, aim_yaw: f32) {
 
     // High capsule acceleration during dodge gives an immediate, long, crisp roll.
     g.hero.body.d.accel = if g.dodge.active() { 95.0 } else { 26.0 }
+    let drag = water_speed_factor(g.water.depth)
     let move_vel = if g.dodge.active() {
-        world(g.dodge.dir).scale(g.dodge.speed())
+        world(g.dodge.dir).scale(g.dodge.speed() * (0.55 + 0.45 * drag))
     } else {
-        let speed = directional_walk_speed(go, g.moves.face.yaw, running, g.strike.locked() || g.cast.locked() || g.blocking)
+        let speed = directional_walk_speed(go, g.moves.face.yaw, running, g.strike.locked() || g.cast.locked() || g.blocking) * drag
         g.hero.run = speed
         go.scale(speed)
     }
@@ -653,6 +655,8 @@ fn Game.step_courier(mut g: Game, go: math.Vec3, aim_yaw: f32) {
     else { g.moves.tick_in_world(g.hero.look.rig,mut g.hero.look.world,g.hero.body,v,g.strike.age,g.dodge,g.room.world) }
     // Presentation holds are applied only after damage and contact tests.
     g.hero.look.pose = g.moves.current.clone()
+    g.step_water()
+    g.apply_swim_pose()
 }
 
 fn Game.courier_at(g: Game, alpha: f32) -> math.Vec3 {

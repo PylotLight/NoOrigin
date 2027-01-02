@@ -16,6 +16,19 @@ fn view_blocked(world: phys.World, chest: math.Vec3, eye: math.Vec3) -> bool {
         path.normalize_or_zero(), path.length(), phys.Filter { movers: false }).is_some()
 }
 
+// A stair opening or roof seam may miss the centre ray. Require support
+// on two sides before expanding at a doorway or beside an eave.
+fn overhead(world: phys.World, feet: math.Vec3, filter: phys.Filter) -> bool {
+    let origin = feet.add(math.Vec3.Y.scale(0.85))
+    if world.ray(origin,math.Vec3.Y,12.0,filter).is_some() { return true }
+    let hits = 0u32
+    for dir in [math.Vec3.X,math.Vec3.NEG_X,math.Vec3.Z,math.Vec3.NEG_Z] {
+        if world.ray(origin.add(dir.scale(0.46)),math.Vec3.Y,12.0,filter).is_some() { hits += 1 }
+        if hits >= 2 { return true }
+    }
+    false
+}
+
 fn Game.reveal_courier(mut g: Game, world: phys.World) needs { rhi.Host, plat.Plat } {
     let feet = g.courier_at(g.k.alpha())
     let chest = feet.add(math.Vec3.Y.scale(1.25))
@@ -23,25 +36,23 @@ fn Game.reveal_courier(mut g: Game, world: phys.World) needs { rhi.Host, plat.Pl
     let forward = g.k.view.forward()
     let depth = chest.sub(g.k.view.eye).dot(forward)
     let eye = if g.k.view.wide > 0.0 { chest.sub(forward.scale(depth)) } else { g.k.view.eye }
-    if view_blocked(world, chest, eye) {
-        let origin = cutaway_origin(feet)
-        let r = CUTAWAY_RADIUS * 1.15
-        let fwd = seq.heading(g.hero.yaw, 0.0)
-        let side = math.Vec3.new(-fwd.z, 0.0, fwd.x)
-        let wave_a = (feet.x * 0.55 + feet.z * 0.42).sin()
-        let wave_b = (feet.z * 0.62 - feet.x * 0.38).cos()
-        // Asymmetric 4-lobe organic silhouette: compact core around Ash plus
-        // three subtle protruding wings so the dithered cutaway is non-circular.
-        g.k.reveal(origin, r * 0.66)
-        g.k.reveal(origin.add(fwd.scale(r * 0.46)).add(side.scale(r * (0.18 + 0.12 * wave_a))), r * 0.54)
-        g.k.reveal(origin.add(math.Vec3.new(-r * 0.44, 0.08, -r * 0.26)).add(side.scale(r * 0.14 * wave_b)), r * 0.50)
-        g.k.reveal(origin.add(math.Vec3.new(r * 0.38, -0.04, r * 0.28)).sub(fwd.scale(r * 0.16)), r * 0.44)
-        if g.trace_motion { app.log("cutaway ${g.k.ticks}") }
+    let origin = cutaway_origin(feet)
+    let filter = phys.Filter { skip: g.hero.body.body, movers: false }
+    let indoor = !g.underground && overhead(world,feet,filter)
+    let goal = if indoor { 6.4f32 } else { CUTAWAY_RADIUS }
+    let blend = 1.0 - (-g.k.app.dt.clamp(0.0, 0.1) * 12.0).exp()
+    g.reveal_radius += (goal - g.reveal_radius) * blend
+    if g.underground {
+        g.k.reveal(feet.add(math.Vec3.Y.scale(-0.35)), 9.5)
+    } else if indoor || view_blocked(world,chest,eye) {
+        // One screen-space circle. Turning in place never moves the opening.
+        g.k.reveal(origin, g.reveal_radius)
+        if g.trace_motion { app.log("cutaway ${g.k.ticks} r=${g.reveal_radius}") }
     }
     // Leaves have no colliders. Stop the rounded end of their clearance
     // volume at the player so it cannot erase foliage behind them.
     let end = chest.add(eye.sub(chest).normalize_or_zero().scale(0.85))
-    for w in g.k.woods { w.forest.open_view(eye, end, 0.85) }
+    for w in g.k.woods { w.forest.open_view(eye, end, 0.95) }
 }
 
 // Store the units the player sees. 100% reproduces the original court view.
@@ -72,7 +83,7 @@ fn CourtCamera.apply(c: CourtCamera, mut rig: seq.Rig) {
 }
 
 fn Game.reading(g: Game) -> bool {
-    g.screens.is_open("spellbook") || g.screens.is_open("journal") || g.dialogue_open()
+    g.screens.is_open("spellbook") || g.screens.is_open("journal") || g.dialogue_open() || g.paper.open_note.is_some() || g.paper.open_book != 0
 }
 
 fn over_camera_panel(u: ui.Ui, i: app.Input) -> bool {

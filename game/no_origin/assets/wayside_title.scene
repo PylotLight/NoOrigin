@@ -4,8 +4,8 @@ scene wayside_title min=-24,-4,-29 max=24,14,16
 // precedes the story's opening in Orravel; no quests or enemies run here.
 // The title has no baked probe volume yet, so do not borrow the court's GI.
 entity air
-  sun azimuth=138 height=-20 width=4 contact=0.48
-  sky look=dark_night black=0.92 fog=0.024 fog_near=#1d2e3d fog_far=#070f1a roofs=0.30 ao=0.66 ao_radius=0.45
+  sun azimuth=138 height=-20 width=5.5 contact=0.48
+  sky look=dark_night black=0.86 fog=0.024 fog_near=#1e3142 fog_far=#08101c roofs=0.30 mirror=0.90 ao=0.68 ao_radius=0.48
 
 // Thick wavy woodland meadow grass that ripples in the wind and frames the
 // ragged trodden-earth approach and sculpted weathered flagstones.
@@ -91,10 +91,15 @@ entity grove_flank_left at=-8.2,0,-3.4
 
 entity props tags=stock
   model file=lantern.txt
+  model file=title_monument.glb
 entity ambience
   sound name=nr_village_breeze_01 file=audio/runtime/village_breeze_01.ogg loop=no
 entity wayside_wind at=1.2,0.2,-0.5 tags=ghost
   effect name=wind_drift file=wind_drift.vfx play=yes
+entity wayside_puddle at=-1.85,-0.02,2.45 tags=ghost
+  water size=2.8,2.1 depth=0.07 waves=0.008 color=#0b1824
+entity wayside_mist at=-1.4,0.1,0.8 tags=ghost
+  effect name=lake_mist file=lake_mist.vfx play=yes
 
 // Layered craggy ridgeline behind the forest silhouettes; no invisible colliders.
 entity background_hills at=0,0,-21 tags=ghost

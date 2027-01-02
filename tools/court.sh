@@ -45,7 +45,7 @@ case "${1:-play}" in
             export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=470
             export BONES_SCRIPT="$PWD/../tests/footwork.txt"
         elif [ "${1:-play}" = climb ]; then
-            export KIT_MENU=play NOORIGIN_VILLAGE=1 BONES_SIZE=1280x720 BONES_FRAMES=460
+            export KIT_MENU=play NOORIGIN_VILLAGE=1 NOORIGIN_SANDBOX=1 BONES_SIZE=1280x720 BONES_FRAMES=460
             export BONES_SCRIPT="$PWD/../tests/climb_route.txt"
         elif [ "${1:-play}" = cloth ]; then
             export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=150

@@ -1,0 +1,568 @@
+namespace no_origin
+
+// ---------------------------------------------------------------------------
+// Diegetic in-world UI: procedural textured aged parchment, crimson wax seals,
+// floating world-space character thoughts, hammered-brass object key tokens,
+// readable physical world notes, and leather-bound journal / grimoire spreads.
+// Zero flat solid navy HUD boxes or generic browser-style banners.
+// ---------------------------------------------------------------------------
+
+const NOTE_SITES: [str; 3] = ["note_road", "note_hearth", "note_charter"]
+
+struct WorldNote {
+    title: str
+    dated: str
+    body: str
+    sign: str
+}
+
+fn world_note(idx: u64) -> WorldNote {
+    match idx {
+        0 => WorldNote {
+            title: "Torn Courier Dispatch",
+            dated: "Road South of Orravel  ·  Soot-stained",
+            body: "Ash — if you wake before dusk, leave the broken stave and follow the standing waymarks north through the arch. The hearth in Orravel has gone cold, and Maren still keeps watch by the stones. Keep your hands warm; the woods took everything else.",
+            sign: "— Torn seal of Orravel",
+        },
+        1 => WorldNote {
+            title: "Hearthkeeper's Winter Ledger",
+            dated: "Twenty Winters  ·  Charred margin",
+            body: "The fire remembers only what is paid in matter. Gather the glowing orange Emberroot along the lane verge. Stand beside the cold hearthstone to grind one root into the word ASH (K), then cast the second into the logs (L) to wake the flame.",
+            sign: "— Maren Holt",
+        },
+        _ => WorldNote {
+            title: "Charter of Orravel",
+            dated: "Pinned beneath the Crossroads Lantern",
+            body: "Three quarters fell when Nereth sank beneath the ridge:\n  I.  East Street, the Forge & Supply Barn\n  II. The Guild Hall & Arcane Apothecary\n  III. The Brick Manor, Old Chapel & Watchtower\n\nBring carved stone from Nereth to the south arch (E) to raise them anew.",
+            sign: "— By order of the Watch",
+        },
+    }
+}
+
+struct DiegeticPaper {
+    ready: bool = false
+    tex: Option<ui.Image> = .None
+    open_note: Option<u64> = .None
+    open_book: u32 = 0 // 0 none, 1 spellbook, 2 journal
+}
+
+// Fast deterministic integer hash for procedural parchment fibers & tea stains.
+@overflow(wrap) fn paper_hash(x: u32, y: u32) -> f32 {
+    let h = (x * 374761393u32) ^ (y * 668265263u32) ^ 0x5bd1e995u32
+    h = (h ^ (h >> 13)) * 1274126177u32
+    ((h ^ (h >> 16)) & 0xffffu32).to_f32() / 65535.0
+}
+
+fn paper_smooth(x: f32, y: f32) -> f32 {
+    let ix = x.floor()
+    let iy = y.floor()
+    let fx = x - ix
+    let fy = y - iy
+    let u = fx * fx * (3.0 - 2.0 * fx)
+    let v = fy * fy * (3.0 - 2.0 * fy)
+    let xi = (ix + 1024.0).to_u32()
+    let yi = (iy + 1024.0).to_u32()
+    let a = paper_hash(xi, yi) * (1.0 - u) + paper_hash(xi + 1, yi) * u
+    let b = paper_hash(xi, yi + 1) * (1.0 - u) + paper_hash(xi + 1, yi + 1) * u
+    a * (1.0 - v) + b * v
+}
+
+// Synthesize a 128x128 tactile aged parchment texture once on startup:
+// warm cream rag fibers, cross-grain weave, tea-stained vignette, and burnt flecks.
+fn DiegeticPaper.ensure(mut d: DiegeticPaper, mut c: ui.Canvas) {
+    if d.ready { return }
+    d.ready = true
+    let w: u32 = 128
+    let h: u32 = 128
+    let px: Vec<u8> = Vec.with_capacity((w * h * 4).to_u64())
+    for j in 0..h {
+        let v = j.to_f32() / (h - 1).to_f32()
+        for i in 0..w {
+            let u = i.to_f32() / (w - 1).to_f32()
+            let broad = paper_smooth(u * 5.0, v * 5.0) * 0.60 + paper_smooth(u * 13.0 + 7.1, v * 13.0 + 2.3) * 0.40
+            let fiber_h = paper_smooth(u * 6.0, v * 48.0)
+            let fiber_v = paper_smooth(u * 46.0, v * 7.0)
+            let grain = (fiber_h * 0.55 + fiber_v * 0.45 - 0.5) * 0.09
+            let speck = if paper_hash(i * 3 + 11, j * 5 + 17) > 0.994 { -0.06 } else { 0.0 }
+            // Edge darkening / aged tea stain along deckled borders.
+            let ex = std.f32.min(u, 1.0 - u)
+            let ey = std.f32.min(v, 1.0 - v)
+            let edge = std.f32.min(ex, ey)
+            let stain = 1.0 - std.f32.smoothstep(0.0, 0.16, edge + (broad - 0.5) * 0.07)
+            let warm = (broad - 0.5) * 0.12 + grain + speck - stain * 0.24
+            let r = (0.88 + warm * 0.95).clamp(0.32, 0.96)
+            let g = (0.79 + warm * 1.05 - stain * 0.06).clamp(0.24, 0.90)
+            let b = (0.62 + warm * 1.25 - stain * 0.10).clamp(0.14, 0.78)
+            // Softly scalloped alpha along outermost 2px for hand-torn parchment edge.
+            let deckle = edge * 128.0 + (broad - 0.5) * 3.0
+            let a = std.f32.smoothstep(0.4, 2.6, deckle)
+            px.push((r * 255.0).to_u8())
+            px.push((g * 255.0).to_u8())
+            px.push((b * 255.0).to_u8())
+            px.push((a * 255.0).to_u8())
+        }
+    }
+    d.tex = c.add_image(w, h, px)
+}
+
+fn draw_wax_seal(mut c: ui.Canvas, cx: f32, cy: f32, r: f32, glow: f32) {
+    let crimson = ui.rgb(0x8f221b)
+    let bright = ui.rgb(0xd4462c)
+    let gold = ui.rgb(0xe8bc68)
+    let dark = ui.rgb(0x2d0a08)
+    if glow > 0.05 {
+        c.shadow(ui.rect(cx - r, cy - r, r * 2.0, r * 2.0), r, 14.0 + glow * 8.0, ui.rgb(0xf28d38).alpha(0.30 * glow))
+    }
+    c.shadow(ui.rect(cx - r, cy - r + 2.0, r * 2.0, r * 2.0), r, 6.0, ui.rgba(0x050304, 0.72))
+    c.circle(cx, cy, r, ui.Paint { fill: crimson.mix(bright, glow * 0.35), border: 1.5, border_color: dark.alpha(0.85) })
+    c.circle(cx, cy, r * 0.72, ui.Paint { fill: crimson.darker(0.14), border: 1.0, border_color: bright.alpha(0.55) })
+    let d = r * 0.36
+    c.polygon([cx, cy - d, cx + d * 0.9, cy, cx, cy + d, cx - d * 0.9, cy], ui.Paint { fill: gold.alpha(0.82 + glow * 0.18) })
+}
+
+fn draw_parchment_card(mut c: ui.Canvas, tex: Option<ui.Image>, r: ui.Rect, tint: ui.Color) {
+    c.shadow(r.shift(0.0, 5.0), 6.0, 22.0, ui.rgba(0x030306, 0.78))
+    if tex is .Some(img) {
+        c.image(img, r, tint, 4.0)
+    } else {
+        c.rect(r, ui.Paint { fill: ui.rgb(0xe2cfa8), fill2: .Some(ui.rgb(0xc6ad7f)), radius: 4.0 })
+    }
+    // Delicate ink ruling inset from the deckled parchment edge.
+    let inner = ui.rect(r.x + 12.0, r.y + 12.0, r.w - 24.0, r.h - 24.0)
+    c.rect(inner, ui.Paint { fill: ui.rgba(0x000000, 0.0), border: 1.0, border_color: ui.rgba(0x523721, 0.38), radius: 2.0 })
+}
+
+// Physical weathered parchment dispatch tag for the title menu buttons:
+// textured rag paper, torn notched right end, stamped crimson wax seal, and
+// dark iron-gall carved serif ink — zero flat navy UI boxes.
+fn paint_parchment_tag(mut c: ui.Canvas, mut own: ui.Own, tex: Option<ui.Image>, primary: bool, font: u32, text_scale: f32, flicker: f32) {
+    let r = own.r
+    let hot = std.f32.max(own.hover, own.focus)
+    let shift = own.press * 1.4
+    let face = r.shift(hot * 5.0, shift)
+    let glow_pulse = 0.88 + 0.12 * flicker
+    let ink = ui.rgb(0x160c05)
+    let ember = ui.rgb(0xf28d38)
+    let alpha = if primary { 1.0 } else { 0.94 + hot * 0.06 }
+    let tint = if primary { ui.rgb(0xfffaf0).mix(ui.rgb(0xfff0cc), hot * 0.45).alpha(alpha) } else { ui.rgb(0xf5e8cc).mix(ui.rgb(0xfff7e4), hot).alpha(alpha) }
+
+    if primary || hot > 0.05 {
+        c.shadow(face.shift(0.0, 2.0), 4.0, 18.0 + hot * 10.0, ember.alpha((if primary { 0.30 } else { 0.0 } + hot * 0.32) * glow_pulse))
+    }
+    c.shadow(face.shift(2.0, 4.0), 3.0, 12.0, ui.rgba(0x020205, 0.85))
+    // Solid warm vellum backing under the textured rag sheet so dark backgrounds never dull the parchment.
+    c.rect(face.inset(2.0), ui.Paint { fill: ui.rgb(0xe8d5ae).alpha(alpha), fill2: .Some(ui.rgb(0xd4bc8e).alpha(alpha)), radius: 2.0 })
+    if tex is .Some(img) {
+        c.image(img, face, tint, 3.0)
+    }
+    // Fine sepia-ink rule inside the parchment tag.
+    c.rect(ui.rect(face.x + 6.0, face.y + 5.0, face.w - 12.0, face.h - 10.0), ui.Paint { fill: ui.rgba(0x000000, 0.0), border: 1.0, border_color: ui.rgba(0x4c301a, 0.45 + hot * 0.28), radius: 2.0 })
+
+    // Stamped crimson wax seal anchoring the left end of the parchment slip.
+    let seal_r = if primary { 10.5 + hot * 1.4 } else { 8.5 + hot * 1.6 }
+    draw_wax_seal(mut c, face.x + 24.0, face.cy(), seal_r, if primary { (0.72 + hot * 0.28) * glow_pulse } else { hot * glow_pulse })
+
+    let sz = (if primary { 22.0 } else { 18.5 }) * text_scale.clamp(0.85, 1.25)
+    let st = ui.TextStyle {
+        font,
+        size: sz,
+        color: ink.mix(ui.rgb(0x6b1e0e), hot * 0.55),
+        align: .Left,
+        upper: true,
+        spacing: 0.12,
+    }
+    let m = c.measure(own.words, st, 0.0)
+    c.text(own.words, face.x + 48.0, face.cy() - m.1 * 0.5 - 1.0, st, 0.0)
+    own.ring = .None
+    own.paper = ui.rgb(0x120d09)
+}
+
+// Project a 3D world point to logical UI coordinates (returns None if behind camera).
+// Note: seq.View.project returns depth in metres in `ndc.z` (> 0 in front of eye).
+fn project_ui(view: seq.View, p: math.Vec3, uw: f32, uh: f32) -> Option<(f32, f32)> {
+    let aspect = uw / uh.max(1.0)
+    let ndc = view.project(p, aspect)
+    if ndc.z <= 0.05 { return .None }
+    let x = (ndc.x * 0.5 + 0.5) * uw
+    let y = (0.5 - ndc.y * 0.5) * uh
+    if x < -40.0 || x > uw + 40.0 || y < -40.0 || y > uh + 40.0 { return .None }
+    .Some((x, y))
+}
+
+// Transient diegetic whisper fading softly near the bottom of the screen
+// (never attached to or stuck above the player's head, zero box/border).
+fn draw_whisper(mut u: ui.Ui, text: str, left_ticks: u32) {
+    if text.is_empty() || left_ticks == 0 { return }
+    let alpha = (left_ticks.to_f32() / 32.0).clamp(0.0, 1.0)
+    let uw = u.w
+    let uh = u.h
+    let text_copy = text.clone()
+    let max_w = std.f32.min(uw * 0.62, 540.0)
+    u.open("world whisper", ui.Area { anchor: .Fill })
+    u.under { c =>
+        let st = ui.TextStyle {
+            font: ui.SERIF,
+            size: 16.5,
+            color: ui.rgb(0xf6ecd6).alpha(0.95 * alpha),
+            align: .Center,
+            spacing: 0.03,
+            outline: 1.4,
+            outline_color: ui.rgba(0x05070e, 0.92 * alpha),
+            glow: 0.18 * alpha,
+            glow_color: ui.rgba(0xe8a448, 0.34 * alpha),
+        }
+        let m = c.measure(text_copy, st, max_w)
+        let box_w = std.f32.min(m.0 + 20.0, max_w)
+        let ty = uh - m.1 - 36.0
+        c.shadow(ui.rect((uw - box_w) * 0.5, ty + 2.0, box_w, m.1), 10.0, 22.0, ui.rgba(0x05070e, 0.52 * alpha))
+        c.text(text_copy, (uw - box_w) * 0.5, ty, st, box_w)
+    }
+    u.close()
+}
+
+// Physical hammered-brass & crimson-wax coin token hovering directly over an
+// interactive 3D world object (flower, note, NPC, hearth, crate, arch, door).
+fn draw_world_token(mut u: ui.Ui, view: seq.View, world_pos: math.Vec3, key: str, label: str, time: f32) {
+    let uw = u.w
+    let uh = u.h
+    let Some((px, py)) = project_ui(view, world_pos, uw, uh) else { return }
+    let bob = (time * 2.6).sin() * 2.5
+    let key_s = key.clone()
+    let lbl_s = label.clone()
+    u.open("world token ${key}", ui.Area { anchor: .Fill })
+    u.under { c =>
+        let cx = px.clamp(32.0, uw - 32.0)
+        let cy = (py - 14.0 + bob).clamp(32.0, uh - 42.0)
+        let r = 13.5f32
+        c.shadow(ui.rect(cx - r, cy - r + 2.0, r * 2.0, r * 2.0), r, 10.0, ui.rgba(0x030306, 0.80))
+        c.circle(cx, cy, r, ui.Paint { fill: ui.rgb(0x2a1f16), border: 1.8, border_color: ui.rgb(0xdcb05c) })
+        c.circle(cx, cy, r - 3.0, ui.Paint { fill: ui.rgb(0x3a2a1c), border: 1.0, border_color: ui.rgba(0xffdfa0, 0.38) })
+        let kst = ui.TextStyle { font: ui.SERIF, size: 14.0, color: ui.rgb(0xfff0cc), align: .Center, outline: 1.0, outline_color: ui.rgba(0x090604, 0.9) }
+        let km = c.measure(key_s, kst, 0.0)
+        c.text(key_s, cx, cy - km.1 * 0.5 - 0.5, kst, 0.0)
+        if !lbl_s.is_empty() {
+            let lst = ui.TextStyle { font: ui.SERIF, size: 13.0, color: ui.rgb(0xf4e7c8).alpha(0.92), align: .Center, spacing: 0.04, outline: 1.3, outline_color: ui.rgba(0x06070c, 0.94) }
+            let lm = c.measure(lbl_s, lst, 0.0)
+            c.shadow(ui.rect(cx - lm.0 * 0.45, cy + r + 4.0, lm.0 * 0.90, lm.1), 6.0, 14.0, ui.rgba(0x04050a, 0.55))
+            c.text(lbl_s, cx, cy + r + 4.0, lst, 0.0)
+        }
+    }
+    u.close()
+}
+
+// Cinematic letterbox engraving during opening fly-around shots (zero HUD box).
+fn draw_cinematic_title(mut u: ui.Ui, title: str, font: u32, time: f32) {
+    let uw = u.w
+    let uh = u.h
+    let t_copy = title.clone()
+    let pulse = 0.72 + 0.28 * (time * 2.1).sin()
+    u.open("cinematic bar", ui.Area { anchor: .Fill })
+    u.under { c =>
+        let dark = ui.rgb(0x04050a)
+        let bar = uh * 0.11
+        c.rect(ui.rect(0.0, 0.0, uw, bar), ui.Paint { fill: dark.alpha(0.76), fill2: .Some(dark.alpha(0.0)) })
+        c.rect(ui.rect(0.0, uh - bar * 1.35, uw, bar * 1.35), ui.Paint { fill: dark.alpha(0.0), fill2: .Some(dark.alpha(0.84)) })
+        let st = ui.TextStyle { font, size: 30.0, color: ui.rgb(0xf5e3bc), align: .Center, upper: true, spacing: 0.18, outline: 1.8, outline_color: ui.rgba(0x04050a, 0.95), glow: 0.22, glow_color: ui.rgba(0xe8a448, 0.40) }
+        let m = c.measure(t_copy, st, 0.0)
+        let ty = uh - bar * 0.95 - m.1 * 0.5
+        c.text(t_copy, uw * 0.5, ty, st, 0.0)
+        // Tapered gold hairline beneath the engraved place name.
+        let half = std.f32.min(m.0 * 0.65, 160.0)
+        let gold = ui.rgb(0xe2b15b)
+        c.rect(ui.rect(uw * 0.5 - half, ty + m.1 + 5.0, half, 1.2), ui.Paint { fill: gold.alpha(0.0), fill2: .Some(gold.alpha(0.78)), angle: 0.0 })
+        c.rect(ui.rect(uw * 0.5, ty + m.1 + 5.0, half, 1.2), ui.Paint { fill: gold.alpha(0.78), fill2: .Some(gold.alpha(0.0)), angle: 0.0 })
+        // Quiet whisper skip sigil at bottom right.
+        let sk = ui.TextStyle { font: ui.SERIF, size: 12.5, color: ui.rgb(0xd8c6a0).alpha(0.58 * pulse), align: .Right, spacing: 0.08, outline: 1.0, outline_color: ui.rgba(0x04050a, 0.9) }
+        c.text("Space · Skip", uw - 28.0, uh - 32.0, sk, 0.0)
+    }
+    u.close()
+}
+
+// Physical readable aged-parchment letter held up over the scene.
+fn Game.draw_note_sheet(mut g: Game) needs { rhi.Host } {
+    let .Some(idx) = g.paper.open_note else { return }
+    g.paper.ensure(mut g.k.ui.canvas)
+    let note = world_note(idx)
+    let font = g.k.ui.canvas.face("starry")
+    let tex = g.paper.tex
+    let uw = g.k.ui.w
+    let uh = g.k.ui.h
+    let pw = std.f32.min(uw * 0.64, 540.0)
+    let ph = std.f32.min(uh * 0.72, 430.0)
+    let r = ui.rect((uw - pw) * 0.5, (uh - ph) * 0.5, pw, ph)
+    g.k.ui.open("world note sheet", ui.Area { anchor: .Fill })
+    g.k.ui.under { c =>
+        c.rect(ui.rect(0.0, 0.0, uw, uh), ui.Paint { fill: ui.rgba(0x030408, 0.52) })
+        draw_parchment_card(mut c, tex, r, ui.WHITE)
+        let ink = ui.rgb(0x28190e)
+        let sepia = ui.rgb(0x5c3e26)
+        let head = ui.TextStyle { font, size: 22.0, color: ink, align: .Center, upper: true, spacing: 0.08 }
+        c.text(note.title, r.x + 36.0, r.y + 34.0, head, pw - 72.0)
+        let sub = ui.TextStyle { font: ui.SERIF, size: 13.0, color: sepia, align: .Center, spacing: 0.04 }
+        c.text(note.dated, r.x + 36.0, r.y + 68.0, sub, pw - 72.0)
+        c.rect(ui.rect(r.x + 48.0, r.y + 92.0, pw - 96.0, 1.0), ui.Paint { fill: sepia.alpha(0.38) })
+        let body = ui.TextStyle { font: ui.SERIF, size: 16.5, color: ink, align: .Left, spacing: 0.02 }
+        c.text(note.body, r.x + 44.0, r.y + 112.0, body, pw - 88.0)
+        let sign = ui.TextStyle { font: ui.SERIF, size: 15.0, color: sepia, align: .Right, spacing: 0.04 }
+        c.text(note.sign, r.right() - 88.0, r.bottom() - 56.0, sign, 0.0)
+        draw_wax_seal(mut c, r.right() - 52.0, r.bottom() - 48.0, 16.0, 0.45)
+        let hint = ui.TextStyle { font: ui.SERIF, size: 12.5, color: sepia.alpha(0.75), align: .Left, spacing: 0.05 }
+        c.text("E or Esc · Fold parchment", r.x + 36.0, r.bottom() - 42.0, hint, 0.0)
+    }
+    g.k.ui.close()
+}
+
+// Open leather-bound two-page journal (N) or grimoire / spellbook (B) on real
+// textured parchment pages with a stitched spine — replacing flat dark panels.
+fn Game.draw_open_book(mut g: Game) needs { rhi.Host } {
+    if g.paper.open_book == 0 { return }
+    g.paper.ensure(mut g.k.ui.canvas)
+    let is_spell = g.paper.open_book == 1
+    let font = g.k.ui.canvas.face("starry")
+    let tex = g.paper.tex
+    let uw = g.k.ui.w
+    let uh = g.k.ui.h
+    let bw = std.f32.min(uw * 0.80, 760.0)
+    let bh = std.f32.min(uh * 0.78, 490.0)
+    let book = ui.rect((uw - bw) * 0.5, (uh - bh) * 0.5, bw, bh)
+    let left_p = ui.rect(book.x + 14.0, book.y + 12.0, bw * 0.5 - 16.0, bh - 24.0)
+    let right_p = ui.rect(book.cx() + 2.0, book.y + 12.0, bw * 0.5 - 16.0, bh - 24.0)
+    let spells = spellbook_view(g.pack)
+    let journal = journal_view(g.pack)
+    let oil = sim.count_of(g.pack, "item.lantern_oil")
+    let roots = sim.count_of(g.pack, "item.emberroot")
+    let rime = sim.count_of(g.pack, "item.rimecap")
+    let stones = sim.count_of(g.pack, "item.chapel_stone")
+    let shards = sim.count_of(g.pack, "item.ward_shard")
+    let lit = g.journey.lit
+    let d = g.journey.district
+    g.k.ui.open("diegetic book", ui.Area { anchor: .Fill })
+    g.k.ui.under { c =>
+        c.rect(ui.rect(0.0, 0.0, uw, uh), ui.Paint { fill: ui.rgba(0x030408, 0.58) })
+        // Stitched dark calfskin leather cover beneath the open parchment spread.
+        c.shadow(book.shift(0.0, 8.0), 8.0, 28.0, ui.rgba(0x010103, 0.86))
+        c.rect(book, ui.Paint { fill: ui.rgb(0x2c1b12), fill2: .Some(ui.rgb(0x1b100a)), border: 2.0, border_color: ui.rgb(0x6e4a2b), radius: 8.0 })
+        // Left & right aged parchment pages + dark central spine crease.
+        draw_parchment_card(mut c, tex, left_p, ui.rgb(0xfaf0dc))
+        draw_parchment_card(mut c, tex, right_p, ui.rgb(0xf4e6ca))
+        c.rect(ui.rect(book.cx() - 10.0, book.y + 12.0, 10.0, bh - 24.0), ui.Paint { fill: ui.rgba(0x180e07, 0.0), fill2: .Some(ui.rgba(0x180e07, 0.42)), angle: 0.0 })
+        c.rect(ui.rect(book.cx(), book.y + 12.0, 10.0, bh - 24.0), ui.Paint { fill: ui.rgba(0x180e07, 0.42), fill2: .Some(ui.rgba(0x180e07, 0.0)), angle: 0.0 })
+
+        let ink = ui.rgb(0x26170d)
+        let sepia = ui.rgb(0x5c3c22)
+        let accent = ui.rgb(0x882419)
+        let h_st = ui.TextStyle { font, size: 20.0, color: ink, align: .Center, upper: true, spacing: 0.08 }
+        let sec_st = ui.TextStyle { font, size: 15.0, color: accent, align: .Left, upper: true, spacing: 0.06 }
+        let body_st = ui.TextStyle { font: ui.SERIF, size: 14.5, color: ink, align: .Left, spacing: 0.02 }
+        let sub_st = ui.TextStyle { font: ui.SERIF, size: 13.0, color: sepia, align: .Left, spacing: 0.02 }
+
+        // Left page: inscribed words (Spellbook) or field notes (Journal).
+        c.text(if is_spell { "The Holding" } else { "Field Journal" }, left_p.x + 20.0, left_p.y + 26.0, h_st, left_p.w - 40.0)
+        c.rect(ui.rect(left_p.x + 28.0, left_p.y + 56.0, left_p.w - 56.0, 1.0), ui.Paint { fill: sepia.alpha(0.40) })
+        let y = left_p.y + 72.0
+        if is_spell {
+            if spells.rows.len() == 0 {
+                c.text(spells.note, left_p.x + 28.0, y, body_st, left_p.w - 56.0)
+            } else {
+                for row in spells.rows {
+                    if y > left_p.bottom() - 78.0 { break }
+                    c.text("${row.word}  ·  ${row.grammar}", left_p.x + 28.0, y, sec_st, left_p.w - 56.0)
+                    c.text(row.meaning, left_p.x + 28.0, y + 20.0, body_st, left_p.w - 56.0)
+                    c.text("${row.cast}  (${row.station})", left_p.x + 28.0, y + 40.0, sub_st, left_p.w - 56.0)
+                    y += 72.0
+                }
+            }
+        } else {
+            if journal.rows.len() == 0 {
+                c.text(journal.note, left_p.x + 28.0, y, body_st, left_p.w - 56.0)
+            } else {
+                for row in journal.rows {
+                    if y > left_p.bottom() - 92.0 { break }
+                    c.text(row.title, left_p.x + 28.0, y, sec_st, left_p.w - 56.0)
+                    c.text(row.body, left_p.x + 28.0, y + 20.0, body_st, left_p.w - 56.0)
+                    y += 86.0
+                }
+            }
+        }
+
+        // Right page: Courier's satchel tally & Orravel restoration ledger.
+        c.text("Satchel & Ledger", right_p.x + 20.0, right_p.y + 26.0, h_st, right_p.w - 40.0)
+        c.rect(ui.rect(right_p.x + 28.0, right_p.y + 56.0, right_p.w - 56.0, 1.0), ui.Paint { fill: sepia.alpha(0.40) })
+        let ry = right_p.y + 74.0
+        c.text("Lantern oil  ·  ${oil}", right_p.x + 30.0, ry, body_st, right_p.w - 60.0)
+        c.text("Emberroot  ·  ${roots}", right_p.x + 30.0, ry + 26.0, body_st, right_p.w - 60.0)
+        c.text("Rimecap  ·  ${rime}", right_p.x + 30.0, ry + 52.0, body_st, right_p.w - 60.0)
+        c.text("Carved stone (Nereth)  ·  ${stones}", right_p.x + 30.0, ry + 78.0, body_st, right_p.w - 60.0)
+        if shards > 0 { c.text("Keeper's ward shard  ·  ${shards}", right_p.x + 30.0, ry + 104.0, body_st, right_p.w - 60.0) }
+        c.rect(ui.rect(right_p.x + 28.0, ry + 142.0, right_p.w - 56.0, 1.0), ui.Paint { fill: sepia.alpha(0.32) })
+        c.text("Orravel Quarters", right_p.x + 30.0, ry + 158.0, sec_st, right_p.w - 60.0)
+        let marks: [(str, bool)] = [
+            ("Hearth & South Arch", lit),
+            ("I.  East Street & Forge", d >= 1),
+            ("II. Guild & Arcane Quarter", d >= 2),
+            ("III. Manor, Chapel & Tower", d >= 3),
+        ]
+        for i in 0..marks.len() {
+            let (name, done) = marks[i]
+            let my = ry + 188.0 + i.to_f32() * 24.0
+            let mx = right_p.x + 35.0
+            let cy_d = my + 8.0
+            c.polygon([mx, cy_d - 4.0, mx + 4.0, cy_d, mx, cy_d + 4.0, mx - 4.0, cy_d], ui.Paint {
+                fill: if done { accent } else { ui.rgba(0x000000, 0.0) },
+                border: 1.2,
+                border_color: if done { accent } else { sepia.alpha(0.65) },
+            })
+            c.text(name, right_p.x + 48.0, my, if done { body_st } else { sub_st }, right_p.w - 78.0)
+        }
+        draw_wax_seal(mut c, right_p.right() - 48.0, right_p.bottom() - 46.0, 15.0, 0.35)
+        c.text(if is_spell { "B or Esc · Close Grimoire" } else { "N or Esc · Close Journal" }, left_p.x + 28.0, left_p.bottom() - 34.0, sub_st, 0.0)
+    }
+    g.k.ui.close()
+}
+
+fn Game.note_near(g: Game) -> Option<u64> {
+    if !g.in_court || !g.village || g.underground { return .None }
+    for i in 0..NOTE_SITES.len() {
+        if g.court.find(NOTE_SITES[i]) is .Some(at) {
+            if at.distance(g.hero.body.pos) < 1.95 { return .Some(i) }
+        }
+    }
+    .None
+}
+
+// Full-screen nocturnal loading veil: eliminates any blank sky-blue freeze
+// while scenes stream asynchronously in small frame slices.
+fn draw_loading_screen(mut u: ui.Ui, time: f32, title: str, detail: str, display_font: u32, still: bool) {
+    let uw = u.w
+    let uh = u.h
+    let t_str = title.clone()
+    let d_str = detail.clone()
+    u.open("loading_veil", ui.Area { anchor: .Fill })
+    u.under { c =>
+        c.rect(ui.rect(0.0, 0.0, uw, uh), ui.Paint {
+            fill: ui.rgb(0x06080f),
+            fill2: .Some(ui.rgb(0x0f1624)),
+        })
+        if !still {
+            for e in 0..12u32 {
+                let ef = e.to_f32()
+                let ex = ((ef * 0.173 + time * (0.018 + (ef % 3.0) * 0.006)).fract()) * uw
+                let ey = uh - ((ef * 0.251 + time * (0.036 + (ef % 4.0) * 0.009)).fract()) * uh
+                let pulse = 0.35 + 0.65 * (time * 2.6 + ef * 1.4).sin().abs()
+                let r = 1.5 + (ef % 3.0) * 0.65
+                c.circle(ex, ey, r * 2.8, ui.Paint { fill: ui.rgba(0xe8963e, 0.14 * pulse) })
+                c.circle(ex, ey, r, ui.Paint { fill: ui.rgba(0xffd794, 0.70 * pulse) })
+            }
+        }
+        let cx = uw * 0.5
+        let cy = uh * 0.5
+        let pulse = if still { 0.85 } else { 0.65 + 0.35 * (time * 2.4).sin() }
+        draw_wax_seal(mut c, cx, cy - 62.0, 15.0, pulse)
+        let title_st = ui.TextStyle {
+            font: display_font,
+            size: 30.0,
+            color: ui.rgb(0xf4e7cc),
+            align: .Center,
+            upper: true,
+            spacing: 0.14,
+            outline: 1.4,
+            outline_color: ui.rgba(0x04050a, 0.9),
+        }
+        c.text(t_str, 0.0, cy - 22.0, title_st, uw)
+        let rw = std.f32.min(uw * 0.34, 340.0)
+        let rx = cx - rw * 0.5
+        let ry = cy + 26.0
+        c.rect(ui.rect(rx, ry - 0.75, rw, 1.5), ui.Paint { fill: ui.rgba(0xc89a4d, 0.30) })
+        let sweep = if still { 0.5 } else { 0.5 + 0.44 * (time * 1.75).sin() }
+        let gx = rx + rw * sweep
+        let g0 = (gx - 42.0).max(rx)
+        let g1 = (gx + 42.0).min(rx + rw)
+        c.rect(ui.rect(g0, ry - 1.1, g1 - g0, 2.2), ui.Paint { fill: ui.rgb(0xf2ba62).alpha(0.92) })
+        c.circle(gx, ry, 3.5, ui.Paint { fill: ui.rgb(0xffe2a6) })
+
+        let det_st = ui.TextStyle {
+            font: ui.SERIF,
+            size: 14.5,
+            color: ui.rgba(0xd2c3a6, 0.78),
+            align: .Center,
+        }
+        c.text(d_str, 0.0, cy + 44.0, det_st, uw)
+    }
+    u.close()
+}
+
+// Replace flat top-right HUD banners with world-projected thoughts, tactile
+// brass object tokens, and cinematic engraved titles.
+fn Game.draw_diegetic_hud(mut g: Game) needs { rhi.Host } {
+    if !g.k.playing() || g.reading() { return }
+    let t = g.k.ticks.to_f32() * kit.TICK
+    let view = g.k.view
+    let j = g.journey
+
+    // 1. Opening fly-around shots: engraved gold-leaf place title, zero navy box.
+    if g.story && j.shot != .None {
+        let place = if j.shot == .Road { "The South Road" } else if j.age < 380 { "Orravel" } else { "Nereth" }
+        let font = g.k.ui.canvas.face("starry")
+        draw_cinematic_title(mut g.k.ui, place, font, t)
+        return
+    }
+
+    // 2. Tactile hammered-brass world key tokens hovering directly over nearby objects.
+    if g.in_court && g.village {
+        if g.note_near() is .Some(ni) {
+            if g.court.find(NOTE_SITES[ni]) is .Some(at) {
+                draw_world_token(mut g.k.ui, view, at.add(math.Vec3.Y.scale(0.55)), "E", "Read", t)
+            }
+        }
+        if g.story {
+            if g.root_near() is .Some(ri) {
+                if g.court.find(ROOT_SITES[ri]) is .Some(at) {
+                    draw_world_token(mut g.k.ui, view, at.add(math.Vec3.Y.scale(0.75)), "E", "Gather", t)
+                }
+            }
+            if g.by_arch() && j.district < 3 && sim.count_of(g.pack, "item.chapel_stone") > 0 {
+                if g.court.find("ward_arch") is .Some(at) {
+                    draw_world_token(mut g.k.ui, view, at.add(math.Vec3.Y.scale(1.65)), "E", "Restore", t)
+                }
+            }
+            if !j.lit && g.npc_gallery.facts.met_maren && g.by_hearth() {
+                if g.court.find("hearth_anchor") is .Some(at) {
+                    if g.pack.known_count == 0 && sim.count_of(g.pack, "item.emberroot") > 0 {
+                        draw_world_token(mut g.k.ui, view, at.add(math.Vec3.Y.scale(0.95)), "K", "Inscribe ASH", t)
+                    } else if g.pack.known_count > 0 {
+                        draw_world_token(mut g.k.ui, view, at.add(math.Vec3.Y.scale(0.95)), "L", "Kindle", t)
+                    }
+                }
+            }
+            for bi in 0..BOX_SITES.len() {
+                if !j.broken[bi] && j.lit && g.underground == (bi == 1) {
+                    if g.court.find(BOX_SITES[bi]) is .Some(at) {
+                        if at.distance(g.hero.body.pos) < 2.2 {
+                            draw_world_token(mut g.k.ui, view, at.add(math.Vec3.Y.scale(0.90)), "J", "Break", t)
+                        }
+                    }
+                }
+            }
+        }
+        if g.at_village_gate() {
+            if g.court.find("dungeon_gate") is .Some(at) {
+                draw_world_token(mut g.k.ui, view, at.add(math.Vec3.Y.scale(1.5)), "E", if !g.story || j.lit { "Enter Nereth" } else { "Cold Seal" }, t)
+            }
+        }
+        if !g.underground {
+            if g.npc_gallery.near(g.court, g.hero.body.pos) is .Some(i) {
+                let npc = g.npc_gallery.people[i]
+                draw_world_token(mut g.k.ui, view, npc.spec.at.add(math.Vec3.Y.scale(npc.actor.height() + 0.25)), "T", npc.spec.label, t)
+            }
+        }
+    } else if !g.in_court {
+        if g.village && g.room_at == 0 && g.at_narthex_exit() {
+            draw_world_token(mut g.k.ui, view, g.hero.body.pos.add(math.Vec3.Y.scale(1.7)), "E", "Return", t)
+        }
+    }
+
+    // 3. Transient action feedback whispered softly at the bottom edge — never stuck over Ash's head.
+    if g.notice_ticks > 0 {
+        draw_whisper(mut g.k.ui, g.notice, g.notice_ticks)
+    }
+}

@@ -223,6 +223,72 @@ test "courier walks cleanly through every village building doorway" {
         if cbody.pos.y < -0.15 {
             issues.push("cellar ascent failed final=(${cbody.pos.x},${cbody.pos.y},${cbody.pos.z})")
         }
+        // Verify terrain never pokes into the subterranean cellar chamber floor (y=-2.40).
+        for sx in 0..=4i32 {
+            for sz in 0..=3i32 {
+                let cx = cpos.x - 2.6 + sx.to_f32() * 0.75
+                let cz = cpos.z - 1.6 + sz.to_f32() * 1.05
+                let ch = g.height(cx, cz)
+                if ch > -2.35 {
+                    issues.push("terrain pokes into cellar chamber at (${cx},${cz}): h=${ch}")
+                }
+            }
+        }
         assert std.text.join(issues, "; ") == ""
     }
+}
+
+test "every non-ruined village building passes town stair and room reachability checks" {
+    let specs: [(str, town.House, math.Vec3, f32)] = [
+        ("west_cottage", town.House { kind: "cottage", style: "timber", seed: 37, storeys: 1 }, math.Vec3.new(-8.0, 0.0, 9.0), 90.0),
+        ("east_cottage", town.House { kind: "house", style: "nordic", seed: 29, storeys: 2 }, math.Vec3.new(9.4, 0.0, 8.6), -90.0),
+        ("west_longhouse", town.House { kind: "cottage", style: "colonial", seed: 11, storeys: 1 }, math.Vec3.new(-7.4, 0.0, 0.8), 90.0),
+        ("workshop", town.House { kind: "cottage", style: "stone", seed: 8, storeys: 1 }, math.Vec3.new(7.4, 0.0, -0.8), -90.0),
+        ("adventurers_guild", town.House { kind: "inn", style: "timber", seed: 52, storeys: 2 }, math.Vec3.new(-17.2, 0.0, 21.6), 180.0),
+        ("magic_shop", town.House { kind: "shop", style: "alpine", seed: 64, storeys: 2 }, math.Vec3.new(-16.6, 0.0, 10.2), 0.0),
+        ("old_chapel", town.House { kind: "chapel", style: "stone", seed: 108 }, math.Vec3.new(-16.4, 0.0, 34.4), 180.0),
+        ("town_forge", town.House { kind: "smithy", style: "stone", seed: 19, storeys: 1 }, math.Vec3.new(19.2, 0.0, 10.2), 0.0),
+        ("town_barn", town.House { kind: "barn", style: "timber", seed: 44, storeys: 1 }, math.Vec3.new(7.8, 0.0, 23.6), 180.0),
+        ("east_manor", town.House { kind: "hall", style: "brick", seed: 83, storeys: 2 }, math.Vec3.new(21.0, 0.0, 23.2), 180.0),
+        ("watch_tower", town.House { kind: "tower", style: "stone", seed: 121 }, math.Vec3.new(17.4, 0.0, 32.8), 180.0),
+        ("worn_shack", town.House { kind: "cottage", style: "timber", seed: 71, storeys: 1, ruined: 0.26 }, math.Vec3.new(-7.6, 0.0, 32.2), 90.0),
+        ("ruined_shack", town.House { kind: "cottage", style: "stone", seed: 94, storeys: 1, ruined: 0.52 }, math.Vec3.new(7.8, 0.0, 32.4), -90.0),
+    ]
+    let problems: Vec<str> = []
+    let boxes: Vec<(str, f32, f32, f32, f32)> = []
+    for (name, spec, pos, yaw_deg) in specs {
+        let built = spec.build()
+        if spec.ruined == 0.0 {
+            for msg in built.check(.None) { problems.push("${name}: ${msg}") }
+        }
+        let q = math.Quat.from_rotation_y(yaw_deg * std.f32.PI / 180.0)
+        let (x0, z0, x1, z1) = (1.0e9f32, 1.0e9f32, -1.0e9f32, -1.0e9f32)
+        for sol in built.solids {
+            let r = q.mul(sol.rot)
+            let p = pos.add(q.mul_vec3(sol.pos))
+            let ax = r.mul_vec3(math.Vec3.new(sol.half.x, 0.0, 0.0))
+            let az = r.mul_vec3(math.Vec3.new(0.0, 0.0, sol.half.z))
+            let ex = ax.x.abs() + az.x.abs()
+            let ez = ax.z.abs() + az.z.abs()
+            x0 = x0.min(p.x - ex); x1 = x1.max(p.x + ex)
+            z0 = z0.min(p.z - ez); z1 = z1.max(p.z + ez)
+        }
+        boxes.push((name.clone(), x0, z0, x1, z1))
+    }
+    let summary: Vec<str> = []
+    for (n, x0, z0, x1, z1) in boxes {
+        summary.push("${n}: x[${(x0*10.0).round()/10.0}..${(x1*10.0).round()/10.0}] z[${(z0*10.0).round()/10.0}..${(z1*10.0).round()/10.0}] (${((x1-x0)*10.0).round()/10.0}x${((z1-z0)*10.0).round()/10.0})")
+    }
+    for i in 0..boxes.len() {
+        for j in (i + 1)..boxes.len() {
+            let (a, ax0, az0, ax1, az1) = boxes[i]
+            let (b, bx0, bz0, bx1, bz1) = boxes[j]
+            let ox = ax1.min(bx1) - ax0.max(bx0)
+            let oz = az1.min(bz1) - az0.max(bz0)
+            if ox > -0.6 && oz > -0.6 {
+                problems.push("OVERLAP ${a} vs ${b} (ox=${(ox*10.0).round()/10.0}, oz=${(oz*10.0).round()/10.0})")
+            }
+        }
+    }
+    assert std.text.join(problems, "\n") == ""
 }

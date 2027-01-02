@@ -34,6 +34,10 @@ pub struct Game {
     shot_kind: str = ""
     warm_step: u32 = 0
     warmed_models: bool = false
+    reveal_radius: f32 = 2.2
+    underground: bool = false
+    underground_greens: SceneGreens = SceneGreens {}
+    underground_air: Vec<sky.Sky> = []
     goblin: Goblin
     court_raider: phys.Character
     guard_ticks: u32 = 0
@@ -50,6 +54,11 @@ pub struct Game {
     notice: str = ""
     notice_ticks: u32 = 0
     screens: kit.Screens = kit.Screens {}
+    paper: DiegeticPaper = DiegeticPaper {}
+    intro: IntroSlides = IntroSlides {}
+    water: WaterState = WaterState {}
+    gallery_loaded: bool = false
+    load_clock: f32 = 0.0
     camera: CourtCamera = CourtCamera {}
     camera_open: bool = false
     // The crypt walk: the staged rooms in graph order, the room the player
@@ -59,6 +68,8 @@ pub struct Game {
     room_at: u32 = 0
     in_court: bool = true
     village: bool = false // surface world, not the training court
+    story: bool = false
+    journey: Journey = Journey {}
     surface_greens: SceneGreens = SceneGreens {}
     room: kit.Level
     title: TitleStage
@@ -66,48 +77,46 @@ pub struct Game {
     rest_at: u32 = 0  // ticks since the pools last rested
 }
 
-// Import the same asset in the game and in the movement tests. Keep the
+// Import the same modular asset in the game and in the movement tests. Keep the
 // procedural recipe available as a diagnostic fallback on missing assets.
 fn ash(bytes: [u8]) -> cast.Cast fails { gltf.Error, cast.Bad } {
     ash_outfit(bytes, false)?
 }
 
 fn ash_outfit(bytes: [u8], mantle: bool) -> cast.Cast fails { gltf.Error, cast.Bad } {
-    let mesh = gltf.read(bytes, gltf.Options {})?.model
-    if !mantle {
-        for i in 0..mesh.nodes.len() {
-            let index = mesh.nodes[i].mesh
-            if index >= 0 {
-                let slot = mesh.meshes[index.to_u64()].material
-                if mesh.material_name(slot.to_u64()).starts_with("Mantle") { mesh.nodes[i].mesh = -1 }
-            }
-        }
-    }
-    let character = cast.adopt(mesh, "Ash", cast.Adopt { height: 1.68, map: "skin = auto\nrobe = none" })?
-    character.cast
+    adopt_character(bytes, courier_profile(mantle))?
 }
 
-fn player(mut k: kit.Kit, mut court: kit.Level) -> (kit.Hero, Vec<kit.Actor>) needs { rhi.Host, plat.Plat } {
+fn player(mut k: kit.Kit, mut court: kit.Level, story: bool) -> (kit.Hero, Vec<kit.Actor>, Option<kit.Actor>) needs { rhi.Host, plat.Plat } {
     if app.env("COURT_CLASSIC").is_none() {
         if app.load_now(k.path("ash.glb")) is .Some(bytes) {
-            let imported: Option<cast.Cast> = try ash(bytes)
+            let primary = if story { road_profile() } else { courier_profile(false) }
+            let imported: Option<cast.Cast> = try adopt_character(bytes, primary)
             if imported is .Some(model) {
                 let hero = kit.Hero.new(mut k, mut court.world, anim.HumanDesc { height: 1.68, detail: 0 }, math.Vec3.ZERO, 0.0)
                 hero.look = kit.Actor.dress(mut k.batch, move model)
-                let dressed: Option<cast.Cast> = try ash_outfit(bytes, true)
+                let title_opt: Option<kit.Actor> = if story {
+                    let t_cast: Option<cast.Cast> = try adopt_character(bytes, courier_profile(false))
+                    if t_cast is .Some(tm) { .Some(kit.Actor.dress(mut k.batch, move tm)) } else { .None }
+                } else { .None }
+                let dressed: Option<cast.Cast> = try adopt_character(bytes, courier_profile(true))
                 if dressed is .Some(other) {
                     let cape = kit.Actor.dress(mut k.batch, move other)
                     cape.hold(1.0, 1.0)
-                    app.log("Ash: fitted courier and mantle loaded")
-                    return (hero, [cape])
+                    app.log(if story { "Ash: sculpted wayfarer road outfit and courier mantle loaded" } else { "Ash: fitted courier and mantle loaded" })
+                    return (hero, [cape], title_opt)
                 }
                 app.log("Ash: failed to load mantle")
-                return (hero, [])
+                return (hero, [], title_opt)
             }
         }
-        app.log("Ash: failed to load ash.glb, using the classic courier")
+        app.log("Ash: failed to load ash.glb, using fallback recipe")
     }
-    (kit.Hero.cast(mut k, mut court.world, "courier", courier(), math.Vec3.ZERO, 0.0), [])
+    if story {
+        (kit.Hero.cast(mut k, mut court.world, "courier", road_clothes(), math.Vec3.ZERO, 0.0), [], .None)
+    } else {
+        (kit.Hero.cast(mut k, mut court.world, "courier", courier(), math.Vec3.ZERO, 0.0), [], .None)
+    }
 }
 
 fn courier() -> cast.Options {
@@ -171,7 +180,30 @@ title_glow 0.35
 sound soft low felt tap
 """
 
+// Enable all shader parts used by No Origin and Bones' VFX/frame subsystems
+// before Kit.open() creates pipelines. Calling rhi.more() or rhi.part() after
+// Kit.open() forces native shaders to recompile lazily mid-gameplay (stutter).
+fn prewarm_shaders() needs { rhi.Host } {
+    rhi.more()
+    for p in [
+        "sunlit", "lamplist", "ambient", "lamps", "haze", "clouds",
+        "lampshade", "occlusion", "wet", "roofs", "cracks", "hues", "airfog",
+    ] { rhi.part(p) }
+    // Pre-join all VFX look parts AOT: natively Vfx.join_looks() enables all
+    // LOOK_PARTS on the 2nd distinct effect, which would otherwise trigger a
+    // full VFX shader recompile mid-game.
+    for p in [
+        "lookany", "lookfade",
+        "lookb", "lookd", "looke", "lookf", "lookg", "lookh", "looki", "lookj",
+        "lookk", "lookl", "lookm", "lookn", "looko", "lookp", "lookq", "lookr",
+        "looks", "lookt", "lookx", "looky", "lookz", "lookzc", "lookplain", "lookown",
+    ] { rhi.part(p) }
+}
+
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
+    // Must precede Kit.open() so Frame, Batch, Vfx, Pools, and cel.wgsl are
+    // compiled once ahead of time with every required part already active.
+    prewarm_shaders()
     let k = kit.Kit.open(kit.KitDesc {
         title: "No Origin", tagline: "A word kept lit.", assets: "games/no_origin/assets", theme: NO_ORIGIN_THEME
         style: "cel steps=3 line=1.50 inner=0.72 soft=0.025 relief=0.86 calm=0.9 glow=0 creases=0.62 glint=0.52 rim=0.34 air=0.72 swell=0.35 pulse=60 tones=1 ink=#0b0912 warm=#d4e3fa cool=#6a7ea8"
@@ -180,6 +212,14 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     })
     k.desc.ears = .Subject
     k.shadows = 36.0
+    k.frame.post.soft_sun = true
+    k.frame.post.bloom = 0.08
+    k.frame.post.bloom_spread = 0.72
+    k.frame.post.contrast = 1.06
+    k.frame.post.saturation = 1.12
+    k.frame.post.vignette = 0.22
+    k.frame.post.motion_blur = if k.settings.access.reduced_motion { 0.0 } else { 0.24 }
+    k.env.wetness = 0.20
     k.bind("run", "Run", app.KEY_LSHIFT, kit.PAD_A)
     k.bind("dodge", "Dodge", app.KEY_SPACE, kit.PAD_B)
     k.bind("climb", "Climb ledge", app.KEY_Q, 0xffffffffu32)
@@ -202,11 +242,6 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.settings.extras.push(ui.Extra { group: "Audio", name: "footsteps", label: "Footstep volume (%)", value: 35.0, hi: 100.0, step: 5.0 })
     k.hits(COURT_HITS)
     k.ready()
-    // Compile contact, shaped lamps, mirrors and decals before the first picture
-    // so the first swing or lantern does not hitch while those parts join.
-    // Do not call rhi.reads_depth() unconditionally: forcing a full MSAA depth
-    // copy every frame stalls tile GPUs even when no effect needs scene depth.
-    rhi.more()
     let camera = CourtCamera {}
     if !k.agent.on { let _ = logic.load(CAMERA_SLOT, mut camera) }
     camera.limit()
@@ -216,19 +251,21 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     // village launch for deterministic route testing.
     let village = village_mode(app.env("NOORIGIN_VILLAGE").is_some(), app.env("KIT_MENU").is_some(), app.env("COURT_CAST").is_some() || app.env("NOORIGIN_COURT").is_some())
     let slice = !k.agent.on && !k.app.headless
-    let court = kit.Level.open(k, if village { "orravel" } else { "court" })
-    if slice { court.pieces = .Some(12.0) }
+    let story = village && app.env("NOORIGIN_SANDBOX").is_none()
+    let court = if story { kit.Level.open_with(k, "orravel", town_changes(0)) }
+        else { kit.Level.open(k, if village { "orravel" } else { "court" }) }
+    if slice { court.pieces = .Some(5.0) }
     // The descent: the standard way down until the owner decides the seed
     // (CHECKLIST). crypt_walk is the content's; the game only opens it.
     let walk = content.crypt_walk(content.route_for_seed(0))
     let first: str = walk[0].clone()
     let room = kit.Level.open(k, first[5..])
-    if slice { room.pieces = .Some(12.0) }
-    let (hero, alternate) = player(mut k, mut court)
+    if slice { room.pieces = .Some(5.0) }
+    let (hero, alternate, title_override) = player(mut k, mut court, story)
     hero.body.d.accel = 30.0
     hero.body.d.step = 0.44
     hero.look.behind = .Nothing
-    hero.look.hold(1.0, 1.0)
+    if story { hero.look.hold(0.0, 0.0) } else { hero.look.hold(1.0, 1.0) }
     let moves = CourierMotion.new(hero.look.rig)
     // The village never has the test raider or its collision capsule. Keep
     // the debug actor in an isolated temporary world, not the player's land.
@@ -238,17 +275,48 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     } else { Goblin.spawn_in(mut k, mut court.world, math.Vec3.new(-4.4, 0.14, -3.6), 0.65) }
     let trail = Trail.new(mut k)
     let live_mantle = LiveMantle.new(mut k)
-    let npc_gallery = NpcGallery.open(mut k, village)
+    // Defer NPC GLB loading out of init() on interactive launches so Frame 1
+    // paints immediately with our dark loading veil instead of blocking on startup.
+    let gallery_loaded = !slice
+    let npc_gallery = if gallery_loaded { NpcGallery.open(mut k, village) } else { NpcGallery { village } }
     let ice = RoomIce.new(mut k)
-    let title_actor = hero.look.clone()
+    let title_actor = title_override ?? hero.look.clone()
     title_actor.hold(0.0,0.8)
     let title_level = kit.Level.open(k,"wayside_title")
-    if slice { title_level.pieces = .Some(12.0) }
+    if slice { title_level.pieces = .Some(5.0) }
     let title = TitleStage { level: title_level, actor: title_actor }
-    Game { village, title, k, trail, live_mantle, npc_gallery, ice, court, room, walk, court_body: hero.body, hero, alternate, court_raider: goblin.body, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
+    let intro = IntroSlides {}
+    if app.env("NOORIGIN_INTRO").is_some() {
+        intro.hold_full = true
+        intro.begin()
+        k.lay_aside(true)
+    }
+    Game { village, story, title, k, trail, live_mantle, npc_gallery, gallery_loaded, intro, ice, court, room, walk, court_body: hero.body, hero, alternate, court_raider: goblin.body, goblin, camera, moves, trace_motion: app.env("COURIER_TRACE").is_some() }
+}
+
+fn Game.set_underground(mut g: Game, on: bool) needs { rhi.Host } {
+    if g.underground == on { return }
+    g.underground = on
+    g.underground_greens.swap(mut g.k)
+    std.mem.swap(mut g.underground_air, mut g.k.air)
+    if on {
+        g.k.fx.clear()
+        g.beacon_flames = BeaconFlames {}
+        g.k.pools.set([])
+        g.k.desc.sky = false
+        g.k.env.zenith = math.Vec3.new(0.008, 0.010, 0.015)
+        g.k.env.horizon = math.Vec3.new(0.010, 0.012, 0.018)
+        g.k.env.ground = math.Vec3.new(0.006, 0.008, 0.012)
+        g.k.env.fog_density = 0.0
+        g.k.env.wetness = 0.0
+    } else {
+        g.k.desc.sky = true
+        g.k.env.wetness = 0.20
+    }
 }
 
 fn Game.reset(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    g.set_underground(false)
     // Restart from a crypt is a new surface round too, even without title.
     if !g.in_court {
         g.surface_greens.swap(mut g.k)
@@ -261,9 +329,17 @@ fn Game.reset(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.contacts = Contacts {}
         g.k.frame.cut()
     }
+    if g.story {
+        if g.journey.district > 0 { let _ = g.court.edit(mut g.k,"restart",town_changes(0)) }
+        g.journey = Journey { shot: .Road }
+        g.weapon = UNARMED
+        g.hero.look.hold(0.0,0.0)
+        g.k.fx.clear()
+        g.beacon_flames = BeaconFlames {}
+    }
     g.court.reset()
     g.hero.body = g.court_body
-    g.hero.spawn(mut g.court, "player")
+    g.hero.spawn(mut g.court, if g.story { "road" } else { "player" })
     g.npc_gallery.anchor_village(mut g.court)
     g.strike = motion.Strike {}
     let (windup, active, recovery) = weapon_tune(g.weapon)
@@ -284,10 +360,11 @@ fn Game.reset(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     g.flash = 0
     g.grimoire = 0
     g.grimoire_seen = false
-    g.pack = sim.new_pack()
+    g.pack = if g.story { roadside_pack() } else { sim.new_pack() }
     g.spell = "spell.cinder_bolt"
     g.notice = ""
     g.notice_ticks = 0
+    g.close_paper()
     g.in_court = true
     g.room_at = 0
 }
@@ -327,6 +404,10 @@ fn Game.gather(mut g: Game) {
 }
 
 fn Game.inscribe(mut g: Game) {
+    if g.story && !g.journey.lit && (!g.npc_gallery.facts.met_maren || !g.by_hearth()) {
+        g.notice_at("Ask Maren about the cold hearth. Inscribe beside the stones.", 130)
+        return
+    }
     // The next blueprint the pack can pay for, in the table's order: the
     // hearth teaches Cinder Bolt first; gathered rimecap buys Rime Bolt
     // next. A recipe already inscribed is not paid for twice.
@@ -341,7 +422,7 @@ fn Game.inscribe(mut g: Game) {
     }
     if sim.craft(mut g.pack, recipe) {
         let spell = content.recipe_spell(recipe)
-        let _ = sim.learn(mut g.pack, content.spell_knowledge(spell))
+        if !g.story || g.journey.lit { let _ = sim.learn(mut g.pack, content.spell_knowledge(spell)) }
         let stage = sim.ward_refresh(mut g.pack)
         // The notice speaks in the spellbook's generated voice: the page is
         // read from the tables, so grammar, word and meaning never drift.
@@ -350,7 +431,9 @@ fn Game.inscribe(mut g: Game) {
         let at = g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0))
         g.original_audio("spell_learn", at, "inscribe")
         g.cast_sparks(at, spell)
-        if stage > 0 {
+        if g.story && !g.journey.lit {
+            g.notice_at("Cinder Bolt   ·   L   Kindle the hearth", 130)
+        } else if stage > 0 {
             g.original_audio("cinder_ward", at, "ward")
             g.k.burst_as("ward_seal", vfx.Place { pos: g.hero.body.pos.add(math.Vec3.Y.scale(0.04)), tint: spell_tint(spell) })
             g.notice_at("${inscribed} The ward warms a stage.", 240)
@@ -364,6 +447,10 @@ fn Game.inscribe(mut g: Game) {
 }
 
 fn Game.begin_cast(mut g: Game, aim: f32) {
+    if g.story && !g.journey.lit && !g.by_hearth() {
+        g.notice_at("Keep the last emberroot for the hearth.", 110)
+        return
+    }
     // L starts the windup. The reagent and focus leave on release, after the pose.
     let known: bool = false
     for i in 0..g.pack.known_count {
@@ -381,7 +468,10 @@ fn Game.begin_cast(mut g: Game, aim: f32) {
         return
     }
     g.pending_spell = g.spell.clone()
-    g.cast.press(ground(seq.heading(aim, 0.0)))
+    if g.story && !g.journey.lit {
+        let fire = g.court.find("hearth_anchor") ?? g.hero.body.pos
+        g.cast.press(ground(fire.sub(g.hero.body.pos).normalize_or_zero()))
+    } else { g.cast.press(ground(seq.heading(aim, 0.0))) }
 }
 
 fn Game.aim_point(g: Game, reach: f32) -> math.Vec3 {
@@ -400,7 +490,9 @@ fn Game.launch(mut g: Game, name: str, spell: str, reach: f32, speed: f32) {
     let from = g.muzzle()
     let to = g.aim_point(reach)
     let ahead = seq.heading(g.hero.yaw, 0.0)
-    if to.sub(from).dot(ahead) < 0.12 { to = from.add(ahead.scale(0.12)) }
+    if g.story && !g.journey.lit {
+        to = (g.court.find("hearth_anchor") ?? from).add(math.Vec3.Y.scale(0.46))
+    } else if to.sub(from).dot(ahead) < 0.12 { to = from.add(ahead.scale(0.12)) }
     to = if g.in_court { shot_end(g.court.world,from,to) } else { shot_end(g.room.world,from,to) }
     g.k.shoot(name, from, to, speed)
     let dist = from.distance(to)
@@ -468,6 +560,9 @@ fn Game.resolve_shot(mut g: Game) needs { plat.Plat } {
     if g.shot_left > 0 { return }
     g.shot_live = false
     let at = g.shot_to
+    if g.story && g.in_court && !g.journey.lit && g.shot_spell == "spell.cinder_bolt" {
+        g.kindle(at)
+    }
     if g.shot_kind == "arrow" {
         g.k.burst("club_hit", at)
     } else {
@@ -484,6 +579,7 @@ fn Game.resolve_shot(mut g: Game) needs { plat.Plat } {
 }
 
 fn Game.wear(mut g: Game, id: u32) {
+    if g.story && !g.journey.owns(id) { return }
     if id == g.weapon || id >= WEAPON_COUNT || g.moves.climb.active || g.strike.locked() || g.cast.locked() || g.dodge.active() { return }
     g.contacts.hero_hold.clear()
     g.moves.swap_pose = g.moves.current.clone()
@@ -499,13 +595,30 @@ fn Game.wear(mut g: Game, id: u32) {
     g.notice_at("The courier takes the ${name}.", 120)
 }
 
-fn Game.warm(mut g: Game) {
-    let total: u32 = content.FX_CUES.len().to_u32() + MAGIC_VISUAL_CUES.len().to_u32() + RAIDER_CUES.len().to_u32() + 10
+fn warm_total() -> u32 {
+    content.FX_CUES.len().to_u32() + MAGIC_VISUAL_CUES.len().to_u32() + RAIDER_CUES.len().to_u32() + 10
+}
+
+fn Game.warm_done(g: Game) -> bool {
+    g.warm_step >= warm_total() && g.warmed_models
+}
+
+fn Game.warm_models(mut g: Game) {
+    if g.warmed_models { return }
+    g.warmed_models = true
+    let hide = math.Mat4.from_translation(math.Vec3.new(200.0, -4.0, 200.0))
+    g.k.batch.push(g.trail.model, hide)
+    for file in ["staff.txt", "shortsword.txt", "greatsword.txt", "sword.txt", "shield.txt", "bow.txt", "wand.txt", "arrow.txt", "goblin_club.txt", "bowstring.txt", "lantern.txt", "lantern_dark.txt"] {
+        if g.court.model(file) is .Some(m) { g.k.batch.push(m, hide) }
+    }
+}
+
+fn Game.warm(mut g: Game, all_now: bool) {
+    let total = warm_total()
     if g.warm_step >= total { return }
     // Far off the court so looping donors never wash the opening picture.
-    // Spread warmup across frames during live play so clicking Begin does not hitch.
     let hide = math.Vec3.new(200.0, 0.4, 200.0)
-    let budget: u32 = if g.k.agent.on || g.k.app.headless { total } else { 4 }
+    let budget: u32 = if all_now || g.k.agent.on || g.k.app.headless { total } else { 12 }
     let shots = ["cinder_bolt", "rime_bolt", "shadow_bolt", "spore_mist", "arrow", "club_hit", "sword_slash", "cast_flash", "bolt_hit", "ward_seal"]
     let n_cues = content.FX_CUES.len().to_u32()
     let n_magic = MAGIC_VISUAL_CUES.len().to_u32()
@@ -558,6 +671,14 @@ fn Game.swap_word(mut g: Game) {
 // opens what the tables say is there.
 fn Game.descend(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.walk.len() == 0 { return }
+    if g.story && !g.journey.lit {
+        g.notice_at("The seal is cold. Light the hearth in Orravel.", 125)
+        return
+    }
+    if g.story && g.has_raider() && g.goblin.alive() {
+        g.notice_at("The thief bars your way.   J   Strike     Space   Dodge", 100)
+        return
+    }
     if g.village && g.in_court && !g.at_village_gate() {
         app.log("Village: gate out of reach")
         g.notice_at("Follow the forest path to the sealed cave door.", 160)
@@ -571,6 +692,7 @@ fn Game.descend(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     g.pending_spell = ""
     g.flash = 0
     if g.in_court {
+        g.set_underground(false)
         g.surface_greens.swap(mut g.k)
         g.in_court = false
         g.room_at = 0
@@ -598,12 +720,28 @@ fn Game.enter_room(mut g: Game) needs { plat.Plat } {
     if id == "room.narthex" { g.notice_at("A club scrapes the stone below.  Enter · Descend", 165) }
 }
 
-// The journal and the spellbook are windows over the generated pages: B and
-// N open them, a second press closes them, and an open window lays the round
-// aside. The pages are sim's; the views and the screens are no_origin's.
+fn Game.close_paper(mut g: Game) {
+    let was_open = g.paper.open_note.is_some() || g.paper.open_book != 0
+    g.paper.open_note = .None
+    g.paper.open_book = 0
+    if was_open && !g.dialogue_open() { g.k.lay_aside(false) }
+}
+
+// Open the tactile leather-bound Grimoire (B) or Field Journal (N) instead of
+// flat system panels, pausing movement and suppressing Kit's Escape menu while reading.
 fn Game.toggle_screen(mut g: Game, name: str) {
-    if g.screens.is_open(name) { g.screens.shut(mut g.k, name) }
-    else { g.screens.open(mut g.k, name) }
+    let want: u32 = if name == "spellbook" { 1 } else { 2 }
+    g.paper.open_note = .None
+    if g.paper.open_book == want {
+        g.paper.open_book = 0
+        if !g.dialogue_open() { g.k.lay_aside(false) }
+    } else {
+        g.paper.open_book = want
+        g.strike.clear_input()
+        g.dodge.clear_input()
+        g.cast.clear_input()
+        g.k.lay_aside(true)
+    }
 }
 
 // One cue: the table's donor, played where the courier stands. The court's fx
@@ -644,28 +782,40 @@ fn Game.point(mut g: Game) {
     if !click && g.aim is .None && !mouse_moved(i) { return }
     let (eye, ray) = g.k.pointer()
     if floor_aim(eye, ray, g.courier_at(g.k.alpha())) is .Some(yaw) { g.aim = .Some(yaw) }
-    if click && !g.moves.climb.active && !g.cast.locked() && !g.dodge.active() && !g.blocking { g.strike.press(ground(seq.heading(g.aim ?? g.hero.yaw, 0.0))) }
+    if click && g.weapon != UNARMED && !g.moves.climb.active && !g.cast.locked() && !g.dodge.active() && !g.blocking { g.strike.press(ground(seq.heading(g.aim ?? g.hero.yaw, 0.0))) }
 }
 
 fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.k.ticks == 1 { g.reset() }
+    if g.story && g.in_court && g.opening_tick() { return }
     if g.contacts.hero_hold.left > 0 { anim.to_world(g.hero.look.rig,g.moves.current,mut g.hero.look.world) }
     g.contacts.tick()
-    if !g.moves.climb.active && g.k.actions.pressed("cloak") {
+    if !g.story && !g.moves.climb.active && g.k.actions.pressed("cloak") {
         g.live_mantle.enabled = false
         g.live_mantle.sim.reset()
         g.change_fitted_cloak(!g.cloak)
     }
-    if !g.moves.climb.active && g.k.actions.pressed("live_mantle") { g.toggle_live_mantle() }
+    if !g.story && !g.moves.climb.active && g.k.actions.pressed("live_mantle") { g.toggle_live_mantle() }
     if !g.moves.climb.active && g.k.actions.pressed("grimoire") {
         g.grimoire_seen = true
         g.grimoire = (g.grimoire + 1) % 4
     }
     if g.k.actions.pressed("talk") && g.start_dialogue() { return }
     if !g.moves.climb.active && g.k.actions.pressed("gather") {
+        if g.note_near() is .Some(ni) {
+            g.paper.open_book = 0
+            g.paper.open_note = .Some(ni)
+            g.strike.clear_input()
+            g.dodge.clear_input()
+            g.cast.clear_input()
+            g.k.lay_aside(true)
+            g.original_audio("pickup_item", g.hero.body.pos)
+            return
+        }
         if g.village && g.in_court && g.at_village_gate() { return g.descend() }
         if g.village && !g.in_court && g.room_at == 0 && g.at_narthex_exit() { return g.return_surface() }
-        g.gather()
+        if g.story && !g.in_court && g.has_raider() && !g.goblin.alive() { return g.return_surface() }
+        if g.story && g.in_court { g.use_lane() } else { g.gather() }
     }
     if !g.moves.climb.active && g.k.actions.pressed("inscribe") { g.inscribe() }
     if !g.moves.climb.active && g.k.actions.pressed("swap") { g.swap_word() }
@@ -691,7 +841,7 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.contacts.hero_hold.clear()
         g.record_contact(ContactEvent { kind: .Roll, pos: g.hero.body.pos, dir: world(g.dodge.dir), surface: g.contact_surface(g.hero.body.ground_kind,g.hero.body.pos), target: 1 })
     }
-    if g.k.actions.pressed("strike") && !g.moves.climb.active && !g.dodge.active() && !g.cast.locked() && !g.blocking {
+    if g.weapon != UNARMED && g.k.actions.pressed("strike") && !g.moves.climb.active && !g.dodge.active() && !g.cast.locked() && !g.blocking {
         g.strike.press(ground(seq.heading(target, 0.0)))
     }
     if g.moves.link_left > 0 { g.moves.link_left -= 1 }
@@ -795,6 +945,7 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     }
     if g.strike.age == g.strike.windup {
         if weapon_melee(g.weapon) {
+            if g.story && g.in_court { g.break_box() }
             g.original_audio(if g.weapon == WEAPON_STAFF { "staff_swing_light" } else if g.weapon == WEAPON_GREAT { "blade_swing_heavy" } else { "blade_swing_light" },g.hero.body.pos)
             g.k.burst_as("sword_slash", vfx.Place { pos: g.weapon_point(edge_length(g.weapon)*0.86), dir: world(g.strike.facing) })
         } else if g.weapon == WEAPON_BOW {
@@ -846,25 +997,78 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
 pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     g.k.desc.taa = g.k.settings.extra("temporal_aa") > 0.5
     if !g.k.begin() { return }
-    // Under cel shading, crisp sun shadows skip per-pixel PCSS blocker search
-    // (sharper AND faster), while far cascades rest longer and AO runs at 1/9 rate.
-    g.k.frame.post.soft_sun = false
+    g.k.frame.post.soft_sun = true
     g.k.frame.post.shadow_rest = 2
-    if g.k.frame.post.ao_step < 3 { g.k.frame.post.ao_step = 3 }
-    if title_visible(g.k.menu, g.title.active || !g.court.ready) {
+    g.k.frame.post.ao_step = 2
+    g.k.frame.post.motion_blur = if g.k.settings.access.reduced_motion { 0.0 } else { 0.24 }
+    if title_visible(g.k.menu, g.title.active || (!g.court.ready && !g.intro.active)) {
         g.title_frame()
         return
     }
     if g.title.active { g.leave_title() }
+    // Animated storybook intro plays immediately on Begin while Orravel streams
+    // silently in 5ms slices behind the full-screen illustrated plates. Once
+    // loading + AOT warmup complete, it fades straight into the game.
+    if g.intro.active {
+        g.intro.stream_one(mut g.k)
+        if g.in_court && !g.court.ready {
+            if g.court.follow(mut g.k) {
+                if !g.gallery_loaded {
+                    g.gallery_loaded = true
+                    g.npc_gallery = NpcGallery.open(mut g.k, g.village)
+                }
+                g.reset()
+                g.k.frame.cut()
+            }
+        }
+        if g.court.ready {
+            if !g.gallery_loaded {
+                g.gallery_loaded = true
+                g.npc_gallery = NpcGallery.open(mut g.k, g.village)
+            }
+            g.warm(false)
+            g.warm_models()
+        }
+        let fully_ready = g.court.ready && g.gallery_loaded && g.warm_done()
+        let inp = g.k.app.input
+        let next = inp.hit(app.KEY_SPACE) || inp.hit(app.KEY_ENTER) || g.k.clicked()
+        let skip = inp.hit(app.KEY_ESCAPE)
+        if g.intro.advance_loading(g.k.app.dt, next, skip, fully_ready) {
+            g.k.lay_aside(false)
+            g.k.frame.cut()
+        }
+        if g.k.drawing() {
+            let display_font = g.k.ui.canvas.face("starry")
+            draw_intro_slides(mut g.k.ui, g.intro, display_font, g.k.settings.access.reduced_motion, fully_ready)
+            g.k.show()
+        }
+        return
+    }
     g.contacts.events.clear()
+    let was_reading = g.reading()
     g.dialogue_input()
+    if g.paper.open_note.is_some() || g.paper.open_book != 0 {
+        let inp = g.k.app.input
+        if inp.hit(app.KEY_ESCAPE) || (g.paper.open_note.is_some() && inp.hit(app.KEY_E)) || (g.paper.open_book == 1 && inp.hit(app.KEY_B)) || (g.paper.open_book == 2 && inp.hit(app.KEY_N)) {
+            g.close_paper()
+        }
+    }
+    let closed_reading = was_reading && !g.reading()
     if g.in_court {
-        if g.court.follow(mut g.k) { g.reset() }
+        if g.court.follow(mut g.k) {
+            if !g.gallery_loaded {
+                g.gallery_loaded = true
+                g.npc_gallery = NpcGallery.open(mut g.k, g.village)
+            }
+            g.reset()
+            g.k.frame.cut()
+        }
     } else if g.room.follow(mut g.k) {
         g.hero.spawn(mut g.room, "player")
         g.spawn_motion()
         if g.has_raider() { g.start_encounter() }
         g.cue("cue.descend", g.hero.body.pos.add(math.Vec3.new(0.0, 0.9, 0.0)))
+        g.k.frame.cut()
     }
     // Capture clicks once per frame, even if this picture has no physics tick.
     let ready = if g.in_court { g.court.ready } else { g.room.ready }
@@ -873,7 +1077,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.dodge.clear_input()
         g.cast.clear_input()
     }
-    else {
+    else if g.journey.shot == .None {
         let over_camera = g.camera_input()
         if !over_camera && !g.reading() && !g.k.ui.busy {
             let i = g.k.app.input
@@ -887,10 +1091,17 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             g.point()
         }
     }
-    if ready { g.warm() }
-    if ready { while g.k.tick() {
+    if ready {
+        if g.in_court && !g.gallery_loaded {
+            g.gallery_loaded = true
+            g.npc_gallery = NpcGallery.open(mut g.k, g.village)
+        }
+        g.warm(true)
+        g.warm_models()
+    }
+    if ready && !g.reading() && !closed_reading { while g.k.tick() {
         g.step()
-        if g.dialogue_open() || !g.in_court && !g.room.ready { break }
+        if g.dialogue_open() || g.reading() || !g.in_court && !g.room.ready { break }
     } }
     g.contact_audio()
     // Leave subtle temporary boot imprints on soft grass, earth, and gravel.
@@ -918,48 +1129,74 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     }
     let danger = g.has_raider() && g.goblin.alive() && g.goblin.body.pos.distance(g.hero.body.pos) < 4.0
     g.audio.sync(mut g.k, ready && g.k.playing(), g.in_court, danger)
+    if ready && g.in_court && g.village {
+        let fy = g.courier_at(g.k.alpha()).y
+        let at = g.hero.body.pos
+        let cellar = at.x > -10.0 && at.x < -1.4 && (at.z-22.2).abs() < 2.6
+        if !g.underground && cellar && fy < -0.65 { g.set_underground(true) }
+        else if g.underground && (!cellar || fy > -0.45) { g.set_underground(false) }
+    } else if g.underground {
+        g.set_underground(false)
+    }
     if g.in_court { g.film_courier(g.court.world) }
     else { g.film_courier(g.room.world) }
-    if ready {
+    if ready && g.journey.shot != .None {
+        g.opening_view()
+    } else if ready {
         if g.in_court { g.reveal_courier(g.court.world) }
         else { g.reveal_courier(g.room.world) }
     }
     if !g.k.drawing() { return }
     if !ready {
-        g.k.ui.panel("loading", ui.Area { anchor: .Center, w: .Px(320.0), pad: 20.0, gap: 8.0 })
-        g.k.ui.heading(if g.in_court && g.village { "Entering Orravel…" } else if g.in_court { "Entering Ward Court…" } else { "Descending…" }, true)
-        g.k.ui.small("Streaming world geometry and lights")
-        g.k.ui.close()
+        g.load_clock += g.k.app.dt.clamp(0.0, 0.05)
+        let display_font = g.k.ui.canvas.face("starry")
+        let title_str = if g.in_court && g.village { "Entering Orravel…" } else if g.in_court { "Entering Ward Court…" } else { "Unsealing Nereth…" }
+        let detail_str = if g.in_court && g.village { "Streaming pine ridge, hearth, and woodland tarn" } else { "Streaming stone chambers and ward lights" }
+        draw_loading_screen(mut g.k.ui, g.load_clock, title_str, detail_str, display_font, g.k.settings.access.reduced_motion)
         g.k.show()
         return
     }
     if g.in_court {
-        g.court.draw(mut g.k)
-        if g.village && g.courier_at(g.k.alpha()).y > -0.45 {
+        if g.underground {
+            // Subterranean floor isolation: hide the entire surface world
+            // (terrain, surface houses, roofs, grass, trees) so ONLY the
+            // underground cellar floor, walls, stairs, furnishings, and Ash
+            // render with zero surface occlusion.
             if g.court.find("cellar_anchor") is .Some(at) {
-                if g.court.model("orravel_cellar_roof.txt") is .Some(roof_m) {
-                    g.k.batch.push(roof_m, math.Mat4.from_translation(at))
+                if g.court.model("orravel_cellar.txt") is .Some(cellar_m) {
+                    g.k.batch.push(cellar_m, math.Mat4.from_translation(at))
+                }
+                let flick_c = 1.0 + 0.08 * (g.k.ticks.to_f32() * 0.27).sin()
+                g.k.light(gfx.Light { pos: at.add(math.Vec3.new(-0.2, -0.75, -1.7)), color: math.Vec3.new(2.8, 1.85, 0.95).scale(flick_c), range: 7.5, shadow: false })
+                g.k.light(gfx.Light { pos: at.add(math.Vec3.new(2.2, -0.45, 0.0)), color: math.Vec3.new(1.35, 1.05, 0.78), range: 5.5, shadow: false })
+            }
+            g.k.batch.open_wide() { _ => 1.0 }
+        } else {
+            g.court.draw(mut g.k)
+            if g.village && g.courier_at(g.k.alpha()).y > -0.45 {
+                if g.court.find("cellar_anchor") is .Some(at) {
+                    if g.court.model("orravel_cellar_roof.txt") is .Some(roof_m) {
+                        g.k.batch.push(roof_m, math.Mat4.from_translation(at))
+                    }
                 }
             }
         }
     }
     else { g.room.draw(mut g.k) }
-    // Level.draw widens the cone indoors, even behind the player. Keep
-    // the same camera-facing cut through the roof as through a street wall.
-    g.k.batch.open_wide() { _ => 0.0 }
+    if g.village && g.in_court { g.draw_lane() }
     g.draw_ice()
     // A level stays loaded when we descend; only the active level may own
     // continuous effects, otherwise its fire appears in a room at the same coordinates.
-    let scene = if g.in_court { if g.village { "orravel" } else { "court" } } else { g.walk[g.room_at].clone() }
-    let beacons = if g.in_court { g.court.tagged("beacon_flame") } else { g.room.tagged("beacon_flame") }
-    g.beacon_flames.sync_near(mut g.k, scene, beacons, g.courier_at(g.k.alpha()), 18.0)
-    if g.in_court {
-        g.npc_gallery.draw(mut g.k)
-        if g.village && g.k.playing() {
-            if g.npc_gallery.near(g.court,g.hero.body.pos) is .Some(i) {
-                let npc = g.npc_gallery.people[i]
-                g.k.says_at(npc.spec.at.add(math.Vec3.Y.scale(npc.actor.height()+0.14)),"T  Talk · ${npc.spec.label}",resident_activity(npc.resident))
-            }
+    if !g.underground {
+        let scene = if g.in_court { if g.village { "orravel" } else { "court" } } else { g.walk[g.room_at].clone() }
+        let beacons = if g.in_court { g.court.tagged("beacon_flame") } else { g.room.tagged("beacon_flame") }
+        if g.village && g.in_court && (!g.story || g.journey.lit) {
+            if g.court.find("hearth_fire") is .Some(at) { beacons.push(at) }
+        }
+        let focus = if g.journey.shot == .None { g.courier_at(g.k.alpha()) } else { g.k.view.eye }
+        g.beacon_flames.sync_near(mut g.k, scene, beacons, focus, 18.0)
+        if g.in_court {
+            g.npc_gallery.draw(mut g.k)
         }
     }
     let stand = g.draw_courier()
@@ -980,14 +1217,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             g.k.batch.push(m, math.Mat4.from_rotation_translation(q, at.sub(axis.scale(0.80 * t))))
         }
     }
-    if !g.warmed_models {
-        g.warmed_models = true
-        let hide = math.Mat4.from_translation(math.Vec3.new(200.0, -4.0, 200.0))
-        g.k.batch.push(g.trail.model, hide)
-        for file in ["staff.txt", "shortsword.txt", "greatsword.txt", "sword.txt", "shield.txt", "bow.txt", "wand.txt", "arrow.txt", "goblin_club.txt", "bowstring.txt", "lantern.txt", "lantern_dark.txt"] {
-            if g.court.model(file) is .Some(m) { g.k.batch.push(m, hide) }
-        }
-    }
+    g.warm_models()
     if g.has_raider() { g.goblin.draw(mut g.k, g.court.model("goblin_club.txt"), g.contacts.goblin_hold) }
     let flick = 1.0 + 0.06 * (g.k.ticks.to_f32() * 0.23).sin() + 0.04 * (g.k.ticks.to_f32() * 0.57).cos()
     if carried_lantern(g.pack.lantern, lamp, flick, g.in_court) is .Some(light) { g.k.light(light) }
@@ -1000,19 +1230,16 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         let warm = g.pack.ward_stage.to_f32()
         g.k.light(gfx.Light { pos: math.Vec3.new(0.0, 1.7, -4.0), color: math.Vec3.new(1.2, 0.72, 0.36).scale(warm), range: 4.6, shadow: false })
     }
-    // Contextual diegetic world prompts only — no static solid tutorial banner
-    // covering Orravel on arrival (world lanterns and the carved crossroads
-    // signpost guide the player diegetically).
-    if g.notice_ticks > 0 { g.k.caption(g.notice) }
-    else if ready && g.k.playing() && g.village && g.in_court && g.at_village_gate() { g.k.caption("E   Enter Nereth") }
-    else if ready && g.k.playing() && g.village && !g.in_court && g.room_at == 0 && g.at_narthex_exit() { g.k.caption("E   Return to Orravel") }
-    else if g.grimoire_seen { g.k.caption(grimoire_caption(g.grimoire)) }
-    else if g.village && g.in_court && g.k.playing() && nearby_practice(g.court,g.hero.body.pos) { g.k.caption("Q   Climb ledge") }
-    else if !g.village && g.k.playing() && g.k.ticks < 280 { g.k.caption("WASD move  Shift run  Space dodge  Q climb  1-7 weapons  C cloak / X cloth  F block  L cast") }
+    // Diegetic in-world HUD: drifting character thoughts above Ash, hammered-brass
+    // action coins directly over world objects, cinematic place titles, and tactile
+    // aged-parchment letters & leather-bound books — zero flat dark HUD banners.
+    if ready {
+        g.draw_diegetic_hud()
+        g.draw_note_sheet()
+        g.draw_open_book()
+    }
     if ready && g.k.playing() && g.camera_open && !g.reading() { g.camera_panel() }
     g.performance()
-    // The screens are drawn last, above the world and the hint: the spellbook
-    // and journal over the pages sim generates, from the courier's own pack.
     g.screens.show(mut g.k, "spellbook", spellbook_view(g.pack))
     g.screens.show(mut g.k, "journal", journal_view(g.pack))
     g.dialogue_panel()

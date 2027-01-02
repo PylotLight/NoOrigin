@@ -152,7 +152,7 @@ fn dialog_leave() -> DialogueChoice { DialogueChoice { label: "Goodbye", next: D
 fn dialog_page(d: Dialogue, facts: ResidentFacts, pack: sim.Pack) -> DialoguePage {
     if d.speaker == .Maren {
         match d.node {
-            1 => DialoguePage { line: "Emberroot remembers heat. Look beside the lantern lane. Gather it, inscribe a word, then try what it can change.", choices: [dialog_back(.Maren),dialog_leave()] },
+            1 => DialoguePage { line: "Pick the orange buds by the lane. Grind one root on the hearthstone. Hold the other and say the word you see.", choices: [dialog_back(.Maren),dialog_leave()] },
             2 => DialoguePage { line: "Nereth lies north, beneath Vessan. Go gently. It was a church before it became an archive of the forgotten.",choices: [dialog_back(.Maren),dialog_leave()] },
             3 => DialoguePage { line: "A word recovered is more than a weapon. Watch how it changes what is around you. Keep your lantern lit when you descend.",choices: [dialog_back(.Maren),dialog_leave()] },
             _ => {
@@ -162,7 +162,11 @@ fn dialog_page(d: Dialogue, facts: ResidentFacts, pack: sim.Pack) -> DialoguePag
                 ]
                 if pack.known_count > 0 { choices.push(DialogueChoice { label: "I've inscribed my first word.",next: 3 }) }
                 choices.push(dialog_leave())
-                DialoguePage { line: if facts.heard_roots { "Welcome back. Did the lane yield anything useful?" } else { "You carry light, traveler. The village has been waiting for someone who can read." }, choices }
+                let line = if pack.ward_stage >= 2 { "You can hear the hammer on the anvil again. Every stone you bring back gives someone else a roof." }
+                    else if pack.beat_count > 0 { "Take my staff and lamp. A thief below Nereth took the shard from our south arch. Fit it back with carved stone and we can rebuild." }
+                    else if facts.heard_roots { "Welcome back. Did the lane yield anything useful?" }
+                    else { "They took your coat, too? Come closer. Help me light this hearth and I'll find you a staff." }
+                DialoguePage { line, choices }
             }
         }
     } else {

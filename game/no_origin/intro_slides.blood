@@ -1,0 +1,221 @@
+namespace no_origin
+
+// Animated storybook intro sequence: displays 3 widescreen illustrated plates
+// (`assets/intro/slide_1.png..slide_3.png`) with slow Ken Burns pan/zoom,
+// velvety crossfades, floating nocturnal embers, and dark-fantasy narration,
+// while Orravel streams silently in the background with zero loading freeze.
+
+const INTRO_SLIDE_FILES: [str; 3] = [
+    "intro/slide_1.png",
+    "intro/slide_2.png",
+    "intro/slide_3.png",
+]
+
+const INTRO_SLIDE_SPAN: f32 = 5.8
+const INTRO_FADE: f32 = 0.85
+const INTRO_EXIT_FADE: f32 = 0.55
+
+fn intro_caption(idx: u64) -> (str, str) {
+    match idx {
+        0 => ("I · The Quiet Ridge", "Beyond the ridge, the ward of Orravel dimmed before winter's end."),
+        1 => ("II · The South Road", "In the pines, shadows took the coat, the lantern, and the staff."),
+        _ => ("III · First Light", "Only a cold hearth remains ahead — and the sealed mouth of Nereth above it."),
+    }
+}
+
+struct IntroSlides {
+    active: bool = false
+    hold_full: bool = false
+    exiting: bool = false
+    exit_t: f32 = 0.0
+    slide: u64 = 0
+    elapsed: f32 = 0.0
+    total_time: f32 = 0.0
+    loaded: [bool; 3] = [false, false, false]
+    images: [Option<ui.Image>; 3] = [.None, .None, .None]
+}
+
+fn IntroSlides.begin(mut s: IntroSlides) {
+    s.active = true
+    s.exiting = false
+    s.exit_t = 0.0
+    s.slide = 0
+    s.elapsed = 0.0
+    s.total_time = 0.0
+}
+
+fn IntroSlides.skip(mut s: IntroSlides) {
+    s.active = false
+    s.exiting = false
+    s.exit_t = 0.0
+}
+
+// Decode at most one slide PNG per frame so startup and transitions never hitch.
+fn IntroSlides.stream_one(mut s: IntroSlides, mut k: kit.Kit) needs { plat.Plat } {
+    for i in 0..3u64 {
+        if s.loaded[i] { continue }
+        s.loaded[i] = true
+        if app.load_now(k.path(INTRO_SLIDE_FILES[i])) is .Some(bytes) {
+            let decoded: Option<image.Image> = try image.png_decode(bytes, image.Caps { max_pixels: 4096 * 4096, max_chunks: 4096 }, .Libpng)
+            if decoded is .Some(img) {
+                s.images[i] = k.ui.canvas.add_image(img.w, img.h, img.pixels)
+            }
+        }
+        return
+    }
+}
+
+fn IntroSlides.advance(mut s: IntroSlides, dt: f32, next_pressed: bool, skip_pressed: bool) -> bool {
+    s.advance_loading(dt, next_pressed, skip_pressed, false)
+}
+
+// Advances the animated loading/intro slides. Once `streaming_done` is true (and
+// `hold_full` is not requested via NOORIGIN_INTRO=1), smoothly fades straight
+// into the game instead of holding the player on a finished loading screen.
+fn IntroSlides.advance_loading(mut s: IntroSlides, dt: f32, next_pressed: bool, skip_pressed: bool, streaming_done: bool) -> bool {
+    if !s.active { return false }
+    if skip_pressed {
+        s.active = false
+        s.exiting = false
+        return true
+    }
+    let step = dt.clamp(0.0, 0.05)
+    s.total_time += step
+    s.elapsed += step
+    if !s.hold_full && streaming_done {
+        if !s.exiting {
+            s.exiting = true
+            s.exit_t = 0.0
+        }
+        s.exit_t += step
+        if next_pressed || s.exit_t >= INTRO_EXIT_FADE {
+            s.active = false
+            s.exiting = false
+            return true
+        }
+        return false
+    }
+    if next_pressed || s.elapsed >= INTRO_SLIDE_SPAN {
+        if s.slide + 1 < 3 {
+            s.slide += 1
+            s.elapsed = 0.0
+        } else {
+            s.active = false
+            return true
+        }
+    }
+    false
+}
+
+fn draw_intro_slides(mut u: ui.Ui, s: IntroSlides, display_font: u32, still: bool, streaming_done: bool) {
+    let uw = u.w
+    let uh = u.h
+    let idx = s.slide
+    let elapsed = s.elapsed
+    let t_norm = (elapsed / INTRO_SLIDE_SPAN).clamp(0.0, 1.0)
+    let fade_in = std.f32.smoothstep(0.0, INTRO_FADE, elapsed)
+    let fade_out = 1.0 - std.f32.smoothstep(INTRO_SLIDE_SPAN - INTRO_FADE, INTRO_SLIDE_SPAN, elapsed)
+    let exit_alpha = if s.exiting { 1.0 - (s.exit_t / INTRO_EXIT_FADE).clamp(0.0, 1.0) } else { 1.0 }
+    let alpha = (fade_in * fade_out * exit_alpha).clamp(0.0, 1.0)
+    let img_opt = s.images[idx]
+    let (chapter, line) = intro_caption(idx)
+    let tt = s.total_time
+
+    u.open("intro_slides", ui.Area { anchor: .Fill })
+    u.under { c =>
+        // Solid midnight backdrop guarantees zero sky/world leak while streaming.
+        c.rect(ui.rect(0.0, 0.0, uw, uh), ui.Paint { fill: ui.rgb(0x05070d), fill2: .Some(ui.rgb(0x0b101b)) })
+
+        // Widescreen animated Ken Burns image plate.
+        let bar_h = (uh * 0.095).clamp(44.0, 82.0)
+        let frame_h = uh - bar_h * 2.0
+        let zoom = if still { 1.02 } else if idx == 1 { 1.08 - 0.07 * t_norm } else { 1.01 + 0.07 * t_norm }
+        let pan_x = if still { 0.0 } else if idx == 0 { (t_norm - 0.5) * uw * 0.032 } else if idx == 1 { (0.5 - t_norm) * uw * 0.028 } else { (t_norm - 0.5) * uw * 0.018 }
+        let pan_y = if still { 0.0 } else if idx == 2 { (0.5 - t_norm) * frame_h * 0.045 } else { (t_norm - 0.5) * frame_h * 0.018 }
+
+        let target_w = uw * zoom
+        let target_h = target_w * (9.0 / 16.0)
+        let draw_h = std.f32.max(target_h, frame_h * zoom)
+        let draw_w = draw_h * (16.0 / 9.0)
+        let img_rect = ui.rect((uw - draw_w) * 0.5 + pan_x, (uh - draw_h) * 0.5 + pan_y, draw_w, draw_h)
+
+        if img_opt is .Some(img) {
+            c.image(img, img_rect, ui.rgb(0xf4eee4).alpha(alpha), 0.0)
+        } else {
+            // Atmospheric moonlight fallback if PNG artwork is missing.
+            c.rect(ui.rect(0.0, bar_h, uw, frame_h), ui.Paint {
+                fill: ui.rgb(0x101826).alpha(alpha),
+                fill2: .Some(ui.rgb(0x1c2838).alpha(alpha)),
+            })
+        }
+
+        // Soft top & bottom gradient scrims + crisp cinema letterbox bars.
+        c.rect(ui.rect(0.0, uh - bar_h - 140.0, uw, 142.0), ui.Paint {
+            fill: ui.rgba(0x05070d, 0.0),
+            fill2: .Some(ui.rgba(0x05070d, 0.92)),
+        })
+        c.rect(ui.rect(0.0, bar_h, uw, 68.0), ui.Paint {
+            fill: ui.rgba(0x05070d, 0.65),
+            fill2: .Some(ui.rgba(0x05070d, 0.0)),
+        })
+        c.rect(ui.rect(0.0, 0.0, uw, bar_h), ui.Paint { fill: ui.rgb(0x04060b) })
+        c.rect(ui.rect(0.0, uh - bar_h, uw, bar_h), ui.Paint { fill: ui.rgb(0x04060b) })
+        c.rect(ui.rect(0.0, bar_h, uw, 1.0), ui.Paint { fill: ui.rgba(0xc89a4d, 0.28) })
+        c.rect(ui.rect(0.0, uh - bar_h - 1.0, uw, 1.0), ui.Paint { fill: ui.rgba(0xc89a4d, 0.28) })
+
+        // Gentle animated glowing embers drifting across the illustrated plate.
+        if !still {
+            for e in 0..10u32 {
+                let ef = e.to_f32()
+                let ex = ((ef * 0.137 + tt * (0.014 + (ef % 3.0) * 0.005)).fract()) * uw
+                let ey = uh - bar_h - ((ef * 0.293 + tt * (0.028 + (ef % 4.0) * 0.007)).fract()) * frame_h
+                let pulse = 0.35 + 0.65 * (tt * 2.4 + ef * 1.7).sin().abs()
+                let er = 1.6 + (ef % 3.0) * 0.7
+                c.circle(ex, ey, er * 2.6, ui.Paint { fill: ui.rgba(0xf09c44, 0.12 * pulse * alpha) })
+                c.circle(ex, ey, er, ui.Paint { fill: ui.rgba(0xffd996, 0.68 * pulse * alpha) })
+            }
+        }
+
+        // Chapter heading & storybook caption centered in the lower vignette.
+        let ch_st = ui.TextStyle {
+            font: display_font,
+            size: 15.5,
+            color: ui.rgb(0xdcb46b).alpha(alpha * 0.92),
+            align: .Center,
+            upper: true,
+            spacing: 0.16,
+            outline: 1.0,
+            outline_color: ui.rgba(0x04050a, 0.9 * alpha),
+        }
+        c.text(chapter, 0.0, uh - bar_h - 84.0, ch_st, uw)
+
+        let cap_st = ui.TextStyle {
+            font: ui.SERIF,
+            size: 21.5,
+            color: ui.rgb(0xf5ecd9).alpha(alpha),
+            align: .Center,
+            outline: 1.4,
+            outline_color: ui.rgba(0x030408, 0.95 * alpha),
+        }
+        let pad_x = std.f32.max(64.0, uw * 0.14)
+        c.text(line, pad_x, uh - bar_h - 52.0, cap_st, uw - pad_x * 2.0)
+
+        // Slide progress diamonds (centered in bottom letterbox bar).
+        let cx = uw * 0.5
+        let cy = uh - bar_h * 0.5
+        for i in 0..3u64 {
+            let dx = cx + (i.to_f32() - 1.0) * 26.0
+            let on = i == idx
+            let d = if on { 5.0 } else { 3.5 }
+            c.polygon([dx, cy - d, dx + d, cy, dx, cy + d, dx - d, cy], ui.Paint {
+                fill: if on { ui.rgb(0xe8bc68) } else { ui.rgba(0xc6b496, 0.35) },
+            })
+        }
+
+        // Subtle skip/continue cue & silent background stream indicator.
+        let hint = if s.exiting { "Entering Orravel…" } else if streaming_done { "Space · Continue     Esc · Skip" } else { "Preparing Orravel…     Esc · Skip" }
+        let hint_st = ui.TextStyle { font: ui.SERIF, size: 12.5, color: ui.rgba(0xd9ccb2, 0.58 * exit_alpha), align: .Right }
+        c.text(hint, uw - 340.0, cy - 7.0, hint_st, 312.0)
+    }
+    u.close()
+}

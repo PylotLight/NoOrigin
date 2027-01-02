@@ -1,0 +1,10 @@
+// A torn satchel, broken stave and scraps of the courier's sash.
+model road_wreck ground=yes
+style detail=1 old
+material hide = leather color=#703c21
+bag: box (0.48,0.19,0.42) at=(0,0.095,0) mat=hide bevel=0.065
+flap: box (0.46,0.045,0.27) at=(0,0.19,-0.11) rot=(8,0,0) mat=hide color=#995633 bevel=0.02
+buckle: box (0.083,0.045,0.062) at=(0,0.21,0.027) mat=iron color=#ba874b
+stave: cylinder 0.032 from=(-0.41,0.04,0.08) to=(-0.21,0.04,-0.9) sides=8 mat=bark color=#895734
+snap: cylinder 0.032 from=(-0.08,0.04,-0.82) to=(0.39,0.04,-1.27) sides=8 mat=bark color=#ba9069
+sash: sheet [[(0.21,0.16,0.03),(0.31,0.04,0.12),(0.52,0.025,0.29),(0.81,0.024,0.23)],[(0.25,0.16,-0.09),(0.39,0.03,0.01),(0.56,0.04,0.14),(0.89,0.022,0.18)]] thick=0.009 mat=hide color=#a12b22

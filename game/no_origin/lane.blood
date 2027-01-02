@@ -1,0 +1,66 @@
+namespace no_origin
+
+// A small band of instanced, broad-leaf tussocks breaks the edge of the
+// fine moving cover. Keep the middle of each track and the junctions bare.
+fn Game.draw_verge(mut g: Game) {
+    let .Some(model) = g.court.model("verge.txt") else { return }
+    let view = g.k.view
+    let focus = if g.journey.shot == .Village { view.eye.add(view.forward().scale(view.focus)) } else { g.hero.body.pos }
+    let wind = if g.k.settings.access.reduced_motion { 0.0f32 } else { 0.12f32 }
+    let time = g.k.ticks.to_f32()*kit.TICK
+    for i in 0..128u32 {
+        let z = 46.0 - i.to_f32()*0.535
+        if (focus.z-z).abs() > 13.0 || (z-15.5).abs() < 1.7 || (z-27.5).abs() < 1.5 || (z-26.0).abs() < 0.7 { continue }
+        let centre = 2.0 * ease01((2.0-z)/11.0) * (1.0-ease01((-z-12.0)/6.0))
+        for side in [-1.0f32,1.0f32] {
+            if side < 0.0 && ((z-22.2).abs() < 3.6 || (z-6.0).abs() < 1.5 || (z-14.1).abs() < 0.7) { continue }
+            if side > 0.0 && ((z+0.7).abs() < 1.2 || (z-3.1).abs() < 0.8) { continue }
+            let seed = i.to_f32()*23.784+side*17.3
+            if seed.sin() < -0.72 { continue }
+            for row in 0..3u32 {
+                let a = seed+row.to_f32()*4.33
+                let x = centre + side*(1.78+0.48*row.to_f32()+0.24*a.cos())
+                let pz = z + 0.24*(a*1.23).sin()
+                let p = math.Vec3.new(x,g.court.height(x,pz)-0.035,pz)
+                if p.distance(focus) > 13.0 { continue }
+                let bend = wind*(time*2.4-x-z*0.7).sin()
+                let pressed = ease01(p.distance(g.hero.body.pos)/0.79)
+                let rot = math.Quat.from_rotation_z(bend).mul(math.Quat.from_rotation_y(a))
+                let size = math.Vec3.new(1.2,0.25+0.86*pressed,1.2).scale(0.92+0.32*(a*0.8).sin())
+                g.k.batch.push(model, math.Mat4.from_scale_rotation_translation(size,rot,p))
+            }
+        }
+    }
+}
+
+fn Game.draw_lane(mut g: Game) needs { rhi.Host } {
+    if !g.underground {
+        g.draw_verge()
+        if !g.story || g.journey.lit {
+            if g.court.find("hearth_fire") is .Some(at) {
+                let flicker = 1.0+0.08*(g.k.ticks.to_f32()*0.18).sin()
+                g.k.light(gfx.Light { pos: at.add(math.Vec3.Y.scale(0.60)), color: math.Vec3.new(5.4,2.32,0.74).scale(flicker), range: 6.8, shadow: true })
+            }
+        }
+        if g.journey.district > 0 {
+            if g.court.find("ward_arch") is .Some(at) {
+                g.k.light(gfx.Light { pos: at.add(math.Vec3.new(0.0,2.4,0.65)), color: math.Vec3.new(1.7,3.7,4.2), range: 5.2, shadow: false })
+            }
+        }
+        if g.story && g.court.model("emberroot.txt") is .Some(model) {
+            for i in 0..ROOT_SITES.len() {
+                if g.journey.picked[i] { continue }
+                if g.court.find(ROOT_SITES[i]) is .Some(p) {
+                    g.k.batch.push(model,math.Mat4.from_translation(p))
+                    g.k.light(gfx.Light { pos: p.add(math.Vec3.Y.scale(0.42)), color: math.Vec3.new(1.4,0.34,0.05), range: 1.5, shadow: false })
+                }
+            }
+        }
+    }
+    if g.story && g.court.model("salvage.txt") is .Some(model) {
+        for i in 0..BOX_SITES.len() {
+            if g.journey.broken[i] || g.underground != (i == 1) { continue }
+            if g.court.find(BOX_SITES[i]) is .Some(p) { g.k.batch.push(model,math.Mat4.from_translation(p)) }
+        }
+    }
+}

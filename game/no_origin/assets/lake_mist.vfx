@@ -1,0 +1,42 @@
+# Low-lying nocturnal lake mist wisps and drifting amber/aqua fireflies.
+effect lake_mist
+duration 8
+loop yes
+stage night
+view 22 3.0
+
+layer mist sprites
+  delay -4.0
+  rate 4
+  shape box 10.0 0.55 9.0
+  look wisp
+  offset 0 0.35 0
+  speed 0.08..0.24
+  drag 0.65
+  gravity -0.004
+  wind 0.48
+  noise 0.45 0.25 0.45
+  life 5.0..7.5
+  size 1.1..2.4
+  spin -18..18
+  color 0:#4c6d82 0.5:#38566a 1:#243949
+  alpha 0:0 0.25:0.14 0.70:0.11 1:0
+  shadow no
+
+layer fireflies sprites
+  delay -3.5
+  rate 8
+  shape box 11.0 1.8 10.0
+  look spark
+  offset 0 0.95 0
+  speed 0.12..0.38
+  drag 0.85
+  gravity -0.012
+  wind 0.55
+  noise 1.15 0.75 1.15
+  life 3.0..5.8
+  size 0.016..0.036
+  glow 0:#ffd682*5.5 0.45:#9ce6d4*3.8 1:#6fb6db*2.0
+  alpha 0:0 0.20:0.85 0.75:0.72 1:0
+  cover 0
+  shadow no

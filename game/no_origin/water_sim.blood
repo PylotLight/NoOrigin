@@ -1,0 +1,148 @@
+namespace no_origin
+
+// Lightweight interactive water & wading/swimming physics for Orravel's tarn
+// lake and rainwater puddles: depth queries, wading drag, chest-deep swimming
+// buoyancy, expanding ripple wakes, splash spray, and swimming arm motion.
+
+struct WaterBody {
+    x: f32
+    y: f32
+    z: f32
+    hx: f32
+    hz: f32
+    is_lake: bool
+}
+
+const ORRAVEL_WATERS: [WaterBody; 5] = [
+    WaterBody { x: 12.4, y: -0.32, z: 42.5, hx: 6.5, hz: 5.6, is_lake: true },
+    WaterBody { x: 2.1,  y: -0.02, z: 34.8, hx: 1.4, hz: 1.05, is_lake: false },
+    WaterBody { x: -2.3, y: -0.02, z: 28.8, hx: 1.25, hz: 0.95, is_lake: false },
+    WaterBody { x: 2.9,  y: -0.02, z: 17.4, hx: 1.4, hz: 1.0, is_lake: false },
+    WaterBody { x: -3.2, y: -0.02, z: 11.8, hx: 1.1, hz: 0.8, is_lake: false },
+]
+
+struct WaterState {
+    depth: f32 = 0.0
+    surface_y: f32 = -10.0
+    swimming: bool = false
+    in_lake: bool = false
+    ripple_cd: u32 = 0
+    splash_cd: u32 = 0
+    stroke: f32 = 0.0
+}
+
+// Returns (water_depth_above_feet, water_surface_y, is_lake) at world position `p`.
+fn sample_orravel_water(p: math.Vec3, ground_y: f32) -> (f32, f32, bool) {
+    for w in ORRAVEL_WATERS {
+        let dx = (p.x - w.x) / w.hx
+        let dz = (p.z - w.z) / w.hz
+        if dx * dx + dz * dz <= 1.0 {
+            let bed = std.f32.min(p.y, ground_y)
+            let depth = (w.y - bed).max(0.0)
+            if depth > 0.015 { return (depth, w.y, w.is_lake) }
+            // Even on a shallow puddle rim, register subtle ankle splash.
+            if !w.is_lake { return (0.04, w.y, false) }
+        }
+    }
+    (0.0, -10.0, false)
+}
+
+fn water_speed_factor(depth: f32) -> f32 {
+    if depth <= 0.12 { 1.0 }
+    else if depth < 0.65 { 1.0 - (depth - 0.12) * 0.42 }
+    else { 0.64 }
+}
+
+fn Game.step_water(mut g: Game) {
+    if !g.in_court || !g.village || g.underground {
+        g.water = WaterState {}
+        return
+    }
+    let pos = g.hero.body.pos
+    let gy = g.court.height(pos.x, pos.z)
+    let (depth, surf_y, is_lake) = sample_orravel_water(pos, gy)
+    g.water.depth = depth
+    g.water.surface_y = surf_y
+    g.water.in_lake = is_lake
+    let was_swimming = g.water.swimming
+    g.water.swimming = is_lake && depth > 0.68
+
+    if g.water.ripple_cd > 0 { g.water.ripple_cd -= 1 }
+    if g.water.splash_cd > 0 { g.water.splash_cd -= 1 }
+
+    if depth <= 0.01 { return }
+
+    // Smooth chest-deep swimming buoyancy: keep Ash's head & shoulders cleanly
+    // above the lake surface instead of walking completely submerged on the bed.
+    if g.water.swimming {
+        let bob = (g.k.ticks.to_f32() * 0.065).sin() * 0.032
+        let float_y = surf_y - 0.92 + bob
+        if g.hero.body.pos.y < float_y {
+            g.hero.body.pos.y = g.hero.body.pos.y + (float_y - g.hero.body.pos.y) * 0.28
+            if g.hero.body.vel.y < 0.0 { g.hero.body.vel.y = 0.0 }
+        }
+        g.hero.body.grounded = true
+    }
+
+    let speed = math.Vec3.new(g.hero.body.vel.x, 0.0, g.hero.body.vel.z).length()
+    if g.water.swimming {
+        g.water.stroke += kit.TICK * (2.2 + speed * 1.15)
+    }
+
+    // Spawn concentric expanding ripple rings & crisp splash spray on movement.
+    let surface_at = math.Vec3.new(pos.x, surf_y, pos.z)
+    let moving = speed > 0.28
+    if moving && g.water.ripple_cd == 0 {
+        g.k.burst("water_ripple", surface_at)
+        g.water.ripple_cd = if speed > 2.4 { 10 } else { 16 }
+    } else if g.water.swimming && g.water.ripple_cd == 0 {
+        g.k.burst("water_ripple", surface_at)
+        g.water.ripple_cd = 34
+    }
+
+    if ((moving && speed > 1.35) || (g.water.swimming && !was_swimming)) && g.water.splash_cd == 0 {
+        g.k.burst("water_splash", surface_at)
+        g.original_audio(if speed > 2.6 { "run_puddle" } else { "footstep_puddle" }, surface_at, "")
+        g.water.splash_cd = if speed > 2.6 { 14 } else { 22 }
+    }
+}
+
+// Gentle breaststroke / treading-water arm pose layered onto Ash when swimming
+// chest-deep in Orravel Tarn.
+fn Game.apply_swim_pose(mut g: Game) {
+    if !g.water.swimming { return }
+    let r = g.hero.look.rig
+    let pose = g.hero.look.pose.clone()
+    let joints = g.hero.look.world.clone()
+    if pose.len() != r.len() || joints.len() != r.len() { return }
+    let s = g.water.stroke
+    let sweep = s.sin()
+    let lift = 0.5 + 0.5 * s.cos()
+    for side in [0u32, anim.RIGHT] {
+        let sign = if side == 0 { 1.0f32 } else { -1.0f32 }
+        let ua = r.of(anim.ARM + side)
+        let la = r.of(anim.FORE + side)
+        if ua >= 0 {
+            let q = math.Quat.from_rotation_x(-0.68 - 0.18 * lift)
+                .mul(math.Quat.from_rotation_z(sign * (0.48 + 0.42 * sweep)))
+            pose[ua.to_u64()].q = pose[ua.to_u64()].q.slerp(q, 0.72)
+        }
+        if la >= 0 {
+            let q2 = math.Quat.from_rotation_x(-0.55 - 0.25 * (1.0 - lift))
+                .mul(math.Quat.from_rotation_y(sign * (-0.35 * sweep)))
+            pose[la.to_u64()].q = pose[la.to_u64()].q.slerp(q2, 0.65)
+        }
+    }
+    g.hero.look.pose = move pose
+}
+
+test "orravel water queries identify lake, puddles, wading drag, and dry land" {
+    let (d_lake, y_lake, is_l) = sample_orravel_water(math.Vec3.new(12.4, -1.2, 42.5), -1.25)
+    assert is_l && d_lake > 0.8 && (y_lake + 0.32).abs() < 0.01
+    let (d_pud, _, is_p) = sample_orravel_water(math.Vec3.new(2.9, 0.0, 17.4), 0.0)
+    assert !is_p && d_pud > 0.01
+    let (d_dry, _, _) = sample_orravel_water(math.Vec3.new(0.0, 0.0, 12.0), 0.0)
+    assert d_dry == 0.0
+    assert water_speed_factor(0.0) == 1.0
+    assert water_speed_factor(0.8) < 0.7
+}

@@ -1,42 +1,42 @@
-# Subtle wind-borne night leaves & glowing ember motes drifting on the breeze.
+# Wind-borne night leaves, soft dust motes, and warm drifting ember specks.
 effect wind_drift
 duration 6
 loop yes
 stage night
-view 16 2.5
+view 18 2.8
 
 layer leaves sprites
   delay -3.0
-  rate 7
-  shape box 9 3.6 9
+  rate 8
+  shape box 10 3.8 10
   look chip
   offset 0 2.0 0
-  speed 0.2..0.7
-  drag 0.55
-  gravity 0.06
-  wind 1.35
-  noise 0.9 0.55 0.6
-  life 3.2..5.6
+  speed 0.22..0.72
+  drag 0.52
+  gravity 0.055
+  wind 1.40
+  noise 0.9 0.55 0.65
+  life 3.2..5.8
   size 0.045..0.095
-  spin -140..140
-  color 0:#3d4d32 0.5:#5b4a2f 1:#2c3826
-  alpha 0:0 0.15:0.78 0.80:0.70 1:0
+  spin -145..145
+  color 0:#3f5234 0.5:#5f4c30 1:#2a3826
+  alpha 0:0 0.15:0.80 0.80:0.72 1:0
   shadow no
 
 layer motes sprites
   delay -2.5
-  rate 6
-  shape box 8 2.6 8
+  rate 10
+  shape box 9.5 2.8 9.5
   look spark
   offset 0 1.4 0
-  speed 0.15..0.5
-  drag 0.7
-  gravity -0.02
-  wind 1.1
-  noise 0.7 0.45 0.5
-  life 2.4..4.4
-  size 0.012..0.028
-  glow 0:#ffce86*4.5 0.5:#f09c4a*3.0 1:#8ab6d8*1.8
-  alpha 0:0 0.22:0.65 0.78:0.50 1:0
+  speed 0.14..0.48
+  drag 0.72
+  gravity -0.022
+  wind 1.12
+  noise 0.75 0.48 0.55
+  life 2.6..4.8
+  size 0.013..0.032
+  glow 0:#ffd188*5.2 0.5:#f29f4c*3.4 1:#8ec0e2*2.2
+  alpha 0:0 0.22:0.74 0.78:0.56 1:0
   cover 0
   shadow no

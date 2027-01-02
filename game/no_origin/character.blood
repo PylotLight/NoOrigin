@@ -1,0 +1,95 @@
+namespace no_origin
+
+// Modular Character-Creator-ready protagonist profile and glTF assembly.
+// Toggles named garment, hood, mantle, and hairstyle parts on a single shared
+// 29-bone humanoid + scarf rig (`ash.glb`) and applies per-slot albedo tints.
+@derive(Copy, Eq) enum Outfit { Road, Courier }
+@derive(Copy, Eq) enum HairStyle { Swept, Short }
+
+@derive(Copy) struct CharacterProfile {
+    outfit: Outfit = .Courier
+    hair: HairStyle = .Swept
+    hood: bool = true
+    mantle: bool = false
+    height: f32 = 1.68
+    skin_tint: math.Vec3 = math.Vec3 { x: 1.0, y: 1.0, z: 1.0 }
+    hair_tint: math.Vec3 = math.Vec3 { x: 1.0, y: 1.0, z: 1.0 }
+    cloth_tint: math.Vec3 = math.Vec3 { x: 1.0, y: 1.0, z: 1.0 }
+}
+
+fn road_profile() -> CharacterProfile {
+    CharacterProfile { outfit: .Road, hair: .Swept, hood: false, mantle: false }
+}
+
+fn courier_profile(mantle: bool) -> CharacterProfile {
+    CharacterProfile { outfit: .Courier, hair: .Swept, hood: true, mantle }
+}
+
+fn material_hidden(mat: str, profile: CharacterProfile) -> bool {
+    let hooded = profile.outfit == .Courier && profile.hood
+    if profile.outfit == .Road {
+        if mat.starts_with("Courier") || mat.starts_with("Hood") || mat.starts_with("Mantle") { return true }
+    } else {
+        if mat.starts_with("Road") { return true }
+        if !profile.hood && mat.starts_with("Hood") { return true }
+        if !profile.mantle && mat.starts_with("Mantle") { return true }
+    }
+    if hooded && mat.starts_with("HairBack") { return true }
+    if profile.hair == .Swept && mat.starts_with("HairShort") { return true }
+    if profile.hair == .Short && (mat.starts_with("HairSwept") || mat.starts_with("HairBack")) { return true }
+    false
+}
+
+fn adopt_character(bytes: [u8], profile: CharacterProfile) -> cast.Cast fails { gltf.Error, cast.Bad } {
+    let mesh = gltf.read(bytes, gltf.Options {})?.model
+    for i in 0..mesh.nodes.len() {
+        let index = mesh.nodes[i].mesh
+        if index >= 0 {
+            let slot = mesh.meshes[index.to_u64()].material
+            let name = mesh.material_name(slot.to_u64())
+            if material_hidden(name, profile) { mesh.nodes[i].mesh = -1 }
+        }
+    }
+    for i in 0..mesh.materials.len() {
+        let name = mesh.material_name(i)
+        if name.starts_with("Skin") {
+            mesh.materials[i].albedo = mesh.materials[i].albedo.mul(profile.skin_tint)
+        } else if name.starts_with("Hair") {
+            mesh.materials[i].albedo = mesh.materials[i].albedo.mul(profile.hair_tint)
+        } else if name.starts_with("RoadShirt") || name.starts_with("CourierCoat") || name.starts_with("Mantle") {
+            mesh.materials[i].albedo = mesh.materials[i].albedo.mul(profile.cloth_tint)
+        }
+    }
+    let character = cast.adopt(mesh, "Ash", cast.Adopt { height: profile.height, map: "skin = auto\nrobe = none" })?
+    character.cast
+}
+
+test "modular character profiles toggle outfits, hair styles, hood, and mantle cleanly" {
+    let road = road_profile()
+    assert material_hidden("CourierCoat", road)
+    assert material_hidden("HoodOuter", road)
+    assert material_hidden("Mantle", road)
+    assert material_hidden("HairShort", road)
+    assert !material_hidden("RoadShirt", road)
+    assert !material_hidden("HairSwept", road)
+    assert !material_hidden("Skin", road)
+    assert !material_hidden("BootsLeather", road)
+
+    let courier = courier_profile(false)
+    assert material_hidden("RoadShirt", courier)
+    assert material_hidden("Mantle", courier)
+    assert !material_hidden("CourierCoat", courier)
+    assert !material_hidden("HoodOuter", courier)
+
+    let caped = courier_profile(true)
+    assert !material_hidden("Mantle", caped)
+
+    provide { std.sys.Host } {
+        let bytes = std.sys.Fs.read("games/no_origin/assets/ash.glb")?
+        let road_cast = adopt_character(bytes, road)?
+        assert road_cast.rig.len() >= 21
+        let short_hair = CharacterProfile { outfit: .Road, hair: .Short, hood: false, mantle: false }
+        let alt_cast = adopt_character(bytes, short_hair)?
+        assert alt_cast.rig.len() == road_cast.rig.len()
+    }
+}

@@ -160,10 +160,10 @@ fn paint_title_button(mut c: ui.Canvas, mut own: ui.Own, primary: bool, cap: str
 }
 
 fn title_buttons(mut u: ui.Ui) -> Option<u64> {
-    title_buttons_with(mut u, ui.SERIF, 0.0)
+    title_buttons_with(mut u, ui.SERIF, 0.0, .None, false)
 }
 
-fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64> {
+fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32, paper_tex: Option<ui.Image>, has_3d_title: bool) -> Option<u64> {
     let narrow = u.narrow()
     let low = u.h < 560.0
     let room = u.w - u.safe.left - u.safe.right
@@ -173,11 +173,12 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64>
     let text_scale = u.access.text_scale
     let flicker = if still { 0.5 } else { 0.5 + 0.30 * (time * 3.1).sin() + 0.20 * (time * 7.3).cos() }
     let title_sz: f32 = if narrow { 48.0 } else if low { 54.0 } else { 78.0 }
-    let btn_w = std.f32.min(if narrow { room - 48.0 } else if low { 248.0 } else { 296.0 }, room - 32.0)
+    let btn_w = std.f32.min(if narrow { room - 48.0 } else if low { 236.0 } else { 268.0 }, room - 32.0)
     let crest_w = std.f32.min(if narrow { room - 72.0 } else { btn_w + 48.0 }, room - 40.0)
+    let show_2d_title = hc || !has_3d_title
 
-    // Soft atmospheric shadow vignette that dissolves seamlessly into the live
-    // wayside scene — keeping the arch, fire, courier, and rustling forest crisp.
+    // Subtle atmospheric edge vignette only — let the 3D carved basalt-and-gold
+    // title monument, arch, fire, courier, and rustling forest breathe freely.
     u.open("title vignette", ui.Area { anchor: .Fill })
     if !hc {
         let uw = u.w
@@ -185,21 +186,20 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64>
         u.under { c =>
             let dark = ui.rgb(0x04060b)
             if narrow {
-                c.rect(ui.rect(0.0, 0.0, uw, uh * 0.32), ui.Paint { fill: dark.alpha(0.82), fill2: .Some(dark.alpha(0.0)) })
-                c.rect(ui.rect(0.0, uh * 0.68, uw, uh * 0.32), ui.Paint { fill: dark.alpha(0.0), fill2: .Some(dark.alpha(0.84)) })
+                c.rect(ui.rect(0.0, 0.0, uw, uh * 0.24), ui.Paint { fill: dark.alpha(0.68), fill2: .Some(dark.alpha(0.0)) })
+                c.rect(ui.rect(0.0, uh * 0.72, uw, uh * 0.28), ui.Paint { fill: dark.alpha(0.0), fill2: .Some(dark.alpha(0.76)) })
             } else {
-                let band1 = uw * 0.25
-                let band2 = uw * 0.28
-                c.rect(ui.rect(0.0, 0.0, band1, uh), ui.Paint { fill: dark.alpha(0.76), fill2: .Some(dark.alpha(0.46)), angle: 0.0 })
-                c.rect(ui.rect(band1, 0.0, band2, uh), ui.Paint { fill: dark.alpha(0.46), fill2: .Some(dark.alpha(0.0)), angle: 0.0 })
-                c.rect(ui.rect(0.0, 0.0, uw, uh * 0.12), ui.Paint { fill: dark.alpha(0.32), fill2: .Some(dark.alpha(0.0)) })
-                c.rect(ui.rect(0.0, uh * 0.88, uw, uh * 0.12), ui.Paint { fill: dark.alpha(0.0), fill2: .Some(dark.alpha(0.40)) })
+                let band1 = uw * 0.20
+                let band2 = uw * 0.24
+                c.rect(ui.rect(0.0, 0.0, band1, uh), ui.Paint { fill: dark.alpha(0.55), fill2: .Some(dark.alpha(0.28)), angle: 0.0 })
+                c.rect(ui.rect(band1, 0.0, band2, uh), ui.Paint { fill: dark.alpha(0.28), fill2: .Some(dark.alpha(0.0)), angle: 0.0 })
+                c.rect(ui.rect(0.0, 0.0, uw, uh * 0.10), ui.Paint { fill: dark.alpha(0.28), fill2: .Some(dark.alpha(0.0)) })
+                c.rect(ui.rect(0.0, uh * 0.90, uw, uh * 0.10), ui.Paint { fill: dark.alpha(0.0), fill2: .Some(dark.alpha(0.36)) })
             }
         }
     }
     u.close()
 
-    // Gilded carved-stone title treatment with subtle warm candlelight pulse.
     let title_style = ui.Free {
         style: ui.TextStyle {
             font: display_font
@@ -218,57 +218,61 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64>
         shade_color: ui.rgba(0x020308, 0.92)
     }
 
-    let cap = if u.pad { ui.pad_sign(u.family, u.yes) } else { "" }
     let picked: Option<u64> = .None
 
     if narrow {
-        u.open("title header", ui.Area { anchor: .Top, dy: 44.0, align: .Some(.Center), max_w: room - 32.0, appear: true, gap: 10.0 })
-        u.free("No Origin", title_style)
-        u.reserve("title crest", .Px(crest_w), .Px(14.0))
-        if !hc {
-            let cr = u.rect_of("title crest")
-            u.under { c => if cr is .Some(b) { draw_title_crest(mut c, b.x, b.cy(), b.w, true) } }
+        if show_2d_title {
+            u.open("title header", ui.Area { anchor: .Top, dy: 44.0, align: .Some(.Center), max_w: room - 32.0, appear: true, gap: 10.0 })
+            u.free("No Origin", title_style)
+            u.reserve("title crest", .Px(crest_w), .Px(14.0))
+            if !hc {
+                let cr = u.rect_of("title crest")
+                u.under { c => if cr is .Some(b) { draw_title_crest(mut c, b.x, b.cy(), b.w, true) } }
+            }
+            u.close()
         }
-        u.close()
 
-        u.open("title menu", ui.Area { anchor: .Bottom, dy: 44.0, w: .Px(btn_w), gap: 10.0, appear: true, late: 0.10 })
+        u.open("title menu", ui.Area { anchor: .Bottom, dy: 44.0, w: .Px(btn_w), gap: 12.0, appear: true, late: 0.10 })
         let begin = u.button_as("Begin", ui.Button { tone: .Accent, size: 1.15, w: .Percent(100.0), main: true })
         u.offer_last()
         if !hc {
-            let cap0 = cap.clone()
-            u.look_last(.Percent(100.0), .Px(50.0)) { c, own => paint_title_button(mut c, mut own, true, cap0, display_font, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(52.0)) { c, own => paint_parchment_tag(mut c, mut own, paper_tex, true, display_font, text_scale, flicker) }
         }
         if begin { picked = .Some(0) }
         let settings = u.button_as("@ui.settings", ui.Button { tone: .Normal, size: 1.05, w: .Percent(100.0) })
         if !hc {
-            u.look_last(.Percent(100.0), .Px(44.0)) { c, own => paint_title_button(mut c, mut own, false, "", display_font, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(46.0)) { c, own => paint_parchment_tag(mut c, mut own, paper_tex, false, display_font, text_scale, flicker) }
         }
         if settings { picked = .Some(1) }
         u.close()
     } else {
-        u.open("title stage", ui.Area { anchor: .Left, dx: side, gap: if low { 20.0 } else { 30.0 }, align: .Some(.Start), max_w: room - side - 24.0 })
-        u.open("title words", ui.Area { gap: if low { 8.0 } else { 12.0 }, align: .Some(.Start), appear: true, max_w: std.f32.min(u.w * 0.46, 560.0) })
-        u.free("No Origin", title_style)
-        u.reserve("title crest", .Px(crest_w), .Px(14.0))
-        if !hc {
-            let cr = u.rect_of("title crest")
-            u.under { c => if cr is .Some(b) { draw_title_crest(mut c, b.x, b.cy(), b.w, false) } }
+        if show_2d_title {
+            u.open("title stage", ui.Area { anchor: .Left, dx: side, gap: if low { 20.0 } else { 30.0 }, align: .Some(.Start), max_w: room - side - 24.0 })
+            u.open("title words", ui.Area { gap: if low { 8.0 } else { 12.0 }, align: .Some(.Start), appear: true, max_w: std.f32.min(u.w * 0.46, 560.0) })
+            u.free("No Origin", title_style)
+            u.reserve("title crest", .Px(crest_w), .Px(14.0))
+            if !hc {
+                let cr = u.rect_of("title crest")
+                u.under { c => if cr is .Some(b) { draw_title_crest(mut c, b.x, b.cy(), b.w, false) } }
+            }
+            u.close()
+        } else {
+            // Leave the upper-left open for the live 3D carved basalt-and-gold monument.
+            u.open("title stage", ui.Area { anchor: .BottomLeft, dx: side + 12.0, dy: if low { 52.0 } else { 128.0 }, gap: 10.0, align: .Some(.Start), max_w: room - side - 24.0 })
         }
-        u.close()
 
-        u.open("title menu", ui.Area { w: .Px(btn_w), gap: if low { 8.0 } else { 10.0 }, appear: true, late: if still { 0.0 } else { 0.12 } })
-        let begin_h: f32 = if low { 46.0 } else { 52.0 }
+        u.open("title menu", ui.Area { w: .Px(btn_w), gap: if low { 10.0 } else { 12.0 }, appear: true, late: if still { 0.0 } else { 0.12 } })
+        let begin_h: f32 = if low { 48.0 } else { 54.0 }
         let sub_h: f32 = if low { 42.0 } else { 46.0 }
         let begin = u.button_as("Begin", ui.Button { tone: .Accent, size: 1.15, w: .Percent(100.0), main: true })
         u.offer_last()
         if !hc {
-            let cap0 = cap.clone()
-            u.look_last(.Percent(100.0), .Px(begin_h)) { c, own => paint_title_button(mut c, mut own, true, cap0, display_font, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(begin_h)) { c, own => paint_parchment_tag(mut c, mut own, paper_tex, true, display_font, text_scale, flicker) }
         }
         if begin { picked = .Some(0) }
         let settings = u.button_as("@ui.settings", ui.Button { tone: .Normal, size: 1.05, w: .Percent(100.0) })
         if !hc {
-            u.look_last(.Percent(100.0), .Px(sub_h)) { c, own => paint_title_button(mut c, mut own, false, "", display_font, text_scale, flicker) }
+            u.look_last(.Percent(100.0), .Px(sub_h)) { c, own => paint_parchment_tag(mut c, mut own, paper_tex, false, display_font, text_scale, flicker) }
         }
         if settings { picked = .Some(1) }
         u.close()
@@ -280,6 +284,7 @@ fn title_buttons_with(mut u: ui.Ui, display_font: u32, time: f32) -> Option<u64>
 fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     let entering = !g.title.active
     if entering {
+        g.set_underground(false)
         g.title.active = true
         app.log("Title: live wayside scene")
         g.title.time = 0.0
@@ -300,8 +305,12 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
         g.title.actor.settle(at, 0.40)
         g.title.actor.settle(at, 0.40)
         g.title.actor.walk(mut g.title.walker, title_idle_move(), at, .Some(0.40))
+        g.k.frame.cut()
     }
     let ready = g.title.level.ready
+    if !ready {
+        g.title.time += g.k.app.dt.clamp(0.0, 0.05)
+    }
     if ready {
         let n = g.title.advance(g.k.app.dt)
         // Keep weather.wind steady (Bones' fw_wind computes `xz - wind * t`,
@@ -310,10 +319,13 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
         if g.k.settings.access.reduced_motion {
             g.k.desc.weather.wind = math.Vec3.new(1.0, 0.0, 0.4)
             g.k.desc.weather.gust = 0.15
+            g.k.frame.post.motion_blur = 0.0
         } else {
             g.k.desc.weather.wind = math.Vec3.new(4.8, 0.0, 2.0)
             g.k.desc.weather.gust = 0.65
+            g.k.frame.post.motion_blur = 0.20
         }
+        g.k.env.wetness = 0.24
         g.beacon_flames.sync(mut g.k, "wayside_title", g.title.level.tagged("beacon_flame"))
         for i in 0..n {
             // No Kit.step: the real action clock stays put behind the menu.
@@ -327,6 +339,7 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
     let view = title_view(g.title.time, g.k.app.w.to_f32()/g.k.app.h.to_f32().max(1.0), g.k.settings.access.reduced_motion)
     g.k.view = view
     if !g.k.drawing() { return }
+    let has_3d_title = false
     if ready {
         g.title.level.draw(mut g.k)
         let _ = g.title.actor.stride(mut g.k,mut g.title.walker)
@@ -339,11 +352,41 @@ fn Game.title_frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
         let lamp = math.Mat4.from_rotation_translation(math.Quat.from_rotation_z(swing),palm_at)
         if g.title.level.model("lantern.txt") is .Some(m) { g.k.batch.push(m,lamp) }
         g.k.light(gfx.Light { pos: lamp.transform_point3(math.Vec3.new(0.0,-0.18,0.0)), color: math.Vec3.new(2.35,1.12,0.36), range: 3.1, shadow: false })
+        // Live 3D carved basalt-and-burnished-gold title monument floating and
+        // breathing inside the wayside clearing, lit by flickering amber firelight.
+        if g.k.menu == .Title && !g.k.ui.access.high_contrast {
+            if g.title.level.model("title_monument.glb") is .Some(mon) {
+                has_3d_title = true
+                let aspect = g.k.app.w.to_f32() / g.k.app.h.to_f32().max(1.0)
+                let still = g.k.settings.access.reduced_motion
+                let tt = g.title.time
+                let bob = if still { 0.0 } else { 0.042 * (tt * 1.15).sin() }
+                let sway = if still { 0.0 } else { 0.026 * (tt * 0.72).sin() }
+                let pitch_m = if still { -0.06 } else { -0.06 + 0.015 * (tt * 0.90).cos() }
+                let pos_m = if aspect < 1.0 {
+                    math.Vec3.new(1.45, 3.05 + bob, 2.30)
+                } else {
+                    math.Vec3.new(-1.82, 2.32 + bob, 2.95)
+                }
+                let sc_m = if aspect < 1.0 { 0.56f32 } else { 0.66f32 }
+                let yaw_m = if aspect < 1.0 { sway } else { 0.16 + sway }
+                let rot_m = math.Quat.from_rotation_y(yaw_m).mul(math.Quat.from_rotation_x(pitch_m))
+                g.k.batch.push(mon, math.Mat4.from_scale_rotation_translation(math.Vec3.splat(sc_m), rot_m, pos_m))
+                let flick = if still { 1.0 } else { 0.92 + 0.08 * (tt * 5.2).sin() + 0.05 * (tt * 11.4).cos() }
+                // Grazing warm brazier key + cool moonlit rim across the 3D carved bevels.
+                g.k.light(gfx.Light { pos: pos_m.add(math.Vec3.new(0.65, -0.15, 1.15)), color: math.Vec3.new(4.2, 2.45, 1.05).scale(flick), range: 4.8, shadow: false })
+                g.k.light(gfx.Light { pos: pos_m.add(math.Vec3.new(-1.10, 0.55, 0.95)), color: math.Vec3.new(0.85, 1.25, 1.95), range: 4.4, shadow: false })
+            }
+        }
     }
     let settings_page = g.k.menu == .Settings
     let title_page = g.k.menu == .Title
+    g.paper.ensure(mut g.k.ui.canvas)
     let display_font = g.k.ui.canvas.face("starry")
-    let picked: Option<u64> = if title_page && ready { title_buttons_with(mut g.k.ui, display_font, g.title.time) } else { .None }
+    if !ready {
+        draw_loading_screen(mut g.k.ui, g.title.time, "Kindling the Wayside…", "Streaming forest light, stone, and fire", display_font, g.k.settings.access.reduced_motion)
+    }
+    let picked: Option<u64> = if title_page && ready { title_buttons_with(mut g.k.ui, display_font, g.title.time, g.paper.tex, has_3d_title) } else { .None }
     g.k.show()
     if settings_page && g.k.menu == .Title { app.log("Title: settings returned") }
     // Apply at frame end so the first play tick cannot use the menu's input.
@@ -376,8 +419,16 @@ fn Game.leave_title(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } 
     g.aim = .None
     g.contacts = Contacts {}
     g.camera.apply(mut g.k.rig)
+    if g.story && !g.k.agent.on && !g.k.app.headless {
+        g.intro.begin()
+        g.k.lay_aside(true)
+    }
     if g.court.ready {
         restore_level_presentation(mut g.court,mut g.k,"play")
+        if !g.gallery_loaded {
+            g.gallery_loaded = true
+            g.npc_gallery = NpcGallery.open(mut g.k, g.village)
+        }
         g.reset()
     }
 }

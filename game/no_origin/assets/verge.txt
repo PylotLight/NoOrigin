@@ -1,0 +1,9 @@
+// Folded cards share a root. The batch reuses one tuft along the lane.
+model verge ground=yes
+material rush = leaf color=#809950
+repeat i 12
+  let a = i * 137.5
+  let d = rand(0.02,0.19)
+  let h = rand(0.26,0.55)
+  let w = rand(0.031,0.062)
+  blade: sheet [[(-w,0,0),(-w*0.72,h*0.58,0.07),(0,h,0.20)],[(w,0,0),(w*0.72,h*0.58,0.07),(0,h,0.20)]] at=(cos(a)*d,0,sin(a)*d) rot=(rand(-10,23),a,0) mat=rush color=[#254733,#b6cf61] tint=rand(0.72,1.12)

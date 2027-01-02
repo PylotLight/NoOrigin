@@ -1,0 +1,89 @@
+namespace no_origin
+
+test "story starts unarmed with an empty roadside pack and unlocks gear by district" {
+    let p = roadside_pack()
+    assert p.slot_count == 0 && p.lantern == 0 && p.supplies == 0
+    let j = Journey {}
+    for w in 0..WEAPON_COUNT { assert !j.owns(w) }
+    j.lit = true
+    assert j.owns(WEAPON_STAFF)
+    assert !j.owns(WEAPON_SWORD) && !j.owns(WEAPON_BOW) && !j.owns(WEAPON_WAND)
+    j.district = 1
+    assert j.owns(WEAPON_SWORD) && j.owns(WEAPON_SHIELD) && j.owns(WEAPON_SHORT) && j.owns(WEAPON_GREAT)
+    assert !j.owns(WEAPON_BOW) && !j.owns(WEAPON_WAND)
+    j.district = 2
+    assert j.owns(WEAPON_BOW) && j.owns(WEAPON_WAND)
+}
+
+test "restoring Orravel districts consumes Nereth stone and updates scene edits cleanly" {
+    let j = Journey {}
+    let p = roadside_pack()
+    let _ = sim.add(mut p, "item.chapel_stone", 3)
+    let _ = sim.add(mut p, "item.ward_shard", 1)
+    assert !j.build(mut p) // hearth must be lit first
+    j.lit = true
+    assert j.build(mut p) && j.district == 1
+    assert sim.count_of(p, "item.ward_shard") == 0 && sim.count_of(p, "item.chapel_stone") == 2
+    assert j.build(mut p) && j.district == 2
+    assert j.build(mut p) && j.district == 3
+    assert !j.build(mut p) && j.district == 3
+
+    let s0 = town_changes(0)
+    assert s0.contains("set workshop building.ruined=0.36")
+    assert s0.contains("set east_cottage tags=stock")
+    assert s0.contains("set adventurers_guild tags=stock")
+    assert s0.contains("set east_manor tags=stock")
+    let s1 = town_changes(1)
+    assert s1.contains("set workshop building.ruined=0")
+    assert s1.contains("set east_cottage tags=rebuilt")
+    assert s1.contains("set adventurers_guild tags=stock")
+    let s3 = town_changes(3)
+    assert s3.contains("set east_manor tags=rebuilt") && s3.contains("set watch_tower tags=rebuilt")
+}
+
+test "road and village fly-around cameras sweep smoothly toward the road and cave" {
+    let at = math.Vec3.new(0.0, 0.06, 43.0)
+    let r0 = road_view(at, 0.0)
+    let r1 = road_view(at, 1.7)
+    let r2 = road_view(at, 3.4)
+    assert r0.eye.distance(r1.eye) > 1.5 && r1.eye.distance(r2.eye) > 1.5
+    assert r2.eye.y > r0.eye.y
+
+    let v0 = village_view(0.0)
+    let v1 = village_view(5.5)
+    let v2 = village_view(11.0)
+    assert v0.eye.z > 20.0 && v2.eye.z < -10.0
+    assert v1.eye.y > v0.eye.y
+    assert v0.forward().y > -0.52 && v1.forward().y > -0.52
+    assert opening_span(.Road) == 204 && opening_span(.Village) == 660 && opening_span(.None) == 0
+
+    let intro = IntroSlides {}
+    intro.begin()
+    assert intro.active && intro.slide == 0
+    assert !intro.advance(0.1, true, false) && intro.slide == 1
+    assert !intro.advance(0.1, true, false) && intro.slide == 2
+    assert intro.advance(0.1, true, false) && !intro.active
+
+    // Auto-enter game once background streaming completes.
+    let load_intro = IntroSlides {}
+    load_intro.begin()
+    assert !load_intro.advance_loading(0.05, false, false, false) && load_intro.active && !load_intro.exiting
+    assert !load_intro.advance_loading(0.05, false, false, true) && load_intro.active && load_intro.exiting
+    let done = false
+    for _ in 0..16 {
+        if load_intro.advance_loading(0.05, false, false, true) { done = true; break }
+    }
+    assert done && !load_intro.active && !load_intro.exiting
+}
+
+test "overhead detects a stairwell roof seam without triggering outdoors beside an eave" {
+    let w = phys.World.new()
+    let roof = w.box(math.Vec3.new(2.0, 0.2, 2.0))
+    // Two roof slabs flanking a narrow 0.4m stairwell seam over the origin.
+    let _ = w.add(phys.BodyDesc { shape: roof, kind: .Static, pos: math.Vec3.new(-1.2, 4.0, 0.0) })
+    let _ = w.add(phys.BodyDesc { shape: roof, kind: .Static, pos: math.Vec3.new(1.2, 4.0, 0.0) })
+    w.refresh()
+    assert overhead(w, math.Vec3.ZERO, phys.Filter { movers: false })
+    // Standing outdoors next to a single eave (only 1 flank ray hits) stays outdoor.
+    assert !overhead(w, math.Vec3.new(2.4, 0.0, 0.0), phys.Filter { movers: false })
+}

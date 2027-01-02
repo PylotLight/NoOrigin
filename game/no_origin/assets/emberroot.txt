@@ -1,0 +1,8 @@
+model emberroot ground=yes
+material stalk = bark color=#722f21
+repeat i 6
+  let a = i * 60
+  let h = rand(0.32,0.61)
+  stem: cylinder 0.022 from=(0,0.01,0) to=(sin(a)*0.21,h,cos(a)*0.21) sides=5 mat=stalk
+  bud: ball (0.055,0.104,0.055) at=(sin(a)*0.21,h,cos(a)*0.21) rot=(21,a,0) mat=glow color=#ff7024 glow=1.8
+  leaf: ball (0.061,0.023,0.19) at=(sin(a)*0.15,0.13,cos(a)*0.15) rot=(-30,a,0) mat=leaf color=#a78136

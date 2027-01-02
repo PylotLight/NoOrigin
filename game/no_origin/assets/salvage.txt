@@ -1,0 +1,8 @@
+model salvage ground=yes
+style detail=1 old
+material wood = bark color=#905831
+repeat i 4
+  plank: box (0.74,0.126,0.55) at=(0,0.068+i*0.133,0) mat=wood tint=rand(0.8,1.12) bevel=0.008
+repeat i 2
+  band: box (0.064,0.555,0.57) at=(-0.26+i*0.52,0.28,0) mat=iron color=#504741 bevel=0.007
+brace: box (0.71,0.075,0.041) rot=(0,0,32) at=(0,0.27,0.303) mat=wood color=#c7995d

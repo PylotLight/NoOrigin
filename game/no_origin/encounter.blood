@@ -13,7 +13,7 @@ fn Game.start_encounter(mut g: Game) {
     g.goblin.spawn_pos = g.room.find("raider") ?? math.Vec3.new(0.0,0.14,-1.8)
     g.goblin.body = g.room.world.character(g.court_raider.d)
     g.goblin.reset(mut g.room.world)
-    g.notice_at("Lantern thief  ·  3 then F to counter", 135)
+    g.notice_at(if g.story { "Lantern thief   ·   J   Strike     Space   Dodge" } else { "Lantern thief  ·  3 then F to counter" }, 135)
 }
 
 fn Game.restore_raider(mut g: Game) {
@@ -50,6 +50,10 @@ fn Game.raider_fell(mut g: Game) {
         g.notice_at("Raider down  ·  Returns in 4 s", 95)
     } else {
         g.room.world.remove(g.goblin.body.body)
+        if g.story {
+            g.recover_stone()
+            return
+        }
         let kept = sim.add(mut g.pack,"item.lantern_oil",1)
         g.cue("cue.gather",g.goblin.body.pos.add(math.Vec3.Y.scale(0.4)))
         if kept == 1 { g.notice_at("Recovered lantern oil  ·  Enter to descend", 165) }

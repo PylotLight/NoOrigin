@@ -1,0 +1,35 @@
+# Crisp water droplets and foam spray kicked up when stepping, splashing, or swimming.
+effect water_splash
+duration 0.75
+loop no
+stage night
+view 22 2.0
+
+layer drops sprites
+  burst 8
+  shape disc 0.24
+  look drop
+  offset 0 0.08 0
+  speed 0.7..1.65
+  drag 0.35
+  gravity 4.6
+  life 0.35..0.62
+  size 0.035..0.075
+  color 0:#c2e2f2 1:#5f8ea6
+  alpha 0:0.82 0.65:0.65 1:0
+  shadow no
+
+layer spray sprites
+  burst 4
+  shape disc 0.20
+  look splash
+  offset 0 0.06 0
+  speed 0.35..0.85
+  drag 0.65
+  gravity 1.8
+  life 0.28..0.48
+  size 0.30
+  grow 0:0.28 0.5:0.75 1:1.0
+  color 0:#b4d8ea 1:#507b94
+  alpha 0:0.55 0.5:0.35 1:0
+  shadow no

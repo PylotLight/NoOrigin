@@ -60,6 +60,7 @@ fn Game.draw_bow(mut g: Game, stand: math.Mat4, bow: math.Mat4, fingers: math.Ve
 }
 
 fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host } {
+    if g.weapon == UNARMED { return g.hero.body.pos }
     let left = palm(g.hero.look, anim.HAND)
     let right = palm(g.hero.look, anim.HAND + anim.RIGHT)
     let a = g.k.ease()

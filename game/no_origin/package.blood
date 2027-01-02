@@ -19,10 +19,11 @@ Package {
         Dep { name: "par", caps: [.Scheduler] }
         Dep { name: "app" }, Dep { name: "input" }, Dep { name: "agent" }
         Dep { name: "geo" }, Dep { name: "gltf" }
-        Dep { name: "gfx" }, Dep { name: "seq" }
+        Dep { name: "gfx" }, Dep { name: "seq" }, Dep { name: "sky" }
         Dep { name: "mat" }, Dep { name: "ui" }
         Dep { name: "plat", allow_ffi: true }, Dep { name: "rhi", allow_ffi: true }
-        Dep { name: "math", source: .Blood }
+        Dep { name: "math", source: .Blood }, Dep { name: "image", source: .Blood }
     ]
+    test_deps: [Dep { name: "town" }]
     ffi: Ffi { symbols: ["bones_start", "bones_frame"] }
 }

@@ -1,0 +1,202 @@
+namespace no_origin
+
+const UNARMED: u32 = WEAPON_COUNT
+const ROOT_SITES: [str;3] = ["stock","lane_root","well_root"]
+const BOX_SITES: [str;2] = ["abandoned_box","cellar_box"]
+
+struct Journey {
+    shot: OpeningShot = .None
+    age: u32 = 0
+    arrived: bool = false
+    picked: [bool;3] = [false,false,false]
+    broken: [bool;2] = [false,false]
+    lit: bool = false
+    district: u32 = 0
+}
+
+fn roadside_pack() -> sim.Pack {
+    let p = sim.new_pack()
+    p.slots = sim.EMPTY_SLOTS
+    p.slot_count = 0
+    p.lantern = 0
+    p.supplies = 0
+    p
+}
+
+fn Journey.owns(j: Journey, weapon: u32) -> bool {
+    j.lit && (weapon == WEAPON_STAFF || j.district >= 1 && weapon_melee(weapon) || j.district >= 2)
+}
+
+// Stock entities retain their authored definitions but have no draw, light or
+// physics body. A single edit brings the district and its fixtures back together.
+fn town_changes(stage: u32) -> str {
+    let ops: Vec<str> = ["set stock tags=stock"]
+    for (district, names) in [
+        (1u32,"east_cottage town_forge town_barn forge_crate barn_crate"),
+        (2u32,"west_longhouse adventurers_guild magic_shop"),
+        (3u32,"east_manor old_chapel watch_tower")
+    ] {
+        for name in names.split(" ") {
+            let tag = if stage >= district { "rebuilt" } else { "stock" }
+            ops.push("set ${name} tags=${tag}")
+        }
+    }
+    for (district, names) in [(1u32,"window_east forge_glow"),(2u32,"guild_lantern magic_glow magic_herbs"),(3u32,"manor_lantern")] {
+        for name in names.split(" ") {
+            let tag = if stage >= district { "ghost" } else { "stock" }
+            ops.push("set ${name} tags=${tag}")
+        }
+    }
+    let ruin = if stage == 0 { "0.36" } else { "0" }
+    ops.push("set workshop building.ruined=${ruin}")
+    ops.push("set west_cottage building.ruined=${ruin}")
+    std.text.join(ops,"\n")
+}
+
+fn Game.by_hearth(g: Game) -> bool {
+    if !g.in_court { return false }
+    if g.court.find("hearth_anchor") is .Some(at) { return g.hero.body.pos.distance(at) < 2.65 }
+    false
+}
+
+fn Game.root_near(g: Game) -> Option<u64> {
+    for i in 0..ROOT_SITES.len() {
+        if g.journey.picked[i] { continue }
+        if g.court.find(ROOT_SITES[i]) is .Some(at) {
+            if at.distance(g.hero.body.pos) < 1.85 { return .Some(i) }
+        }
+    }
+    .None
+}
+
+fn Game.by_arch(g: Game) -> bool {
+    if g.court.find("ward_arch") is .Some(at) { return g.hero.body.pos.distance(at) < 2.55 }
+    false
+}
+
+fn district_name(stage: u32) -> str {
+    match stage {
+        1 => "East Street and the forge",
+        2 => "The guild and arcane quarter",
+        _ => "The chapel, manor and watchtower"
+    }
+}
+
+fn Journey.build(mut j: Journey, mut p: sim.Pack) -> bool {
+    if !j.lit || j.district >= 3 || sim.count_of(p,"item.chapel_stone") == 0 { return false }
+    if j.district == 0 {
+        if !sim.take_exact(mut p,"item.ward_shard",1) { return false }
+        let _ = sim.complete_beat(mut p,"beat.quiet_arch")
+        let _ = sim.learn(mut p,"knowledge.ward")
+        let _ = sim.ward_refresh(mut p)
+    }
+    let _ = sim.take_exact(mut p,"item.chapel_stone",1)
+    j.district += 1
+    true
+}
+
+fn Game.use_lane(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    if g.by_arch() {
+        if g.journey.build(mut g.pack) {
+            let stage = g.journey.district
+            let _ = g.court.edit(mut g.k,"rebuild",town_changes(stage))
+            let at = g.hero.body.pos
+            g.cue("cue.ward",at)
+            g.k.burst("ward_seal",at)
+            let name = district_name(stage)
+            let reward = if stage == 1 { "Forge arms   1–3, 6, 7" } else if stage == 2 { "Bow and wand   4, 5" } else { "Orravel stands again." }
+            g.notice_at("${name} restored   ·   ${reward}", 245)
+            app.log("Orravel restored district ${stage}")
+        } else if g.journey.district < 3 { g.notice_at("The arch needs carved stone from Nereth.",110) }
+        return
+    }
+    if g.root_near() is .Some(i) {
+        let n = sim.add(mut g.pack,"item.emberroot",2)
+        if n == 0 { g.notice_at("Your pack is full.",85); return }
+        g.journey.picked[i] = true
+        let at = g.court.find(ROOT_SITES[i]) ?? g.hero.body.pos
+        g.cue("cue.gather",at.add(math.Vec3.Y.scale(0.42)))
+        g.notice_at("+${n} emberroot",75)
+    }
+}
+
+fn Game.kindle(mut g: Game, at: math.Vec3) {
+    let .Some(fire) = g.court.find("hearth_fire") else { return }
+    if fire.distance(at) > 1.45 {
+        let _ = sim.add(mut g.pack,"item.emberroot",1)
+        g.notice_at("The spark returns. Move closer to the hearth.",95)
+        return
+    }
+    g.journey.lit = true
+    let _ = sim.learn(mut g.pack,"knowledge.cinder")
+    let _ = sim.complete_beat(mut g.pack,"beat.first_light")
+    let _ = sim.ward_refresh(mut g.pack)
+    g.pack.lantern = content.LANTERN_MAX
+    let _ = sim.add(mut g.pack,"item.lantern_oil",1)
+    g.weapon = WEAPON_STAFF
+    g.hero.look.hold(1.0,1.0)
+    g.k.burst("ward_seal",fire)
+    g.original_audio("torch_light",fire,"ward")
+    g.notice_at("First Light   ·   Maren gives you a staff, a lantern and oil.",210)
+}
+
+fn Game.recover_stone(mut g: Game) {
+    g.cue("cue.gather",g.goblin.body.pos)
+    if g.journey.district == 0 && sim.count_of(g.pack,"item.ward_shard") == 0 {
+        let _ = sim.add(mut g.pack,"item.ward_shard",1)
+    }
+    let n = sim.add(mut g.pack,"item.chapel_stone",1)
+    if n == 0 { g.notice_at("Pack full   ·   E   Return to Orravel",120) }
+    else { g.notice_at("Carved stone recovered   ·   E   Return to Orravel",135) }
+}
+
+fn Game.break_box(mut g: Game) {
+    for i in 0..BOX_SITES.len() {
+        if g.journey.broken[i] { continue }
+        let .Some(at) = g.court.find(BOX_SITES[i]) else { continue }
+        let delta = at.sub(g.hero.body.pos)
+        if delta.y.abs() > 0.6 || delta.length() > g.strike.reach+0.3 || delta.dot(world(g.strike.facing)) < delta.length()*0.35 { continue }
+        g.journey.broken[i] = true
+        let hit = at.add(math.Vec3.Y.scale(0.35))
+        g.k.burst("club_hit",hit)
+        g.k.burst("raider_dust",hit)
+        g.record_contact(ContactEvent { kind: .Dummy, pos: hit, dir: delta, surface: "wood", weapon: g.weapon })
+        let n = sim.add(mut g.pack,"item.lantern_oil",1)
+        g.notice_at(if n == 1 { "+1 lantern oil" } else { "Pack full" },90)
+        return
+    }
+}
+
+fn Game.journey_caption(mut g: Game) {
+    let j = g.journey
+    if j.shot != .None {
+        let label = if j.shot == .Road { "The south road" } else if j.age < 245 { "Orravel" } else { "Nereth" }
+        g.k.caption("${label}     ·     Space   Skip")
+    } else if g.notice_ticks > 0 { g.k.caption(g.notice) }
+    else if !g.in_court {
+        if g.has_raider() && !g.goblin.alive() { g.k.caption("E   Return with the stone     ·     Enter   Go deeper") }
+        else if g.room_at == 0 { g.k.caption("Enter   Seek the thief     ·     E at the entrance   Leave") }
+        else if !g.has_raider() { g.k.caption("Enter   Continue through Nereth") }
+    } else if g.at_village_gate() {
+        g.k.caption(if j.lit { "E   Enter Nereth" } else { "The seal needs the light of Orravel's hearth." })
+    } else if g.root_near().is_some() {
+        g.k.caption("E   Gather emberroot")
+    } else if g.by_arch() && j.district < 3 && sim.count_of(g.pack,"item.chapel_stone") > 0 {
+        let district = district_name(j.district+1)
+        g.k.caption("E   Restore   ·   ${district}")
+    } else if g.underground {
+        if !j.broken[1] && j.lit { g.k.caption("J   Break the supply crate") }
+    } else if !j.arrived { g.k.caption("WASD  Follow road to the arch  ·  Shift  Run") }
+    else if !g.npc_gallery.facts.met_maren { g.k.caption("T   Speak to Maren at the cold hearth") }
+    else if !j.lit {
+        if sim.count_of(g.pack,"item.emberroot") == 0 { g.k.caption("E   Gather the orange roots beside the lane") }
+        else if !g.by_hearth() { g.k.caption("Return to the cold hearth beside Maren") }
+        else if g.pack.known_count == 0 { g.k.caption("K   Inscribe Cinder Bolt   ·   1 emberroot") }
+        else { g.k.caption("L   Cast Cinder Bolt into the hearth") }
+    } else if !j.broken[0] && g.hero.body.pos.distance(g.court.find("abandoned_box") ?? math.Vec3.ZERO) < 1.9 {
+        g.k.caption("J   Break the supply crate")
+    } else if j.district < 3 {
+        if sim.count_of(g.pack,"item.chapel_stone") > 0 { g.k.caption("Bring the carved stone to the south arch") }
+        else { g.k.caption("Follow the north road to Nereth for carved stone") }
+    }
+}

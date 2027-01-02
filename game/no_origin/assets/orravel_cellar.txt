@@ -47,13 +47,13 @@ repeat i 12
 // Surface entry landing slab at x=4.22 (y=0.0) so stepping onto the stairs is flush.
 entry_slab: box (0.76,0.22,2.40) at=(4.36,-0.10,0) mat=cellar_stone color=#696c70 bevel=0.018 noise=(0.006,0.12)
 
-// Wide surface collar slabs sealing the excavated terrain rim (|dx|<=4.1, |dz|<=2.9)
-// so no hole or terrain seam is ever exposed around the stairwell or chamber.
-apron_n: box (8.80,0.26,1.15) at=(0.25,-0.12,-2.60) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
-apron_s: box (8.80,0.26,1.15) at=(0.25,-0.12,2.60) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
-apron_w: box (1.30,0.25,4.04) at=(-3.75,-0.125,0) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
-apron_ne: box (3.70,0.25,0.88) at=(2.60,-0.125,-1.58) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
-apron_se: box (3.70,0.25,0.88) at=(2.60,-0.125,1.58) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+// Wide surface collar slabs sealing the excavated terrain rim cleanly around
+// both chamber and stairwell basins so zero terrain slope or gap ever shows.
+apron_n: box (9.80,0.26,1.85) at=(0.05,-0.12,-2.95) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_s: box (9.80,0.26,1.85) at=(0.05,-0.12,2.95) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_w: box (1.85,0.25,5.10) at=(-4.05,-0.125,0) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_ne: box (3.90,0.25,1.25) at=(2.60,-0.125,-1.72) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
+apron_se: box (3.90,0.25,1.25) at=(2.60,-0.125,1.72) mat=damp_stone paint=(top,#3c4f38) bevel=0.018
 
 // Interior cellar corner pilasters & timber wall beams for grounded depth.
 repeat i 2

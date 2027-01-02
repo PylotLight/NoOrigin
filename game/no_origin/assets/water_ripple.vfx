@@ -1,0 +1,37 @@
+# Expanding concentric moonlit water ripple rings lying flat on the water surface.
+effect water_ripple
+duration 1.25
+loop no
+stage night
+view 24 2.0
+
+layer ripple sprites
+  burst 1
+  shape point
+  look ring
+  facing flat
+  offset 0 0.03 0
+  speed 0..0.02
+  gravity 0
+  life 1.05..1.20
+  size 1.45
+  grow 0:0.16 0.35:0.52 1:1.0
+  color 0:#a8d6eb 0.5:#76b0cc 1:#48748f
+  alpha 0:0.62 0.40:0.38 1:0
+  shadow no
+
+layer inner_ring sprites
+  delay 0.14
+  burst 1
+  shape point
+  look ring
+  facing flat
+  offset 0 0.035 0
+  speed 0..0.01
+  gravity 0
+  life 0.85..1.0
+  size 1.05
+  grow 0:0.14 0.45:0.50 1:1.0
+  color 0:#cce9f5 1:#5d8fa8
+  alpha 0:0.50 0.50:0.26 1:0
+  shadow no

@@ -1,0 +1,111 @@
+namespace no_origin
+
+// The road and the village run on the same fixed clock as movement.
+// The normal follow rig keeps tracking Ash under both shots.
+@derive(Copy, Eq) enum OpeningShot { None, Road, Village }
+
+fn road_clothes() -> cast.Options {
+    cast.Options {
+        height: 1.68
+        without: ["body","face","hair","scarf","targe","tunic","dagger","belt","pouch","wraps","hood","cowl","shirt","trousers","boots"]
+        extra: """
+            colours eyes=#4d6a58 hair=#e5d7bf
+            body age=22 sex=male build=athletic height=1.68 heads=6.35 legs=1.02 hands=1.09 feet=1.08 limbs=1.08 shoulders=1.12
+            face eye=1.16 freckles=0.45 nose=0.98 jaw=1.08 chin=1.04 brow=1.16
+            hair style=swept color=#e5d7bf locks=28 long=0.075 full=0.023 flick=0.035
+            trousers color=#433943 full=0.032 low=0.14
+            boots color=#503528 top=0.28
+            shirt color=#b8a586 of=linen ease=0.048 wide=0.036 low=0.86 top=1.48 sleeves=0.34
+            belt at=0.97 wide=0.042 ease=0.036 color=#6b3a26 tilt=0.045
+            wraps on=both color=#867359 second=#ae9776 to=0.12 turns=3
+        """
+    }
+}
+
+fn opening_span(shot: OpeningShot) -> u32 {
+    match shot { .Road => 204, .Village => 660, .None => 0 }
+}
+
+fn Game.opening_tick(mut g: Game) -> bool needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    let pos = g.hero.body.pos
+    if !g.journey.arrived && pos.z < 31.0 && pos.x.abs() < 25.0 && pos.y > -0.3 && g.hero.body.grounded && !g.moves.climb.active && !g.dodge.active() {
+        g.journey.arrived = true
+        g.journey.shot = .Village
+        g.journey.age = 0
+        g.k.frame.cut()
+    }
+    let shot = g.journey.shot
+    if shot == .None { return false }
+    g.journey.age += 1
+    let skip = g.k.actions.pressed("dodge") || g.k.actions.pressed("descend") || g.k.app.input.hit(app.KEY_ESCAPE)
+    if g.k.settings.access.reduced_motion || skip || g.journey.age >= opening_span(shot) {
+        g.journey.shot = .None
+        g.hero.look.pose = g.moves.current.clone()
+        g.aim = .None
+        g.k.frame.cut()
+        return true
+    }
+    g.step_courier(math.Vec3.ZERO, g.hero.yaw)
+    g.court.step(mut g.k, g.hero.body.pos)
+    true
+}
+
+// Smooth, natural establishing pull-out from Ash standing beside the torn pack
+// and broken stave on the forest road, settling into the isometric play view.
+fn road_view(at: math.Vec3, t: f32) -> seq.View {
+    let u = seq.smooth(t / 3.4)
+    let yaw = 1.05 - 0.265 * u
+    let pitch = -0.34 - 0.24 * u
+    let dist = 4.6 + 9.2 * u
+    let target = at.add(math.Vec3.new(-0.32 * (1.0 - u), 1.18 - 0.26 * u, 0.15 * (1.0 - u)))
+    let offset = seq.heading(yaw, pitch)
+    seq.View.look(target.sub(offset.scale(dist)), target, 0.62 - 0.05 * u)
+}
+
+// Unhurried 11-second panoramic village flyby: sweeps smoothly above Orravel's
+// rooftops, hearth fire, and glowing lanterns while looking OUT toward the pines
+// and horizon, then glides up the ridge to frame Nereth's sealed cavern arch.
+fn village_view(t: f32) -> seq.View {
+    let u = (t / 11.0).clamp(0.0, 1.0)
+    // Smooth two-act spline:
+    //  Act 1 (0..0.58): wide sweeping horizon arc over Orravel's hearth square & cottages
+    //  Act 2 (0.58..1.0): graceful climb along Vessan ridge to Nereth's sealed arch
+    let a = seq.smooth(u / 0.58)
+    let b = seq.smooth((u - 0.52) / 0.48)
+
+    let eye_town = math.Vec3.new(
+        13.5 * (1.0 - a) - 9.5 * a + 2.8 * (a * std.f32.PI).sin(),
+        7.8 + 2.2 * a,
+        31.5 - 22.5 * a,
+    )
+    let tgt_town = math.Vec3.new(
+        -1.2 * (1.0 - a) + 0.4 * a,
+        2.8 + 1.8 * a,
+        6.0 - 20.0 * a,
+    )
+
+    let eye_cave = math.Vec3.new(
+        -9.5 * (1.0 - b) + 4.4 * b,
+        10.0 - 0.6 * b,
+        9.0 - 21.5 * b,
+    )
+    let tgt_cave = math.Vec3.new(
+        0.4 * (1.0 - b),
+        4.6 + 2.6 * b,
+        -14.0 - 11.5 * b,
+    )
+
+    let blend = seq.smooth((u - 0.46) / 0.16)
+    let eye = eye_town.lerp(eye_cave, blend)
+    let target = tgt_town.lerp(tgt_cave, blend)
+    seq.View.look(eye, target, 0.66 - 0.10 * b)
+}
+
+fn Game.opening_view(mut g: Game) needs { rhi.Host } {
+    let t = (g.journey.age.to_f32() + g.k.ease() - 1.0).max(0.0) * kit.TICK
+    let at = g.courier_at(g.k.alpha())
+    let road = g.journey.shot == .Road
+    g.k.view = if road { road_view(at, t) } else { village_view(t) }
+    let target = if road { at.add(math.Vec3.Y.scale(1.1)) } else { g.k.view.eye.add(g.k.view.forward().scale(g.k.view.focus)) }
+    for w in g.k.woods { w.forest.open_view(g.k.view.eye, target, 1.15) }
+}

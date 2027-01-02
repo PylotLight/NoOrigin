@@ -137,7 +137,9 @@ fn NpcGallery.draw(mut gallery: NpcGallery, mut k: kit.Kit) {
 fn NpcGallery.tick_village(mut gallery: NpcGallery, mut level: kit.Level) needs { plat.Plat } {
     gallery.clock = (gallery.clock + 1) % RESIDENT_DAY
     for npc in mut gallery.people {
-        let (pos,yaw,speed) = npc.resident.advance(mut level,resident_role(npc.spec.file),gallery.clock)
+        let role = resident_role(npc.spec.file)
+        let clock = if role == .Maren && !gallery.facts.met_maren { 0 } else { gallery.clock }
+        let (pos,yaw,speed) = npc.resident.advance(mut level,role,clock)
         npc.spec.at = pos
         if gallery.clock % 180 == 0 && app.env("COURIER_NPCS_TRACE").is_some() {
             app.log("resident ${gallery.clock} ${npc.spec.label} ${pos.x},${pos.y},${pos.z} ${resident_activity(npc.resident)}")
@@ -194,17 +196,59 @@ fn Game.dialogue_input(mut g: Game) needs { plat.Plat } {
     if i.hit(app.KEY_ESCAPE) || i.hit(app.KEY_T) { g.end_dialogue(); return }
     for n in 0..4u64 { if i.hit(app.KEY_1 + n.to_u32()) { g.choose_dialogue(n); return } }
 }
-fn Game.dialogue_panel(mut g: Game) needs { plat.Plat } {
+fn Game.dialogue_panel(mut g: Game) needs { rhi.Host, plat.Plat } {
     if !g.dialogue_open() { return }
+    g.paper.ensure(mut g.k.ui.canvas)
     let d = g.npc_gallery.dialogue
     let p = dialog_page(d,g.npc_gallery.facts,g.pack)
-    g.k.ui.panel("dialogue", ui.Area { anchor: .Bottom, dy: 30.0, w: .Percent(82.0), max_w: 640.0, pad: 22.0, gap: 9.0 })
-    g.k.ui.heading(if d.speaker == .Maren { "Maren Holt · Hearthkeeper" } else { "Pell · Apprentice" },true)
-    g.k.ui.text(p.line)
-    g.k.ui.small("Choose a response  ·  1–4  ·  Esc to leave")
+    let font = g.k.ui.canvas.face("starry")
+    let tex = g.paper.tex
+    let speaker = if d.speaker == .Maren { "Maren Holt  ·  Hearthkeeper" } else { "Pell  ·  Apprentice" }
+    let uw = g.k.ui.w
+    let uh = g.k.ui.h
+    let pw = std.f32.min(uw * 0.78, 620.0)
+    let choices_h = p.choices.len().to_f32() * 44.0
+    let ph = 150.0 + choices_h
+    let card = ui.rect((uw - pw) * 0.5, uh - ph - 26.0, pw, ph)
+    // Textured aged parchment backdrop with crimson wax seal behind the dialogue.
+    g.k.ui.open("dialogue parchment", ui.Area { anchor: .Fill })
+    g.k.ui.under { c =>
+        draw_parchment_card(mut c, tex, card, ui.rgb(0xf8edd6))
+        let ink = ui.rgb(0x28190e)
+        let sepia = ui.rgb(0x5c3e26)
+        let h_st = ui.TextStyle { font, size: 17.5, color: ui.rgb(0x7c2218), align: .Left, upper: true, spacing: 0.08 }
+        c.text(speaker, card.x + 28.0, card.y + 22.0, h_st, pw - 96.0)
+        c.rect(ui.rect(card.x + 28.0, card.y + 48.0, pw - 96.0, 1.0), ui.Paint { fill: sepia.alpha(0.35) })
+        let b_st = ui.TextStyle { font: ui.SERIF, size: 16.0, color: ink, align: .Left, spacing: 0.02 }
+        c.text(p.line, card.x + 28.0, card.y + 58.0, b_st, pw - 64.0)
+        draw_wax_seal(mut c, card.right() - 36.0, card.y + 34.0, 13.5, 0.45)
+        let hint_st = ui.TextStyle { font: ui.SERIF, size: 12.0, color: sepia.alpha(0.72), align: .Right, spacing: 0.04 }
+        c.text("1–4  ·  Esc to leave", card.right() - 28.0, card.bottom() - 24.0, hint_st, 0.0)
+    }
+    g.k.ui.close()
+
+    g.k.ui.open("dialogue", ui.Area { anchor: .Bottom, dy: 44.0, w: .Px(pw - 56.0), gap: 6.0 })
     let choice: Option<u64> = .None
+    let text_scale = g.k.ui.access.text_scale
+    let t = g.k.ticks.to_f32() * kit.TICK
+    let flicker = 0.5 + 0.5 * (t * 3.1).sin()
     for n in 0..p.choices.len() {
-        if g.k.ui.button("${n+1}. ${p.choices[n].label}") { choice = .Some(n) }
+        let clicked = g.k.ui.button_as("${n+1}. ${p.choices[n].label}", ui.Button { tone: .Normal, w: .Percent(100.0) })
+        g.k.ui.look_last(.Percent(100.0), .Px(36.0)) { c, own =>
+            let hot = std.f32.max(own.hover, own.focus)
+            let fr = own.r.shift(hot * 4.0, own.press)
+            if hot > 0.02 {
+                c.rect(fr, ui.Paint { fill: ui.rgba(0x7c2218, 0.14 * hot), radius: 3.0 })
+            }
+            let dot_col = ui.rgb(0x8f221b).alpha(0.45 + hot * 0.55)
+            c.polygon([fr.x + 10.0, fr.cy() - 4.0, fr.x + 14.5, fr.cy(), fr.x + 10.0, fr.cy() + 4.0, fr.x + 5.5, fr.cy()], ui.Paint { fill: dot_col })
+            let st = ui.TextStyle { font: ui.SERIF, size: 15.0 * text_scale.clamp(0.85, 1.2), color: ui.rgb(0x28190e).mix(ui.rgb(0x7c2218), hot * 0.7), align: .Left, spacing: 0.02 }
+            let m = c.measure(own.words, st, 0.0)
+            c.text(own.words, fr.x + 24.0, fr.cy() - m.1 * 0.5, st, 0.0)
+            own.ring = .None
+            own.paper = ui.rgb(0xf4e6ca)
+        }
+        if clicked { choice = .Some(n) }
     }
     g.k.ui.close()
     if choice is .Some(n) { g.choose_dialogue(n) }
