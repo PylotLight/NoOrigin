@@ -7,6 +7,7 @@ entity air
 entity ground
   terrain size=22 relief=0 scale=22 flat=15 seed=47 color=#33454a second=#26363a
   material say=stone file=materials/frozen_pool.mat
+  cover kind=none
 
 entity start at=0,0.14,6.0 yaw=180
   spawn who=player
@@ -15,14 +16,17 @@ entity rim
   model file=wall.txt
   place ring of 18 around 0,0 radius 7.4 on ground facing in
 
-entity deepwater at=-3.0,0.14,-2.0 tags=deep_water
-  model file=paving.txt
+// Leave the existing condition vocabulary and center aisle intact. Water
+// blocks excavate the terrain into shallow shelving banks.
+entity deepwater at=-3.0,0.050,-2.0 tags=deep_water
+  water size=3.2,2.5 depth=0.32 waves=0.025 color=#245c70
+entity openwater at=3.0,0.045,-2.0 tags=open_water
+  water size=3.2,2.5 depth=0.12 waves=0.010 color=#326d75
 
-entity openwater at=3.0,0.14,-2.0 tags=open_water
-  model file=paving.txt
-
-entity frozenground at=0.0,0.14,-4.6 tags=frozen_ground
-  model file=paving.txt
+// The level's pre-existing frozen-ground tag is represented by an original
+// visible ice prop. Dynamic Rime freezing is still a separate simulation task.
+entity frozenground at=0.0,0.015,-4.6 tags=frozen_ground,ghost
+  model file=ice_patch.txt
 
 entity cantor at=0.0,0.14,-6.0 tags=cantor
   model file=dummy.txt

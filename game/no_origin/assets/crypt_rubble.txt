@@ -1,0 +1,7 @@
+model crypt_rubble ground=yes
+style detail=1
+material slate = stone color=#626e73 scale_tex=1.5
+base: rock (0.36,0.10,0.28) at=(0,0.10,0) seed=83 mat=slate
+piece: rock (0.22,0.14,0.17) at=(-0.165,0.16,0.08) seed=11 mat=slate color=#78817c
+chip: rock (0.15,0.09,0.14) at=(0.19,0.15,-0.09) seed=29 mat=slate
+moss: rock (0.15,0.025,0.09) at=(0.13,0.16,0.12) seed=26 mat=moss color=#627950

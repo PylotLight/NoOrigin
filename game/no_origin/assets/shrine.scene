@@ -7,6 +7,7 @@ entity air
 entity ground
   terrain size=13 relief=0 scale=13 flat=9 seed=61 color=#3c4a45 second=#2b3833
   material say=stone file=materials/mossy_stone.mat
+  cover kind=none
 
 entity start at=0,0.14,3.2 yaw=180
   spawn who=player
@@ -17,13 +18,36 @@ entity rim
 
 // The shrine's two answers: the pool that reads the lit lantern, and the
 // ward-stone that keeps the lit ward. Both are condition tags the table names.
-entity pool at=-1.8,0.14,-2.2 tags=lit_lantern
-  model file=paving.txt
-  material file=materials/frozen_pool.mat
+// Native water on a dug, shallow terrain basin. The rim and pool are separate
+// entities so the surface tag is not conflated with the collision proxy.
+entity pool at=-1.55,0.085,-1.72 tags=lit_lantern
+  water size=2.20,1.66 depth=0.17 waves=0.015 color=#2a7780
+entity poolrim at=-1.55,0.01,-1.72
+  model file=shrine_basin.txt
+entity poolwash at=-1.55,0.13,-1.72
+  light point power=4 range=2.4 color=#53a6ad offset=0,0.25,0 shadow=no
 
-entity wardstone at=1.6,0.14,-2.6 tags=lit_ward
-  model file=arch.txt
-  material file=materials/carved_glyph.mat
+// A tall doorway behind the midground and a small local inscribed wardstone.
+entity threshold at=0,0.04,-3.65
+  model file=shrine_arch.txt
+entity wardstone at=1.95,0.02,-2.12 tags=lit_ward
+  model file=shrine_wardstone.txt
+
+// A single warmly lit foreground/midground marker; scope the looping effect
+// to the currently active room via the visual manager, never autoplay it.
+entity shrine_brazier at=2.5,0.02,-0.80
+  model file=lamp.txt
+entity shrine_fire at=2.5,1.34,-0.80 tags=ghost,beacon_flame
+  effect name=beacon_flame file=beacon_flame.vfx play=no
+  light point power=17 range=4.7 color=#ffad60 offset=0,0.54,0 shadow=yes
+  script name=flicker amount=0.10
+
+// Low silhouettes at the boundary, not another field of repeated spheres.
+entity shrine_ferns tags=ghost
+  model file=shrine_fern.txt
+  place ring of 8 around 0,0 radius 3.65 on ground facing in scale 0.62..1.0
+entity west_stone at=-3.15,0.02,-0.50
+  model file=crypt_rubble.txt
 
 entity combat_fx
   effect name=cinder_bolt file=cinder_bolt.vfx play=no

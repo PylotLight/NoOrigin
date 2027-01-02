@@ -231,6 +231,9 @@ struct CourierMotion {
     // Native Bones Walker.tick setup (matching kit.Hero): carry[0]=0.45 gives
     // a relaxed lantern bend while keeping full organic shoulder/arm swing.
     walker: anim.Walker = anim.Walker { grip: 22.0, twist: 14.0, who: 1, free: [false, false], carry: [0.45, 0.0], clear: [2.0, 2.0], heed: 0.0 }
+    lantern: LanternSwing = LanternSwing {}
+    recoil_dir: math.Vec3 = math.Vec3.ZERO
+    recoil_age: u32 = 18
     crossing: f32 = 0.0
     pass: f32 = 0.0
     fresh: bool = true
@@ -466,6 +469,7 @@ fn CourierMotion.tick(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], 
 }
 
 fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], pos: math.Vec3, velocity: math.Vec3, age: u32, dodge: motion.Dodge) {
+    m.lantern.tick(velocity)
     m.prev_staff_q = m.curr_staff_q
     m.prev_guard = m.guard
     m.guard += ((if m.blocking { 1.0f32 } else { 0.0 }) - m.guard) * 0.32
@@ -481,6 +485,7 @@ fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: 
     }
     if dodge.active() {
         m.swap_left = 0
+        m.recoil_age = 18
         m.crossing = 0.0
         m.walker.at = pos
         m.walker.yaw = m.face.yaw
@@ -501,6 +506,7 @@ fn CourierMotion.tick_with_dodge(mut m: CourierMotion, r: anim.Rig, mut joints: 
         m.face.pose(r, mut m.current, mut joints)
         m.cross_step(r, mut joints, legs)
         m.plant(r, mut joints, age)
+        m.apply_recoil(r, mut joints)
         m.apply_upper_body(r, mut joints, age)
         if m.swap_left > 0 {
             m.swap_left -= 1
@@ -532,6 +538,8 @@ fn Game.spawn_motion(mut g: Game) {
     g.moves.cast_age = motion.CAST_PERIOD
     g.moves.blocking = false
     g.moves.crossing = 0.0
+    g.moves.lantern = LanternSwing {}
+    g.moves.recoil_age = 18
     g.moves.pass = 0.0
     g.moves.guard = 0.0
     g.moves.swap_left = 0

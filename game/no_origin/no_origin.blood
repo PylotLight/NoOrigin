@@ -5,6 +5,7 @@ pub struct Game {
     court: kit.Level
     hero: kit.Hero
     trail: Trail
+    beacon_flames: BeaconFlames = BeaconFlames {}
     alternate: Vec<kit.Actor> = []
     moves: CourierMotion
     trace_motion: bool = false
@@ -121,7 +122,7 @@ fn courier() -> cast.Options {
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let k = kit.Kit.open(kit.KitDesc {
         title: "No Origin", tagline: "Ward court", assets: "games/no_origin/assets", theme: "Brass"
-        style: "cel steps=3 line=1.8 inner=0.7 soft=0.06 relief=0.28 calm=8 ink=#0c0a14 warm=#ffe8cc cool=#8b97be"
+        style: "cel steps=3 line=1.8 inner=0.55 soft=0.06 relief=0.46 calm=6 glow=0.24 creases=0.50 pulse=60 tones=3 ink=#0c0a14 warm=#ffe8cc cool=#8b97be"
         camera: COURT_RIG
         sky: true, look: "misty_night", mouse_look: false, lean: false, right_button: true
     })
@@ -167,16 +168,18 @@ fn Game.reset(mut g: Game) {
     g.court.reset()
     g.hero.body = g.court_body
     g.hero.spawn(mut g.court, "player")
+    g.strike = motion.Strike {}
+    let (windup, active, recovery) = weapon_tune(g.weapon)
+    g.strike.tune(windup, active, recovery, weapon_reach(g.weapon))
+    // Spawn into the selected weapon's real idle pose, not the legacy
+    // staff sheet (which is shorter than the two-handed recovery).
     g.spawn_motion()
     g.goblin.reset(mut g.court.world)
-    g.strike = motion.Strike {}
     g.dodge = motion.Dodge {}
     g.cast = motion.Cast {}
     g.blocking = false
     g.shot_live = false
     g.pending_spell = ""
-    let (windup, active, recovery) = weapon_tune(g.weapon)
-    g.strike.tune(windup, active, recovery, weapon_reach(g.weapon))
     g.knockback = math.Vec3.ZERO
     g.hurt_flash = 0
     g.hits = 0
@@ -580,8 +583,12 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             let away = feet.sub(g.goblin.body.pos)
             g.knockback = math.Vec3.new(away.x, 0.0, away.z).normalize_or_zero().scale(5.2)
             g.hurt_flash = 12
+            g.moves.recoil(g.knockback)
             g.k.hear_at("chain_burrower", feet)
-            g.k.burst("club_hit", feet.add(math.Vec3.Y.scale(0.75)))
+            let centre = feet.add(math.Vec3.Y.scale(0.9))
+            let from = g.goblin.body.pos.add(math.Vec3.Y.scale(0.9))
+            let (at, normal) = impact_mark(from, centre, g.hero.body.d.radius, from, centre)
+            g.k.burst_as("club_hit", vfx.Place { pos: at, dir: normal })
             g.notice_at("Goblin club connects! Press Space to dodge the windup.", 140)
         } else if g_hit == 2 {
             if g.blocking {
@@ -641,7 +648,9 @@ fn Game.step(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
             if g_dist <= g.strike.reach + 0.2 && g.strike.contact(ground(g_to.scale(if g_dist > g.strike.reach { (g.strike.reach - 0.001) / g_dist } else { 1.0 })), false) {
                 g.hits += 1
                 let killed = g.goblin.take_hit(feet, weapon_damage(g.weapon))
-                g.k.burst("club_hit", g.goblin.body.pos.add(math.Vec3.new(0.0, 0.75, 0.0)))
+                let centre = g.goblin.body.pos.add(math.Vec3.Y.scale(0.75))
+                let (at, normal) = impact_mark(feet, centre, g.goblin.body.d.radius, g.weapon_point(edge_length(g.weapon)*0.30), g.weapon_point(edge_length(g.weapon)))
+                g.k.burst_as("club_hit", vfx.Place { pos: at, dir: normal })
                 if killed {
                     g.goblin_slays += 1
                     g.notice_at("Goblin raider felled! (Respawns in 4 s)", 160)
@@ -704,6 +713,11 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if !g.k.drawing() { return }
     if g.in_court { g.court.draw(mut g.k) }
     else { g.room.draw(mut g.k) }
+    // A level stays loaded when we descend; only the active level may own
+    // continuous effects, otherwise its fire appears in a room at the same coordinates.
+    let scene = if g.in_court { "court" } else { g.walk[g.room_at].clone() }
+    let beacons = if g.in_court { g.court.tagged("beacon_flame") } else { g.room.tagged("beacon_flame") }
+    g.beacon_flames.sync(mut g.k, scene, beacons)
     let stand = g.draw_courier()
     let lamp = g.draw_gear(stand)
     if g.shot_live {
@@ -731,13 +745,13 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.warmed_models = true
         let hide = math.Mat4.from_translation(math.Vec3.new(200.0, -4.0, 200.0))
         g.k.batch.push(g.trail.model, hide)
-        for file in ["staff.txt", "shortsword.txt", "greatsword.txt", "sword.txt", "shield.txt", "bow.txt", "wand.txt", "arrow.txt", "goblin_club.txt", "bowstring.txt", "lantern.txt", "cinder.txt"] {
+        for file in ["staff.txt", "shortsword.txt", "greatsword.txt", "sword.txt", "shield.txt", "bow.txt", "wand.txt", "arrow.txt", "goblin_club.txt", "bowstring.txt", "lantern.txt", "lantern_dark.txt", "cinder.txt"] {
             if g.court.model(file) is .Some(m) { g.k.batch.push(m, hide) }
         }
     }
     if g.in_court { g.goblin.draw(mut g.k, g.court.model("goblin_club.txt")) }
     let flick = 1.0 + 0.06 * (g.k.ticks.to_f32() * 0.23).sin() + 0.04 * (g.k.ticks.to_f32() * 0.57).cos()
-    g.k.light(gfx.Light { pos: lamp, color: math.Vec3.new(4.0, 1.9, 0.54).scale(flick), range: 5.8, shadow: false, contact: 0.0 })
+    if carried_lantern(g.pack.lantern, lamp, flick, g.in_court) is .Some(light) { g.k.light(light) }
     if g.in_court && g.flash > 0 { if g.court.find("dummy") is .Some(p) {
         g.k.light(gfx.Light { pos: p.add(math.Vec3.Y), color: math.Vec3.new(2.0, 1.0, 0.25).scale(g.flash.to_f32()), range: 3.0, shadow: false })
     } }

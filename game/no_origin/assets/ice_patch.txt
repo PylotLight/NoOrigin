@@ -1,0 +1,8 @@
+model ice_patch ground=yes
+style detail=1
+// Frozen patch remains only the room's already-declared frozen-ground state.
+// This isn't a runtime-created ward or collider; gameplay handles those separately.
+sheet: box (2.26,0.035,1.52) at=(0,0.018,0) mat=glass color=#77abc0 bevel=0.014
+frost: box (2.10,0.016,1.38) at=(0,0.035,0) mat=stone color=#9bc8d6 bevel=0.005
+repeat i 4
+  edge: prism 5 0.095 0.30 at=(-0.85+i*0.28,0.08,-0.58) mat=glass color=#94d3e3

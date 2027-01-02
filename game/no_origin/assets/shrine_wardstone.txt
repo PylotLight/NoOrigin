@@ -1,0 +1,11 @@
+model shrine_wardstone ground=yes
+style detail=1
+material slate = stone color=#686f81 scale_tex=1.2
+foot: box (0.62,0.16,0.62) at=(0,0.08,0) mat=slate bevel=0.025
+step: box (0.48,0.10,0.48) at=(0,0.21,0) mat=slate color=#7f8491 bevel=0.018
+stone: box (0.33,0.78,0.32) at=(0,0.65,0) taper=(y,1.12,0.72) mat=slate bevel=0.024 noise=(0.009,0.13)
+crown: pyramid 0.21 0.28 at=(0,1.15,0) mat=slate color=#80808d
+groove: box (0.12,0.22,0.014) at=(0,0.69,0.157) mat=darkstone bevel=0.007
+glyph_a: box (0.014,0.11,0.008) at=(-0.029,0.69,0.166) rot=(0,0,-27) mat=glow glow=0.85 color=#deb879 bevel=0
+glyph_b: box (0.014,0.11,0.008) at=(0.029,0.69,0.166) rot=(0,0,27) mat=glow glow=0.85 color=#deb879 bevel=0
+glyph_c: box (0.065,0.014,0.008) at=(0,0.655,0.167) mat=glow glow=0.8 color=#deb879 bevel=0

@@ -1,0 +1,32 @@
+namespace no_origin
+
+// The lantern is an actual expedition resource, not an always-on fill lamp.
+// Preserve useful light until near empty, narrow its reach as fuel is spent,
+// and leave the court's two shadow budgets to its base fixtures.
+fn carried_lantern(charge: u32, at: math.Vec3, flicker: f32, in_court: bool) -> Option<gfx.Light> {
+    if charge == 0 { return .None }
+    let fuel = (charge.to_f32() / content.LANTERN_MAX.to_f32()).clamp(0.0, 1.0).sqrt()
+    let glow = (0.30 + 0.70 * fuel) * flicker
+    .Some(gfx.Light { pos: at, color: math.Vec3.new(4.0, 1.9, 0.54).scale(glow), range: 5.8 * (0.55 + 0.45 * fuel), shadow: !in_court, contact: 0.22, near: 0.16 })
+}
+
+// Looping scene effects live in the Kit, not the Level that teaches them.
+// Maintain handles for visible sites only. Kill immediately at room change
+// so old-world smoke cannot leak across levels with overlapping coordinates.
+struct BeaconFlames {
+    scene: str = ""
+    handles: Vec<vfx.Playing> = []
+}
+
+fn BeaconFlames.sync(mut flames: BeaconFlames, mut k: kit.Kit, scene: str, sites: [math.Vec3]) {
+    if flames.scene != scene || flames.handles.len() != sites.len() {
+        for h in flames.handles { k.fx.kill(h) }
+        flames.handles = Vec.filled(sites.len(), vfx.Playing {})
+        flames.scene = scene.clone()
+    }
+    for i in 0..sites.len() {
+        let place = vfx.Place { pos: sites[i], seed: i.to_u32() * 23 + 7 }
+        if !k.fx.alive(flames.handles[i]) { flames.handles[i] = k.emit("beacon_flame", place) }
+        k.fx.carry(flames.handles[i], place)
+    }
+}

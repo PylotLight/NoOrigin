@@ -16,15 +16,13 @@ entity rim
   place ring of 14 around 0,0 radius 5.4 on ground facing in
 
 entity sporebed at=-2.6,0.14,-1.6 tags=spore_bed
-  model file=tree.txt
-  material file=materials/spore_bed.mat
+  model file=root_spores.txt
 
-entity dampmoss at=2.4,0.14,-2.2 tags=damp_moss
-  model file=tree.txt
+entity dampmoss at=2.4,0.02,-2.2 tags=damp_moss,ghost
+  model file=shrine_fern.txt
 
-entity stock at=0.4,0.14,-3.4 tags=emberroot
-  model file=paving.txt
-  material file=materials/root_wood.mat
+entity stock at=0.4,0.02,-3.4 tags=emberroot
+  model file=crypt_rubble.txt
 
 entity combat_fx
   effect name=cinder_bolt file=cinder_bolt.vfx play=no

@@ -82,13 +82,22 @@ fn CourierMotion.plant(mut m: CourierMotion, r: anim.Rig, mut world: [anim.Xf], 
     brace_leg(r, mut m.current, mut world, anim.RIGHT, h, kr)
 }
 
+// One full cycle's stance half subtracts travelled metres exactly. The
+// swing half advances clear of the planted boot with a smooth return.
+fn lateral_pass(t: f32, cycle: f32) -> (f32, f32) {
+    let swing = ((t-0.5)*2.0).max(0.0)
+    (cycle*(0.25-t+ease01(swing)), (swing*std.f32.PI).sin().max(0.0))
+}
+
 // One stride in cycles per metre travelled sideways. In stance the ankle
 // moves opposite the capsule at ground speed. The trailing boot passes in
 // front of the other on the way through, with clearance at both crossings.
 fn CourierMotion.cross_step(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], go: anim.Move) {
     let speed = go.right.abs()
     let fast = anim.smooth(1.5, 3.3, speed)
-    let want = anim.smooth(0.48, 1.62, speed) * (1.0-anim.smooth(0.16,0.98,go.forward.abs()/speed.max(0.3)))
+    // At sharp turns the normal Walker owns the pivot. Crossing during
+    // both a fast pivot and a side stride would pull the planted boot.
+    let want = anim.smooth(0.48, 1.62, speed) * (1.0-anim.smooth(0.16,0.98,go.forward.abs()/speed.max(0.3))) * (1.0-anim.smooth(1.2,4.5,go.turn.abs()))
     m.crossing += (want-m.crossing)*0.25
     if m.crossing < 0.002 { return }
     let cycle = 1.12 + 0.35*fast
@@ -98,14 +107,13 @@ fn CourierMotion.cross_step(mut m: CourierMotion, r: anim.Rig, mut joints: [anim
         let dir = if side == 0 { -1.0f32 } else { 1.0f32 }
         let t = m.pass + (if side == 0 { 0.5 } else { 0.0 })
         t -= t.floor()
-        let swing = ((t-0.5)*2.0).max(0.0)
-        let along = cycle*(0.25-t+ease01(swing))
-        let lift = (swing*std.f32.PI).sin().max(0.0)
+        let (along, lift) = lateral_pass(t, cycle)
         let ankle = r.of(anim.FOOT+side).to_u64()
         let knee = r.of(anim.SHIN+side).to_u64()
         let foot = joints[ankle]
         let y = r.world[ankle].p.y + (0.102+0.048*fast)*lift
-        let lane = math.Vec3.new(dir*0.093+along,y,dir*0.12)
+        // The swing boot clears the planted one in depth as well as height.
+        let lane = math.Vec3.new(dir*0.093+along,y,dir*(0.12+0.035*lift))
         foot.p = foot.p.lerp(lane,m.crossing)
         let goal = joints[knee].p.lerp(foot.p.add(math.Vec3.new(0.0,0.29,-0.16)),m.crossing)
         brace_leg(r,mut m.current,mut joints,side,foot,goal)

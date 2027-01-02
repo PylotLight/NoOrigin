@@ -39,7 +39,7 @@ case "${1:-play}" in
             export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=470
             export BONES_SCRIPT="$PWD/../tests/footwork.txt"
         elif [ "${1:-play}" = gear ]; then
-            export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=370
+            export KIT_MENU=play BONES_SIZE=1280x720 BONES_FRAMES=515
             export BONES_SCRIPT="$PWD/../tests/gear.txt"
         fi
         exec "build/agent/$BONES_SESSION/bin/no_origin"

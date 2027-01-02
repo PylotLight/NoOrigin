@@ -84,58 +84,69 @@ test "courier steps through strafes, reversals and sprints with both feet taking
     }
 }
 
-test "sweep reaches a reverse target on time and leaves both legs and lantern arm in stride" {
+test "a paired weapon turns to a reverse target by its authored impact tick" {
     provide { plat.Plat, std.sys.Host } {
         let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
-        let a = CourierMotion.new(r)
-        assert a.sweep.is_some()
-        let b = CourierMotion.new(r)
-        let aw = r.world.clone()
-        let bw = r.world.clone()
-        let v = math.Vec3.X.scale(1.4)
-        for age in 0..motion.PERIOD + 1 {
-            let pos = v.scale(age.to_f32() * kit.TICK)
-            a.turn(3.1, 1.4, age)
-            b.turn(3.1, 1.4, age)
-            if age >= motion.WINDUP { assert seq.wrap(a.face.yaw - 3.1).abs() < 0.001 }
-            a.tick(r, mut aw, pos, v, age)
-            b.tick(r, mut bw, pos, v, motion.PERIOD)
-            for role in [anim.THIGH, anim.THIGH + anim.RIGHT] {
-                let j = r.role[role].to_u64()
-                assert a.current[j].q == b.current[j].q
+        for weapon in [WEAPON_STAFF, WEAPON_GREAT] {
+            let m = CourierMotion.new(r)
+            m.weapon = weapon
+            let (windup, active, recovery) = weapon_tune(weapon)
+            m.period = windup + active + recovery
+            let joints = r.world.clone()
+            let v = math.Vec3.X.scale(1.4)
+            let pos = math.Vec3.ZERO
+            let contacts: u8 = 0
+            for age in 0..m.period+1 {
+                pos = pos.add(v.scale(kit.TICK))
+                m.turn(3.1,1.4,age)
+                m.tick(r,mut joints,pos,v,age)
+                if age >= windup && age < m.period { assert seq.wrap(m.face.yaw-3.1).abs() < 0.001 }
+                contacts = contacts | m.walker.contacts
+                for role in [anim.FOOT,anim.FOOT+anim.RIGHT] {
+                    assert joints[r.of(role).to_u64()].p.length() < 1.2
+                }
             }
-            let lamp_j = r.role[anim.HAND].to_u64()
-            assert aw[lamp_j].p.distance(bw[lamp_j].p) < 0.12
-            let arm = r.role[anim.ARM + anim.RIGHT].to_u64()
-            if age == 8 { assert a.current[arm].q != b.current[arm].q }
-            if age == motion.PERIOD { assert a.current[arm].q == b.current[arm].q }
+            assert contacts == 3
         }
     }
 }
 
-test "staff stays upright while carrying and sweeps smoothly without hand teleports" {
+test "paired staff and greatsword keep two palms separated and move smoothly through actual timings" {
     provide { plat.Plat, std.sys.Host } {
         let r = ash(std.sys.Fs.read("games/no_origin/assets/ash.glb")?)?.rig
-        let m = CourierMotion.new(r)
-        let joints = r.world.clone()
-        let (_, up_idle) = staff_carry(0.0, 0.0)
-        let (_, up_walk) = staff_carry(motion.WALK, 0.25)
-        assert up_idle.y > 0.9 && up_walk.y > 0.8
-        let hand_l = r.role[anim.HAND].to_u64()
-        let hand_r = r.role[anim.HAND + anim.RIGHT].to_u64()
-        m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, motion.PERIOD)
-        let prev_l = joints[hand_l].p
-        let prev_r = joints[hand_r].p
-        let max_l = 0.0f32
-        let max_r = 0.0f32
-        for age in 0..motion.PERIOD + 1 {
-            m.tick(r, mut joints, math.Vec3.ZERO, math.Vec3.ZERO, age)
-            max_l = max_l.max(joints[hand_l].p.distance(prev_l))
-            max_r = max_r.max(joints[hand_r].p.distance(prev_r))
-            prev_l = joints[hand_l].p
-            prev_r = joints[hand_r].p
+        for weapon in [WEAPON_STAFF, WEAPON_GREAT] {
+            let m = CourierMotion.new(r)
+            m.weapon = weapon
+            let (windup, active, recovery) = weapon_tune(weapon)
+            m.period = windup + active + recovery
+            let joints = r.world.clone()
+            let hand_l = r.of(anim.HAND).to_u64()
+            let hand_r = r.of(anim.HAND+anim.RIGHT).to_u64()
+            let zero = math.Vec3.ZERO
+            for _ in 0..30u32 { m.tick(r,mut joints,zero,zero,m.period) }
+            let rest = joints[hand_r].p
+            let prev_l = joints[hand_l].p
+            let prev_r = joints[hand_r].p
+            let max_l = 0.0f32
+            let max_r = 0.0f32
+            let excursion = 0.0f32
+            let min_gap = 1.0f32
+            for age in 0..m.period+1 {
+                m.tick(r,mut joints,zero,zero,age)
+                max_l = max_l.max(joints[hand_l].p.distance(prev_l))
+                max_r = max_r.max(joints[hand_r].p.distance(prev_r))
+                excursion = excursion.max(joints[hand_r].p.distance(rest))
+                prev_l = joints[hand_l].p
+                prev_r = joints[hand_r].p
+                let l = joints[hand_l].point(palm_offset(r,anim.HAND))
+                let q = joints[hand_r].point(palm_offset(r,anim.HAND+anim.RIGHT))
+                min_gap = min_gap.min(l.distance(q))
+            }
+            assert excursion > 0.10
+            assert max_r < 0.17 && max_l < 0.17
+            assert min_gap > (if weapon == WEAPON_STAFF { 0.27f32 } else { 0.085 })
+            assert joints[hand_r].p.distance(rest) < 0.05
         }
-        assert max_r < 0.22 && max_l < 0.10
     }
 }
 
@@ -296,6 +307,14 @@ test "both coats share the skeleton and the mantle adds geometry" {
         let dressed = ash_outfit(bytes, true)?
         assert base.rig.role == dressed.rig.role
         assert base.rig.parent == dressed.rig.parent
+        // Both outfits retain the two scarf chains, so swapping coats never
+        // changes the animation palette length or detaches the loose cloth.
+        for i in 0..2u32 {
+            let root = "scarf_${i}_0"
+            assert base.rig.find(root) >= 0 && dressed.rig.find(root) >= 0
+            assert base.springs.any { spring => spring.chain.len() >= 3 && base.rig.names[spring.chain[0].to_u64()] == root }
+            assert dressed.springs.any { spring => spring.chain.len() >= 3 && dressed.rig.names[spring.chain[0].to_u64()] == root }
+        }
         assert base.triangles(0) < dressed.triangles(0)
         assert base.triangles(0) > 10000
     }
@@ -351,4 +370,55 @@ test "the trail starts exactly at the rendered edge and curves through fixed tic
     assert mesh.at(0) == trail.samples[0].edge
     assert mesh.at(16).distance(trail.samples[2].edge) < 0.001
     assert mesh.problem() == ""
+}
+
+test "lateral crossover stance subtracts travelled distance and swing clears the other boot" {
+    for cycle in [1.12f32, 1.47] {
+        let (a,h) = lateral_pass(0.14, cycle)
+        let (b,j) = lateral_pass(0.19, cycle)
+        assert ((a-b)-cycle*0.05).abs() < 0.00001
+        assert h == 0.0 && j == 0.0
+        let (_,lift) = lateral_pass(0.75, cycle)
+        assert lift > 0.99
+        let (end,_) = lateral_pass(1.0, cycle)
+        let (start,_) = lateral_pass(0.0, cycle)
+        assert (end-start).abs() < 0.00001
+    }
+}
+
+test "two handed frame puts the staff between both palms and keeps sword grip at leading hand" {
+    let l = math.Vec3.new(-0.20, 1.0, -0.25)
+    let r = math.Vec3.new(0.20, 1.0, -0.25)
+    let (at, q) = held_frame(WEAPON_STAFF, l, r, math.Quat.IDENTITY)
+    assert at.distance(l.lerp(r,0.5)) < 0.00001
+    assert q.mul_vec3(math.Vec3.Y).dot(l.sub(r).normalize_or_zero()) > 0.999
+    let (at2, q2) = held_frame(WEAPON_GREAT, l, r, math.Quat.IDENTITY)
+    assert at2.distance(r) < 0.00001
+    assert q2.mul_vec3(math.Vec3.Y).dot(r.sub(l).normalize_or_zero()) > 0.999
+    let (at3, q3) = held_frame(WEAPON_STAFF, r, r, math.Quat.IDENTITY)
+    assert at3.distance(r) < 0.00001 && q3 == math.Quat.IDENTITY
+}
+
+test "lantern swing lags acceleration, stays bounded and settles after a stop" {
+    let s = LanternSwing {}
+    s.tick(math.Vec3.ZERO)
+    for _ in 0..10u32 { s.tick(math.Vec3.X.scale(3.8)) }
+    assert s.tilt.x < -0.01
+    assert s.tilt.length() <= 0.461
+    let world = s.rotation(0.0,1.0).mul_vec3(math.Vec3.NEG_Y)
+    let turned = math.Quat.from_rotation_y(1.5).mul_vec3(s.rotation(1.5,1.0).mul_vec3(math.Vec3.NEG_Y))
+    assert world.distance(turned) < 0.0001
+    for _ in 0..180u32 { s.tick(math.Vec3.ZERO) }
+    assert s.tilt.length() < 0.001
+    assert s.speed.length() < 0.002
+}
+
+test "impact accent marks the struck side of a target at blade height" {
+    let centre = math.Vec3.new(0.0,1.0,0.0)
+    let from = math.Vec3.new(-1.0, 1.0, 0.0)
+    let (at,n) = impact_mark(from, centre, 0.3, from, math.Vec3.new(-0.5,1.2,0.0))
+    assert (at.x + 0.3).abs() < 0.00001 && at.y > 1.1
+    assert n.dot(math.Vec3.NEG_X) > 0.999
+    let (other,side) = impact_mark(from, centre, 0.3, centre, centre)
+    assert (other.x+0.3).abs() < 0.00001 && side.dot(math.Vec3.NEG_X) > 0.999
 }

@@ -19,8 +19,8 @@ entity rim
 entity chest at=-1.6,0.14,-2.2 tags=locked_chest
   model file=lintel.txt
 
-entity loosestone at=1.9,0.14,-2.6 tags=loose_stone
-  model file=paving.txt
+entity loosestone at=1.9,0.02,-2.6 tags=loose_stone
+  model file=crypt_rubble.txt
 
 entity sleeper at=0.3,0.14,-3.6 tags=slept_thing
   model file=dummy.txt

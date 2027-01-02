@@ -1,4 +1,4 @@
-"""Build No Origin's Ash courier with Blender 5.3. Units are metres, -Y is front.
+"""Build No Origin's Ash courier with Blender 4.3+ (5.3 preferred). Units are metres, -Y is front.
 Run from the project root with sh tools/courier.sh. No scene or downloaded art required.
 """
 from math import sin, cos, pi, tau, radians
@@ -43,6 +43,20 @@ for d, s in sides:
     bone(s+"LowerLeg", s+"UpperLeg", (.103*d, -.027, .455), (.106*d, 0, .095))
     bone(s+"Foot", s+"LowerLeg", (.106*d, 0, .095), (.106*d, -.14, .047))
     bone(s+"Toes", s+"Foot", (.106*d, -.14, .047), (.106*d, -.218, .047))
+# Both scarf tails exist in both outfit variants. Their independent bone
+# chains survive Bones adoption and use its named `scarf` spring solver.
+# Keep all existing humanoid joint names and parent relationships unchanged.
+def scarf_point(i, d, t):
+    return (d*(.038+.096*t+.03*sin(5*t)),
+            .138+.129*t+.034*sin(pi*t),
+            1.28-(.43-.10*i)*t)
+
+for i,d in enumerate([-1,1]):
+    chain_t = (0,.25,.54,.85,1)
+    for j,(start,stop) in enumerate(zip(chain_t,chain_t[1:])):
+        bone(f"scarf_{i}_{j}", "Chest" if j == 0 else f"scarf_{i}_{j-1}",
+             scarf_point(i,d,start), scarf_point(i,d,stop))
+
 bpy.ops.object.mode_set(mode='OBJECT')
 hero.parent = rig
 hero.modifiers.new("Skin", 'ARMATURE').object = rig
@@ -62,6 +76,7 @@ for name, code in palette.items():
     rgb = [int(code[i:i+2], 16)/255 for i in (0, 2, 4)]
     m.diffuse_color = [((x+.055)/1.055)**2.4 for x in rgb]+[1]
     m.metallic, m.roughness = (.57, .34) if name in ("gold", "brass") else (0, .78)
+    m.use_nodes = True  # explicit for Blender 4.x and 5.x
     bsdf = m.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = m.diffuse_color
     bsdf.inputs["Metallic"].default_value = m.metallic
@@ -291,11 +306,19 @@ patch([(-.145,-.156,1.28),(-.129,-.156,1.257),(-.145,-.156,1.234),(-.161,-.156,1
 for i,d in enumerate([-1,1]):
     rows = []
     for t,w in [(0,.041),(.25,.058),(.54,.068),(.85,.053),(1,.004)]:
-        z = 1.28-(.43-.10*i)*t
-        x = d*(.038+.096*t+.03*sin(5*t))
-        y = .138+.129*t+.034*sin(pi*t)
+        x,y,z = scarf_point(i,d,t)
         rows.append([(x-w,y,z+.014),(x,y+.019,z),(x+w,y,z-.014),(x,y-.011,z)])
-    loft(rows,lambda j,k:"lining" if k in (0,3) else ("scarlet" if j==2 else "scarf"),trunk)
+    # Smooth skin from the fixed collar to each loose segment. Explicit
+    # weights, not nearest joint assignment, keep both faces of the fold
+    # together and never bind one tail to the other.
+    def scarf_skin(x,y,z):
+        u = min(1,max(0,(1.28-z)/(.43-.10*i)))
+        edges = (0,.25,.54,.85,1)
+        for j,(a,b) in enumerate(zip(edges,edges[1:])):
+            if u <= b or j == 3:
+                parent = "Chest" if j == 0 else f"scarf_{i}_{j-1}"
+                return mix(parent, f"scarf_{i}_{j}", (u-a)/(b-a))
+    loft(rows,lambda j,k:"lining" if k in (0,3) else ("scarlet" if j==2 else "scarf"),scarf_skin)
 
 # One rig and one export. Dedicated material slots let the game detach
 # just the mantle, leaving identical joint indices for both outfits.

@@ -30,6 +30,7 @@ entity arrow_prop at=0,-5,0
 
 entity gear tags=stock
   model file=lantern.txt
+  model file=lantern_dark.txt
   model file=bowstring.txt
   model file=cinder.txt
   model file=shortsword.txt
@@ -44,18 +45,21 @@ entity second at=4,0.14,-4
   model file=arch.txt
 entity beam at=0,0.14,-4 tags=ghost
   model file=lintel.txt
-prefab beacon
+// Continuous flame VFX owns appearance, not scene illumination. One point
+// light per brazier: two court focal shadows, contact for the inner beacon.
+// The old inner beacon and duplicate shaft light totalled 40 power; keep
+// that energy at the same height in one source, to match the baked GI.
+prefab beacon power=22 casts=yes
   entity stone
     model file=lamp.txt
-    material file=materials/hearth_ember.mat
-    light point power=22 range=6.4 color=#ff882b offset=0,1.86,0 shadow=no
+  entity flame at=0,1.32,0 tags=ghost,beacon_flame
+    effect name=beacon_flame file=beacon_flame.vfx play=no
+    light point power=$power range=6.4 color=#ff882b offset=0,0.54,0 shadow=$casts contact=0.28
     script name=flicker amount=0.16
 end
 entity west of=beacon at=-3.8,0.14,1.2
 entity east of=beacon at=3.8,0.14,1.2
-entity inner of=beacon at=0,0.14,-6.5
-entity shaft at=0,0.14,-6.5
-  light point power=18 range=6.2 color=#ff9a40 offset=0,1.86,0 shadow=no
+entity inner of=beacon at=0,0.14,-6.5 power=40 casts=no
 entity autumn
   model file=tree.txt
   place ring of 19 around 0,0 radius 16.8 turn 8 on ground scale 0.65..1.0

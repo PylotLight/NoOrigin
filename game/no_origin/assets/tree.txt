@@ -12,12 +12,12 @@ repeat i 10
 repeat i 10
   let yaw = i*36+15
   twig: cylinder 0.030 from=(0.70,3.82,0.04) to=(1.18,4.28,0.12) rot=(0,yaw,0) sides=10 mat=oak color=#4a3438
-// Packed leaf clumps: smaller than the old blobs, still overlapping so nothing floats.
-repeat i 16
-  heart: ball (0.52,0.46,0.54) at=(rand(-0.42,0.42),rand(3.68,4.72),rand(-0.42,0.42)) sides=16 noise=(0.13,0.13,i) mat=moss color=#6e3f2a tint=rand(0.62,1.05)
-repeat i 28
-  crown: ball (0.42,0.36,0.44) at=(rand(-1.12,1.12),rand(3.32,5.18),rand(-1.08,1.08)) sides=14 noise=(0.15,0.13,i) mat=moss color=#9c5432 tint=rand(0.58,1.24)
-repeat i 34
-  leaf: ball (0.24,0.18,0.26) at=(rand(-0.92,0.92),rand(3.48,5.05),rand(-0.88,0.88)) sides=12 noise=(0.10,0.09,i) mat=leaf color=#b46238 tint=rand(0.55,1.28)
-repeat i 18
-  sprig: ball (0.16,0.12,0.17) at=(rand(-0.98,0.98),rand(3.42,5.10),rand(-0.94,0.94)) sides=10 noise=(0.08,0.07,i) mat=leaf color=#c46a3c tint=rand(0.6,1.3)
+// Grouped faceted crowns with a warm top, cool inner masses and readable
+// silhouettes. Few larger overlapping lobes; the distant tree isn't a pile
+// of identical spherical beads.
+repeat i 12
+  heart: rock 0.62 at=(rand(-0.42,0.42),rand(3.65,4.70),rand(-0.42,0.42)) scale=(1.1,0.75,1) seed=i+60 mat=leaf color=#674b38 tint=rand(0.76,1.04)
+repeat i 20
+  crown: rock 0.54 at=(rand(-1.10,1.10),rand(3.75,4.95),rand(-1.0,1.0)) scale=(1.15,0.71,0.9) seed=i+85 mat=leaf color=#8e5f40 tint=rand(0.78,1.16)
+repeat i 12
+  highlight: rock 0.35 at=(rand(-0.73,0.73),rand(4.44,4.98),rand(-0.66,0.66)) scale=(1,0.64,1.1) seed=i+111 mat=leaf color=#b47b4b tint=rand(0.88,1.08)

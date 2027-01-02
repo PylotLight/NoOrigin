@@ -10,6 +10,22 @@ fn palm(a: kit.Actor, role: u32) -> math.Vec3 {
     a.joint(role).transform_point3(palm_offset(a.rig, role))
 }
 
+// The same palm-derived frame drives simulation endpoints and the rendered
+// weapon. If a pose crosses or collapses the palms during a transition, keep
+// the authored orientation instead of producing a zero axis.
+fn held_frame(weapon: u32, left: math.Vec3, right: math.Vec3, authored: math.Quat) -> (math.Vec3, math.Quat) {
+    let at = if weapon == WEAPON_BOW { left } else { right }
+    let q = authored
+    if paired(weapon) {
+        let axis = if weapon == WEAPON_STAFF { left.sub(right) } else { right.sub(left) }
+        if axis.length_sq() > 0.004 {
+            q = staff_frame(axis, q.mul_vec3(math.Vec3.X))
+            if weapon == WEAPON_STAFF { at = left.lerp(right, 0.5) }
+        }
+    }
+    (at, q)
+}
+
 fn shield_frame(guard: f32) -> math.Quat {
     // Model +Z is the boss, with the grip at the origin. Face out and left
     // when relaxed, straight toward the incoming blow when braced.
@@ -50,15 +66,8 @@ fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host }
     let q = g.moves.prev_staff_q.slerp(g.moves.curr_staff_q, a)
     let bow = g.weapon == WEAPON_BOW
     let shield = g.weapon == WEAPON_SHIELD
-    let origin = if bow { left } else { right }
-    if paired(g.weapon) && !g.dodge.active() {
-        let axis = if g.weapon == WEAPON_STAFF { left.sub(right) } else { right.sub(left) }
-        if axis.length_sq() > 0.004 {
-            q = staff_frame(axis, q.mul_vec3(math.Vec3.X))
-            if g.weapon == WEAPON_STAFF { origin = left.lerp(right, 0.5) }
-        }
-    }
-    let local = math.Mat4.from_rotation_translation(q, origin)
+    let (origin, grip_q) = if g.dodge.active() { (if bow { left } else { right }, q) } else { held_frame(g.weapon, left, right, q) }
+    let local = math.Mat4.from_rotation_translation(grip_q, origin)
     if g.court.model(weapon_file(g.weapon)) is .Some(m) { g.k.batch.push(m, stand.mul(local)) }
     if weapon_melee(g.weapon) { g.draw_blade(stand.mul(local)) }
     if bow { g.draw_bow(stand, local, right) }
@@ -70,10 +79,12 @@ fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host }
     }
 
     let hook = g.hero.look.joint(anim.HIPS).transform_point3(math.Vec3.ZERO).add(math.Vec3.new(-0.12, 0.055, 0.22))
-    if g.court.model("lantern.txt") is .Some(m) {
-        g.k.batch.push(m, stand.mul(math.Mat4.from_translation(hook)))
-    }
-    stand.transform_point3(hook.add(math.Vec3.new(0.0, -0.18, 0.0)))
+    let yaw = g.moves.prev_yaw + seq.wrap(g.moves.face.yaw - g.moves.prev_yaw) * a
+    let hung = math.Mat4.from_rotation_translation(g.moves.lantern.rotation(yaw, a), hook)
+    let file = if g.pack.lantern > 0 { "lantern.txt" } else { "lantern_dark.txt" }
+    if g.court.model(file) is .Some(m) { g.k.batch.push(m, stand.mul(hung)) }
+    // The point light follows the glass, not the hip pivot.
+    stand.mul(hung).transform_point3(math.Vec3.new(0.0, -0.18, 0.0))
 }
 
 // Simulation-space emitter for this tick. Render joint() refers to the last
@@ -81,16 +92,13 @@ fn Game.draw_gear(mut g: Game, stand: math.Mat4) -> math.Vec3 needs { rhi.Host }
 fn Game.weapon_point(g: Game, distance: f32) -> math.Vec3 {
     let role = anim.HAND + anim.RIGHT
     let joint = g.hero.look.world[g.hero.look.rig.of(role).to_u64()]
-    let grip = joint.point(palm_offset(g.hero.look.rig, role))
-    let axis = g.moves.curr_staff_q.mul_vec3(math.Vec3.Y)
-    if paired(g.weapon) {
-        let l = g.hero.look.world[g.hero.look.rig.of(anim.HAND).to_u64()]
-        let off = l.point(palm_offset(g.hero.look.rig, anim.HAND))
-        axis = if g.weapon == WEAPON_STAFF { off.sub(grip) } else { grip.sub(off) }
-        axis = axis.normalize_or_zero()
-        if g.weapon == WEAPON_STAFF { grip = grip.lerp(off, 0.5) }
-    }
-    let local = grip.add(axis.scale(distance))
+    let right = joint.point(palm_offset(g.hero.look.rig, role))
+    let l = g.hero.look.world[g.hero.look.rig.of(anim.HAND).to_u64()]
+    let left = l.point(palm_offset(g.hero.look.rig, anim.HAND))
+    // Arrow release still begins at the draw hand; all melee shapes use
+    // exactly the same frame construction as drawing.
+    let (grip, q) = if g.weapon == WEAPON_BOW { (right, g.moves.curr_staff_q) } else { held_frame(g.weapon, left, right, g.moves.curr_staff_q) }
+    let local = grip.add(q.mul_vec3(math.Vec3.Y).scale(distance))
     g.hero.body.pos.add(math.Quat.from_rotation_y(g.hero.yaw).mul_vec3(local))
 }
 

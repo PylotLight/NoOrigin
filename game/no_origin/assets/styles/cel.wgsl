@@ -78,6 +78,17 @@
   let spec_weight = select(0.0, mix(spec_l, cel_spec, 0.42) / max(spec_l, 1e-4), spec_l > 1e-4);
   let lamp_spec = raw_spec * spec_weight * mix(0.65, 1.45, q.metal) * (1.0 - smoothstep(0.68, 0.92, q.rough));
 
+  // Probe/sky reflection adds broad sheen to polished stone and metal.
+  // Keep it secondary to the authored bands: diffuse stone and cloth stay matte.
+  // The engine falls back to its sky cubemap if probes are unavailable.
+  if (!small && q.rough < 0.72) {
+    let env = ink_shown(bones_reflection(reflect(-q.v, q.n), q.rough, q.w));
+    let f0 = mix(vec3f(0.04), q.albedo, q.metal);
+    let surface_fresnel = f0 + (vec3f(1.0) - f0) * pow(1.0 - nv, 5.0);
+    let polish = pow(1.0 - q.rough, 2.0);
+    c += env * surface_fresnel * polish * 0.65 * mix(0.60, 1.0, q.ao);
+  }
+
   // Subtle warm firelight rim on characters and metals near torches.
   let fire_rim = q.lamps * fresnel * smoothstep(0.08, 0.35, l) * mix(0.10, 0.45, q.metal) * select(0.0, 1.0, !small && q.what != BONES_GROUND);
 
@@ -97,7 +108,12 @@ fn look_air(c: vec3f, w: vec3f, haze: vec4f) -> vec3f {
 }
 fn look_water(q: InkWater) -> vec3f {
   let k = saturate(exp(-q.deep * 0.9)); let lit = mix(q.cool, q.warm, q.shadow); var c = mix(q.color * lit * 1.3, q.under, k * 0.7);
-  let wave = ink_noise(q.w.xz * vec2f(1.1, 2.3) + q.time * vec2f(0.25, 0.4)) - 0.5 * ink_noise(q.w.xz * 3.1 - q.time * 0.5); c = mix(c, q.color * lit * 1.9 + 0.12, mix(step(0.52, wave), 0.12, smoothstep(0.12, 0.5, q.foot / max(q.v.y, 0.03)))); return mix(c, vec3f(0.95) * lit, step(0.10, q.foam));
+  let wave = ink_noise(q.w.xz * vec2f(1.1, 2.3) + q.time * vec2f(0.25, 0.4)) - 0.5 * ink_noise(q.w.xz * 3.1 - q.time * 0.5);
+  c = mix(c, q.color * lit * 1.9 + 0.12, mix(step(0.52, wave), 0.12, smoothstep(0.12, 0.5, q.foot / max(q.v.y, 0.03))));
+  let fresnel = pow(1.0 - saturate(dot(q.n, q.v)), 4.0);
+  let env = ink_shown(bones_reflection(reflect(-q.v, q.n), 0.30, q.w));
+  c = mix(c, env, 0.08 + 0.32 * fresnel);
+  return mix(c, vec3f(0.95) * lit, step(0.10, q.foam));
 }
 //@page
 //@with folds.wgsl

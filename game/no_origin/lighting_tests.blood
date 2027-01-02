@@ -1,0 +1,39 @@
+namespace no_origin
+
+test "the carried lantern gutters at zero fuel and dims before then" {
+    let full = carried_lantern(content.LANTERN_MAX, math.Vec3.ZERO, 1.0, true)
+    let low = carried_lantern(1, math.Vec3.ZERO, 1.0, false)
+    assert full.is_some() && low.is_some()
+    if full is .Some(f) && low is .Some(l) {
+        assert !f.shadow && l.shadow
+        assert l.range < f.range
+        assert l.color.length_sq() < f.color.length_sq()
+        assert l.contact > 0.0
+    }
+    assert carried_lantern(0, math.Vec3.ZERO, 1.0, false).is_none()
+}
+
+test "the court's continuous flames use one lamp apiece and two focal shadows" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let ground = kit.Ground.open("games/no_origin/assets/court.scene")?
+        assert std.text.join(ground.problems, "\n") == ""
+        let (flames, shadows): (u32, u32) = (0, 0)
+        for it in ground.flat.items {
+            if it.block("effect") is .Some(e) && e.raw("name") == "beacon_flame" {
+                assert e.raw("play") == "no"
+                assert it.tags.split(",").contains("beacon_flame")
+                flames += 1
+                let light = it.block("light")
+                assert light.is_some()
+                if light is .Some(l) {
+                    if l.raw("shadow") == "yes" { shadows += 1 }
+                }
+            }
+        }
+        assert flames == 3 && shadows == 2
+        let parsed = vfx.parse(std.sys.Fs.read_text("games/no_origin/assets/beacon_flame.vfx")?)
+        assert parsed.errors.is_empty()
+        assert parsed.effect.looping && parsed.effect.layers.len() == 6
+        assert (std.sys.Fs.exists("games/no_origin/assets/lantern_dark.txt") ?? false)
+    }
+}
