@@ -1,0 +1,29 @@
+effect cinder_charge
+duration 0.2
+stage night
+show 2
+view 3.6 0.8
+
+layer inward sprites
+  burst 12 over 0.045
+  look spark
+  life 0.14..0.19
+  shape sphere 0.38
+  pull 12 0 0 0
+  size 0.022..0.045
+  stretch 0.06
+  glow #ffe8ae*5
+  alpha 0:0.3 0.45:0.90 1:0
+  cover 0
+  shadow no
+
+layer focus sprites
+  burst 1
+  look orb
+  life 0.20
+  size 0.14
+  grow 0:0.2 0.7:0.72 0.9:1 1:0.2
+  glow #ffe8ae*5
+  alpha 0:0.1 0.75:0.9 1:0
+  cover 0
+  shadow no

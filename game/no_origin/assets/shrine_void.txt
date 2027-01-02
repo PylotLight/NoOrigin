@@ -1,0 +1,5 @@
+model shrine_void ground=no
+style detail=0
+// Visual-only apron below all playable geometry; no collider. Avoids a bright
+// outdoor sky beyond the cutaway crypt while preserving the authored floor.
+under: box (48,0.08,48) at=(0,0,0) mat=stone color=#171d2b bevel=0.01

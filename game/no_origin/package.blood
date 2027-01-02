@@ -10,7 +10,9 @@ Package {
         Dep { name: "kit", caps: [.Scheduler] }
         Dep { name: "logic", caps: [.Scheduler] }
         Dep { name: "vfx", caps: [.Scheduler] }
+        Dep { name: "mixer", caps: [.Scheduler] }
         Dep { name: "anim", caps: [.Scheduler] }
+        Dep { name: "cloth", caps: [.Scheduler] }
         Dep { name: "cast", caps: [.Scheduler] }
         Dep { name: "figure", caps: [.Scheduler] }
         Dep { name: "phys", caps: [.Scheduler] }

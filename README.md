@@ -4,13 +4,15 @@
 
 [Production roadmap and technical design](docs/ROADMAP.md) — engine migration, movement, animation, combat, rendering, VFX, spellcraft, procedural generation, tests and jam milestones.
 
-[Production checklist](docs/CHECKLIST.md) — live status of every milestone and backlog task, with verification commands. · [Content design bible](docs/CONTENT.md) — world, characters, spell grammar, inventory, blueprints and loot as authored data. · [Art bible](docs/ART_BIBLE.md) — palette, shading/outline rules, material donors and asset budgets. · [Visual foundation pass](docs/VISUAL_FOUNDATION_PASS.md) — lighting, VFX, art and motion implementation with validation and the native/WebGPU qualification gates.
+[Production checklist](docs/CHECKLIST.md) — live status of every milestone and backlog task, with verification commands. · [Content design bible](docs/CONTENT.md) — world, characters, spell grammar, inventory, blueprints and loot as authored data. · [Art bible](docs/ART_BIBLE.md) — palette, shading/outline rules, material donors and asset budgets. · [Visual foundation pass](docs/VISUAL_FOUNDATION_PASS.md) — lighting, VFX, art and motion implementation with validation and the native/WebGPU qualification gates. · [Game quality audit](docs/GAME_QUALITY_AUDIT.md) — engine-fit priorities across 17 domains and measurable production gates.
+
+[Golden-room production pass](docs/GOLDEN_ROOM_PASS.md) · new authored shrine, elemental FX, original sound palette, contact feedback, ice and quality controls.
 
 ## Play the 3D movement test
 
 On the configured Mac, run `sh tools/court.sh` from the repository root. This builds and opens the native Bones game. Enter starts play. Move with WASD or arrows and hold Shift to run. Move the mouse to face the cursor independently of travel. Click or press J to swing in that direction. Before the first mouse movement, the courier faces the direction of travel. C toggles the mantle and Esc pauses.
 
-**F3** toggles the performance readout. Every half second it shows average FPS, mean frame time and the slowest frame in that window. These are intervals between pictures, including presentation waits. They do not measure GPU execution time alone.
+**F3** toggles the performance readout. **F4** adds recent p95/p99, GPU timing when available, quality tier and render scale. The Graphics settings tab has optional temporal antialiasing; Hits has camera shake and flash intensity. Every half second it shows average FPS, mean frame time and the slowest frame in that window. These are intervals between pictures, including presentation waits. They do not measure GPU execution time alone.
 
 For a repeatable movement check, run `sh tools/court.sh replay`. The short sequence in [tests/courier.txt](tests/courier.txt) turns the courier across a sprint, strikes while moving, reverses direction, changes the mantle and swings from idle. Watch the boots during turns, the staff through contact and the lantern hand during recovery.
 
@@ -29,6 +31,10 @@ The native game loads [Ash](game/no_origin/assets/ash.glb), an original 29-joint
 Rebuild the model with `sh tools/courier.sh` from the repository root. This needs uv and Blender 5.3 on PATH (the source also builds on Blender 4.3). [The Blender source](tools/courier.py) writes the playable GLB and an editable `game/build/ash.blend`. To inspect the source model offline run `uv run --no-project --offline blender -b game/build/ash.blend -t 3 --python-exit-code 1 --python tools/ash_preview.py`. This produces a CPU render in `game/build/ash-preview.png`. The native replays show the cel shader, retargeting and equipment.
 
 [locomotion.blood](game/no_origin/locomotion.blood) drives one Bones Walker from distance travelled after collision. It projects velocity onto the courier's forward and right axes, so the same ongoing step cycle supports strafing, diagonals and backpedalling. Tune the walk and run styles in `gait` and the turn response in `CourierMotion.turn`. [Weapon timings](game/no_origin/weapons.blood) use 60 Hz ticks. [Sword cuts](game/no_origin/combat_pose.blood) use a circular hand path with a delayed blade rotation, hip shift and a two-bone solve to keep both feet on their gait targets. The [sweep trail](game/no_origin/blade_trail.blood) interpolates seven simulation poses and starts on the rendered blade. The other weapon poses use seconds. Archery drives both arms, with the string following the drawing hand until release. [Equipment](game/no_origin/equipment.blood) attaches to interpolated palms for rendering and samples the current simulation pose for spell origins. Run `sh tools/court.sh check` after editing the rig or timing.
+
+#### NPC cast and wardrobe lab
+
+`COURT_CAST=1 sh tools/court.sh play` loads three original rigged character studies into the ward court: Maren, Pell and the Drowned Cantor. Press **Y** to compare their layered clothing without the outer accessories; press **X** to equip/remove Ash’s live simulated mantle and **C** to return to his fitted wardrobe. These characters are an art/rig comparison, not yet quest NPCs. [Character sources, portrait previews and Baku editing workflow](docs/NPC_CAST_ASSETS.md) · [Live cloth simulation and reproduction](docs/CLOTH_LAB.md).
 
 #### Choosing assets
 

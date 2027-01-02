@@ -7,6 +7,10 @@ struct FrameMeter {
     elapsed: f32 = 0.0
     worst: f32 = 0.0
     label: str = ""
+    detail: str = ""
+    gaps: Vec<f32> = []
+    gpu: Vec<f32> = []
+    detail_visible: bool = false
 }
 
 fn millis(ms: f32) -> str {
@@ -16,27 +20,53 @@ fn millis(ms: f32) -> str {
 
 fn FrameMeter.sample(mut m: FrameMeter, cost: app.Cost) {
     if cost.away || cost.veiled {
-        m = FrameMeter { visible: m.visible }
+        m = FrameMeter { visible: m.visible, detail_visible: m.detail_visible }
         return
     }
     if cost.gap <= 0.0 { return }
     m.frames += 1
     m.elapsed += cost.gap
     m.worst = m.worst.max(cost.gap)
+    if m.gaps.len() < 256 { m.gaps.push(cost.gap) }
+    if cost.gpu > 0.0 && m.gpu.len() < 256 { m.gpu.push(cost.gpu) }
     if m.elapsed < 500.0 { return }
     let mean = m.elapsed / m.frames.to_f32()
     let fps = (1000.0 / mean).round().to_u32()
     m.label = "${fps} FPS   ${millis(mean)} ms   peak ${millis(m.worst)} ms"
+    let p95 = gap_percentile(m.gaps, 0.95)
+    let p99 = gap_percentile(m.gaps, 0.99)
+    let gpu = if m.gpu.is_empty() { "GPU n/a" } else { "GPU p95 ${millis(gap_percentile(m.gpu,0.95))} ms" }
+    m.detail = "p95 ${millis(p95)}  p99 ${millis(p99)} ms   ${gpu}"
+    m.gaps = []
+    m.gpu = []
     m.frames = 0
     m.elapsed = 0.0
     m.worst = 0.0
 }
 
+// Bounded sample window. Nearest-rank percentiles, not average FPS.
+fn gap_percentile(values: [f32], quantile: f32) -> f32 {
+    if values.len() == 0 { return 0.0 }
+    let ordered = [v for v in values]
+    ordered.sort()
+    let rank = (quantile.clamp(0.0,1.0)*ordered.len().to_f32()).ceil().max(1.0).to_u64()-1
+    ordered[rank]
+}
+
+fn quality_name(tier: u32) -> str {
+    match tier { 0 => "Low", 1 => "Medium", 2 => "High", _ => "Ultra" }
+}
+
 fn Game.performance(mut g: Game) {
     if g.k.app.input.hit(app.KEY_F3) { g.meter.visible = !g.meter.visible }
+    if g.k.app.input.hit(app.KEY_F4) { g.meter.detail_visible = !g.meter.detail_visible }
     g.meter.sample(g.k.app.cost)
     if !g.meter.visible || g.meter.label.is_empty() || !g.k.playing() { return }
     g.k.ui.open("performance", ui.Area { anchor: .TopLeft, dx: 18.0, dy: 14.0 })
     g.k.ui.scene_text(g.meter.label, 18.0)
+    if g.meter.detail_visible {
+        g.k.ui.scene_text(g.meter.detail, 15.0)
+        g.k.ui.scene_text("${quality_name(g.k.quality.tier)}  ${((g.k.quality.scale*100.0).round()).to_u32()}%   ${if g.k.desc.taa { "TAA" } else { "MSAA/FXAA" }}", 15.0)
+    }
     g.k.ui.close()
 }

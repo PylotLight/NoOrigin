@@ -1,0 +1,49 @@
+namespace no_origin
+
+test "all known words use distinct essence-level charge and impact recipes" {
+    for spell in content.SPELLS {
+        let charge = magic_charge_cue(spell.id)
+        let impact = magic_impact_cue(spell.id)
+        assert charge != impact
+        let (charge_found, impact_found): (bool, bool) = (false, false)
+        for name in MAGIC_VISUAL_CUES {
+            if name == charge { charge_found = true }
+            if name == impact { impact_found = true }
+        }
+        assert charge_found && impact_found
+    }
+    assert magic_charge_cue("spell.cinder_bolt") != magic_charge_cue("spell.rime_bolt")
+    assert magic_impact_cue("spell.shadow_bolt") != magic_impact_cue("spell.spore_aura")
+    assert magic_charge_cue("spell.unknown") == "cast_flash"
+    assert magic_impact_cue("spell.unknown") == "bolt_hit"
+}
+
+test "committed spell visuals are registered and parsed, bounded and nonlooping" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let court = kit.Ground.open("games/no_origin/assets/court.scene")?
+        assert std.text.join(court.problems, "\n") == ""
+        let registered = std.sys.Fs.read_text("games/no_origin/assets/court.scene")?
+        for name in MAGIC_VISUAL_CUES {
+            assert registered.contains("effect name=${name} file=${name}.vfx play=no")
+            let parsed = vfx.parse(std.sys.Fs.read_text("games/no_origin/assets/${name}.vfx")?)
+            assert parsed.errors == ""
+            assert parsed.effect.name == name && !parsed.effect.looping
+            assert parsed.effect.layers.len() >= 2 && parsed.effect.layers.len() <= 5
+            assert parsed.effect.length() < 2.2
+        }
+        for name in ["cast_flash", "cinder_bolt", "rime_bolt", "shadow_bolt", "spore_mist", "ward_seal"] {
+            let parsed = vfx.parse(std.sys.Fs.read_text("games/no_origin/assets/${name}.vfx")?)
+            assert parsed.errors == ""
+            assert parsed.effect.name == name && !parsed.effect.looping
+            assert parsed.effect.layers.len() >= 3 && parsed.effect.layers.len() <= 5
+        }
+    }
+}
+
+test "arrival particles end promptly instead of accumulating across rooms" {
+    provide { std.sys.Host } {
+        let p = vfx.parse(std.sys.Fs.read_text("games/no_origin/assets/dust_devil.vfx")?)
+        assert p.errors == ""
+        assert !p.effect.looping && p.effect.length() < 1.0
+    }
+}

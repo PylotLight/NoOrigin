@@ -88,3 +88,9 @@ fn Game.camera_panel(mut g: Game) needs { plat.Plat } {
         else { g.k.ui.toast("Could not save camera", .Info, .Warn) }
     }
 }
+
+// Keep the shrine's cutaway interior in the opening shot. Preserve the
+// player's height and aim origin; only the camera subject is constrained.
+fn shrine_focus(p: math.Vec3) -> math.Vec3 {
+    math.Vec3.new(p.x.clamp(-1.5,1.5), p.y, p.z.clamp(-1.5,1.5))
+}

@@ -1,0 +1,17 @@
+namespace no_origin
+
+test "shallow freeze creates a real removable static platform and melt slows only the patch" {
+    let world = phys.World.new()
+    let ice = RoomIce { model: 0 }
+    let at = math.Vec3.new(2.4,0.025,-1.2)
+    assert ice.freeze(mut world,at)
+    assert !ice.freeze(mut world,at)
+    assert world.ray(at.add(math.Vec3.Y),math.Vec3.Y.scale(-1.0),2.0,phys.Filter {}).is_some()
+    assert ice.thaw(mut world)
+    assert !ice.thaw(mut world)
+    assert world.ray(at.add(math.Vec3.Y),math.Vec3.Y.scale(-1.0),2.0,phys.Filter {}).is_none()
+    assert ice.speed(at) < 1.0
+    assert ice.speed(math.Vec3.ZERO) == 1.0
+    ice.clear()
+    assert ice.speed(at) == 1.0
+}

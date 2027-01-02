@@ -1,0 +1,52 @@
+effect cinder_hit
+duration 0.52
+stage night
+show 2
+view 3.6 0.8
+
+layer flash sprites
+  burst 1
+  look star
+  size 0.32
+  life 0.10
+  grow 0:0.55 0.3:1 1:0.2
+  glow #ffe5af*8
+  alpha 0:1 1:0
+  cover 0
+
+layer ember_fan sprites
+  burst 24
+  shape sphere 0.08
+  out 2.6..5.2
+  speed 0.2..0.9
+  gravity 6
+  drag 1.5
+  look spark
+  facing motion
+  life 0.17..0.50
+  size 0.016..0.036
+  stretch 0.09
+  glow 0:#ffe6a3*9 0.3:#ff9a40*5 1:#a72d0a*0.7
+  alpha 0:1 1:0
+  cover 0
+
+layer curl sprites
+  burst 7 over 0.14
+  shape sphere 0.14
+  speed 0.3..0.9
+  gravity -0.65
+  noise 1.1 0.5 0.5
+  look smoke
+  size 0.13..0.21
+  grow 0:0.5 1:1.8
+  life 0.4..0.86
+  color #55403e
+  alpha 0:0 0.24:0.19 1:0
+  soft 0.14
+  shadow no
+
+layer afterglow light
+  life 0.24
+  reach 2.9
+  glow 0:#ff9437*4.5 1:#ff4920*0.25
+  alpha 0:1 1:0
