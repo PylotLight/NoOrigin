@@ -1,0 +1,185 @@
+/// The Ember Reliquary — original No Origin cinematic prop study.
+namespace bloodshot.reliquary
+priv fn v(x:f32,y:f32,z:f32)->bloodshot.V3 { bloodshot.v3(x,y,z) }
+priv fn p(r:f32,y:f32)->bloodshot.Profile3D { bloodshot.profile3d(r,y) }
+priv fn polar(r:f32,y:f32,a:f32)->bloodshot.V3 { v(r*std.f32.cos(a),y,r*std.f32.sin(a)) }
+priv fn turn(a:f32)->bloodshot.Transform3D { bloodshot.Transform3D {}.yaw(a) }
+priv fn lathe(pts:[bloodshot.Profile3D],n:u32)->bloodshot.Mesh3D {
+    bloodshot.Mesh3D.lathe_profile(pts,bloodshot.LatheOptions {segments:n,crease_deg:25.0})
+}
+priv fn foot()->bloodshot.Mesh3D {
+    lathe([p(0.0,0.0),p(0.70,0.0),p(0.76,0.035),p(0.76,0.09),p(0.71,0.14),p(0.61,0.15),p(0.56,0.20),p(0.58,0.24),p(0.60,0.27),p(0.60,0.31),p(0.55,0.34),p(0.48,0.34),p(0.46,0.39),p(0.48,0.43),p(0.59,0.48),p(0.60,0.53),p(0.0,0.53)],8u32)
+}
+priv fn crown()->bloodshot.Mesh3D {
+    lathe([p(0.0,1.86),p(0.59,1.86),p(0.61,1.91),p(0.59,1.97),p(0.51,2.01),p(0.44,2.10),p(0.38,2.18),p(0.25,2.25),p(0.16,2.27),p(0.18,2.31),p(0.18,2.35),p(0.12,2.39),p(0.0,2.39)],8u32)
+}
+priv fn ribs()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..8 {
+        let a=i.to_f32()*std.f32.PI/4.0
+        let q0=polar(0.532,0.52,a)
+        let q1=polar(0.56,0.76,a)
+        let q2=polar(0.46,1.02,a)
+        let q3=polar(0.40,1.35,a)
+        let q4=polar(0.47,1.60,a)
+        let q5=polar(0.52,1.86,a)
+        m.push_tube(q0,q1,bloodshot.TubeOptions {r0:0.055,r1:0.045,segments:8})
+        m.push_tube(q1,q2,bloodshot.TubeOptions {r0:0.045,r1:0.039,segments:8})
+        m.push_tube(q2,q3,bloodshot.TubeOptions {r0:0.039,r1:0.034,segments:8})
+        m.push_tube(q3,q4,bloodshot.TubeOptions {r0:0.034,r1:0.043,segments:8})
+        m.push_tube(q4,q5,bloodshot.TubeOptions {r0:0.043,r1:0.056,segments:8})
+        // Split pointed branchwork makes the frame read as crafted gothic metal.
+        let a1=a+0.392699
+        let a2=a-0.392699
+        m.push_tube(q1,polar(0.43,1.35,a1),bloodshot.TubeOptions {r0:0.018,r1:0.012,segments:6})
+        m.push_tube(q4,polar(0.43,1.35,a2),bloodshot.TubeOptions {r0:0.018,r1:0.012,segments:6})
+        m.push_tube(polar(0.43,1.35,a1),polar(0.48,1.65,a1),bloodshot.TubeOptions {r0:0.012,r1:0.019,segments:6})
+    }
+    m
+}
+priv fn trim()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for y in [0.105f32,0.270,0.465,1.895,2.055,2.31] {
+        let r=if y<0.2 {0.735} else if y<0.35 {0.595} else if y<1.0 {0.567} else if y<2.0 {0.59} else if y<2.2 {0.46} else {0.172}
+        for i in 0..8 {
+            let a=i.to_f32()*std.f32.PI/4.0
+            let b=(i+1).to_f32()*std.f32.PI/4.0
+            m.push_tube(polar(r,y,a),polar(r,y,b),bloodshot.TubeOptions {r0:0.017,r1:0.017,segments:8})
+        }
+    }
+    // Delicately shaped circular handle.
+    for i in 0..32 {
+        let a=i.to_f32()*std.f32.PI/16.0
+        let b=(i+1).to_f32()*std.f32.PI/16.0
+        m.push_tube(v(0.24*std.f32.cos(a),2.59+0.24*std.f32.sin(a),0.0),v(0.24*std.f32.cos(b),2.59+0.24*std.f32.sin(b),0.0),bloodshot.TubeOptions {r0:0.035,r1:0.035,segments:8})
+    }
+    m
+}
+priv fn gem()->bloodshot.Mesh3D {
+    // Independent triangle vertices/flat geometric normals for deliberate cut facets.
+    let m=bloodshot.Mesh3D {}
+    for i in 0..6 {
+        let a=i.to_f32()*std.f32.PI/3.0
+        let b=(i+1).to_f32()*std.f32.PI/3.0
+        let lo=polar(0.21,0.93,a)
+        let lo2=polar(0.21,0.93,b)
+        let mid=polar(0.31,1.31,a+0.13)
+        let mid2=polar(0.31,1.31,b+0.13)
+        let hi=polar(0.16,1.54,a+0.21)
+        let hi2=polar(0.16,1.54,b+0.21)
+        face(mut m,v(0.0,0.70,0.0),lo2,lo)
+        face(mut m,lo,lo2,mid2)
+        face(mut m,lo,mid2,mid)
+        face(mut m,mid,mid2,hi2)
+        face(mut m,mid,hi2,hi)
+        face(mut m,hi,hi2,v(0.0,1.79,0.0))
+    }
+    m
+}
+priv fn face(mut m:bloodshot.Mesh3D,a:bloodshot.V3,b:bloodshot.V3,c:bloodshot.V3) {
+    let n=c.sub(a).cross(b.sub(a)).unit()
+    let ix=m.positions.len()
+    m.vertex(a,n,0.0,0.0)
+    m.vertex(b,n,1.0,0.0)
+    m.vertex(c,n,0.5,1.0)
+    m.triangle(ix,ix+2,ix+1)
+}
+priv fn stone()->bloodshot.Mesh3D {
+    lathe([p(0.0,-0.59),p(1.24,-0.59),p(1.30,-0.53),p(1.30,-0.43),p(1.23,-0.39),p(0.99,-0.36),p(0.98,-0.31),p(0.98,-0.24),p(1.25,-0.19),p(1.27,-0.13),p(1.22,-0.035),p(1.18,0.0),p(0.0,0.0)],12u32)
+}
+priv fn etch()->bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..24 {
+        let a=i.to_f32()*std.f32.PI/12.0
+        let b=a+0.09
+        let c=a-0.09
+        m.push_tube(polar(0.94,0.009,a),polar(1.13,0.009,b),bloodshot.TubeOptions {r0:0.008,r1:0.008,segments:5})
+        m.push_tube(polar(1.13,0.009,b),polar(1.13,0.009,c),bloodshot.TubeOptions {r0:0.008,r1:0.008,segments:5})
+        m.push_tube(polar(1.13,0.009,c),polar(0.94,0.009,a),bloodshot.TubeOptions {r0:0.008,r1:0.008,segments:5})
+    }
+    m
+}
+@derive(Copy)
+pub struct Rig {
+    foot:bloodshot.MeshId
+    crown:bloodshot.MeshId
+    cage:bloodshot.MeshId
+    brass:bloodshot.MeshId
+    ruby:bloodshot.MeshId
+    stone:bloodshot.MeshId
+    etch:bloodshot.MeshId
+    floor:bloodshot.MeshId
+    rock:bloodshot.MeshId
+    knob:bloodshot.MeshId
+    card:bloodshot.MeshId
+}
+priv fn pose(x:f32,y:f32,z:f32)->bloodshot.Transform3D { bloodshot.Transform3D.at(v(x,y,z)) }
+priv fn camera(t:f32)->bloodshot.Camera3D {
+    let a=0.40+t*0.20
+    let eye=v(6.85*std.f32.sin(a),2.15+0.12*t,6.85*std.f32.cos(a))
+    let aim=v(0.0,1.12,0.0)
+    bloodshot.Camera3D.photograph(eye,aim,eye.sub(aim).length(),0.28,0.52,10.0)
+}
+impl bloodshot.Painter for Rig {
+    fn draw(r:Rig,sample:bloodshot.Sample,mut stage:bloodshot.Stage,mut view:ui.View<bloodshot.PreviewMsg>) {
+        let root=view.open_stack("reliquary",ui.Box {w:ui.Sizing.Fill,h:ui.Sizing.Fill})
+        let t=bloodshot.secs(sample.t_ns)
+        stage.scene3d.begin_shutter(camera(t),camera(t+stage.shutter_s),bloodshot.Trace3D {
+            spp:96u32,bounces:5u32,sample_key:.Some(317u64),denoise_passes:5u32,coverage_filter:0.75
+            environment:v(0.024,0.038,0.055),exposure:1.22,filter_glossy:1.0,firefly_limit:5.0
+        })
+        let bronze=bloodshot.Material3D {albedo:v(0.30,0.127,0.044),metallic:0.92,roughness:0.42,wear:0.08}
+        let brass=bloodshot.Material3D {albedo:v(0.77,0.40,0.12),metallic:1.0,roughness:0.30,clearcoat:0.12}
+        let iron=bloodshot.Material3D {albedo:v(0.055,0.079,0.095),metallic:0.8,roughness:0.39,grain:.Tarnish,texture_strength:0.11,texture_scale:10.0}
+        let slate=bloodshot.Material3D {albedo:v(0.08,0.112,0.135),roughness:0.86,grain:.Standard,texture_strength:0.22,texture_scale:6.0}
+        stage.scene3d.instance(r.foot,pose(0.0,0.0,0.0),bronze.clone())
+        stage.scene3d.instance(r.crown,pose(0.0,0.0,0.0),bronze.clone())
+        stage.scene3d.instance(r.cage,pose(0.0,0.0,0.0),iron.clone())
+        stage.scene3d.instance(r.brass,pose(0.0,0.0,0.0),brass.clone())
+        stage.scene3d.instance(r.stone,pose(0.0,0.0,0.0),slate.clone())
+        stage.scene3d.instance(r.etch,pose(0.0,0.0,0.0),brass.clone())
+        let pulse=0.85+0.12*std.f32.sin(t*3.0)
+        stage.scene3d.instance(r.ruby,turn(t*0.23),bloodshot.Material3D {albedo:v(0.63,0.012,0.038),roughness:0.23,metallic:0.25,clearcoat:0.65,coat_roughness:0.17,emission:v(0.33*pulse,0.005*pulse,0.018*pulse)})
+        for i in 0..8 {
+            let a=i.to_f32()*std.f32.PI/4.0
+            let b=polar(0.60,0.31,a)
+            let h=polar(0.58,1.94,a)
+            stage.scene3d.instance(r.knob,bloodshot.Transform3D.at(b),brass.clone())
+            stage.scene3d.instance(r.knob,bloodshot.Transform3D.at(h),brass.clone())
+        }
+        // Broad dark floor and broken stones, intentionally arranged around centre.
+        stage.scene3d.instance(r.floor,pose(0.0,-0.66,0.0),bloodshot.Material3D {albedo:v(0.023,0.036,0.049),roughness:0.91,texture_strength:0.14,texture_scale:5.0})
+        for i in 0..12 {
+            let a=i.to_f32()*2.39996
+            let rad=1.8+(i%4).to_f32()*0.23
+            let q=polar(rad,-0.57,a)
+            let scale=0.14+(i%5).to_f32()*0.065
+            stage.scene3d.instance(r.rock,bloodshot.Transform3D.at(q).yaw(a).scaled(scale,scale*0.6,scale*0.78),slate.clone())
+        }
+        let up=v(0.0,1.0,0.0)
+        let target=v(0.0,1.22,0.0)
+        stage.scene3d.area_light(r.card,v(-3.0,4.0,3.2),target,up,3.2,3.2,v(160.0,132.0,99.0))
+        stage.scene3d.area_light(r.card,v(1.4,3.0,-2.8),target,up,1.6,3.5,v(77.0,132.0,220.0))
+        stage.scene3d.area_light(r.card,v(3.5,2.1,2.5),target,up,2.5,3.0,v(55.0,70.0,83.0))
+        stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {log_contrast:1.12,bloom_threshold:1.0,bloom_intensity:0.10,bloom_radius_px:15.0,vignette:0.20})
+        view.end(move root)
+    }
+}
+priv fn film()->bloodshot.Scene<Rig> fails {bloodshot.Error} {
+    let g=bloodshot.Geometry3D {}
+    let r=Rig {foot:g.add(foot()),crown:g.add(crown()),cage:g.add(ribs()),brass:g.add(trim()),ruby:g.add(gem()),stone:g.add(stone()),etch:g.add(etch()),floor:g.add(bloodshot.Mesh3D.cyclorama(40.0,18.0,-10.0,5.0,12.0)),rock:g.add(bloodshot.Mesh3D.icosphere(1.0,1u32)),knob:g.add(bloodshot.Mesh3D.sphere(0.032,12)),card:g.add(bloodshot.Mesh3D.panel())}
+    let seq=bloodshot.Seq.new()
+    let _=seq.beat("Ember Reliquary")
+    seq.seek(bloodshot.ms(3000))
+    bloodshot.Scene<Rig> {title:"No Origin | Ember Reliquary",duration_ns:bloodshot.ms(3000),rig:move r,geometry:move g,spec:bloodshot.CanvasSpec.hd1080p60(),tl:seq.compile_timeline()?,audio:[]}
+}
+pub fn main()->u8 {
+    provide {bloodshot.FilmHost} {
+        let params=try {bloodshot.FilmParams.parse(std.os.args())?} catch {e=>return cli.report(e)}
+        try {
+            params.apply_cli_overrides()?
+            let .Some(opts)=params.finish()? else {return 0u8}
+            bloodshot.run_scene_cli(film()?,opts)
+        } catch {e=>{std.sys.Stdio.eprintln("Reliquary: ${e.detail}"); 1u8}}
+    }
+}

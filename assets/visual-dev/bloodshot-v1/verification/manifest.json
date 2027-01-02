@@ -1,0 +1,238 @@
+{
+  "format_version": 1,
+  "project": "No Origin",
+  "study": "bloodshot-v1",
+  "engine": {
+    "bloodshot_version": "0.1.2",
+    "bloodshot_commit": "51d990d40acee1a1f05b49c5e3b9806cad23548a",
+    "blood_version": "0.0.23",
+    "backend": "native Linux CPU trace; software Vulkan host"
+  },
+  "original_glb": {
+    "bytes": 35359384,
+    "sha256": "a09a1b112d34de0575049cbb543d4ce94962a990041382871ce167ef4ec56e91",
+    "reconstruction": "surface/model/restore_model.py"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4781,
+      "sha256": "ea54c291cb98abb3784eefd40a3d878128f187c71e301c6f376a2961f0a4b2c5"
+    },
+    {
+      "path": "dungeon/frames/f252.png",
+      "bytes": 736045,
+      "sha256": "dd397ea1ce9734864cdc630b8e2320b8a4e3150a718863777549d3b9e8897509"
+    },
+    {
+      "path": "dungeon/frames/f432.png",
+      "bytes": 686225,
+      "sha256": "baeca4e870a4d0f75a1645573273df01fc30d55d761f81129046690fbd03bb6c"
+    },
+    {
+      "path": "dungeon/frames/f72.png",
+      "bytes": 736245,
+      "sha256": "6a8ddfe42cf7eee7debe84ab48fcb4d3ea0c24f0d6fd5eceb6ec555f1cfe8df7"
+    },
+    {
+      "path": "dungeon/source/README-dungeon.md",
+      "bytes": 2207,
+      "sha256": "7a735751a0dac8c6ff8e5234f0a2aa726adbf53a1417db8bad4526f98568f68e"
+    },
+    {
+      "path": "dungeon/source/noorigin_dungeon.blood",
+      "bytes": 21111,
+      "sha256": "a4c259dbf0eddba2ea85aa31dd6319278acaa6f2732f41014922fc698ee85cb3"
+    },
+    {
+      "path": "reference/README.md",
+      "bytes": 505,
+      "sha256": "c2cbfe81ec91acaec58b0f7f7f5902b1bd56edf84c0e0e7850202585a6b642d5"
+    },
+    {
+      "path": "reference/dungeon-concept.png",
+      "bytes": 2515831,
+      "sha256": "3df750c3ea3642e5fc9a9c834f514f5d22be48c2851d105295e80983b5974a01"
+    },
+    {
+      "path": "reference/village-concept.png",
+      "bytes": 2622280,
+      "sha256": "92295eb255f5244066b1f344390c10bc4d1fab919d267e209cfe42b544bd6c0d"
+    },
+    {
+      "path": "reliquary/frames/ember-reliquary-orbit.mp4",
+      "bytes": 155361,
+      "sha256": "07b2adf845669c10b0d151ef156c089595ebb6506d862cbb5f5694479f339f68"
+    },
+    {
+      "path": "reliquary/frames/reliquary-polished.png",
+      "bytes": 440880,
+      "sha256": "6044ba821255cb06d4f054d59b53277051bcf33e04e3f1c24f37a34ef77fc275"
+    },
+    {
+      "path": "reliquary/frames/reliquary-shrine.png",
+      "bytes": 494567,
+      "sha256": "0707a77c21f04c1dd8e2e7081835ea6c76baff93ecbc630ecd47d2f227287ea8"
+    },
+    {
+      "path": "reliquary/source/README.md",
+      "bytes": 2816,
+      "sha256": "56b6913bd27e1aeec342536e9d4e1e8b164e0eddd9424e3b074b1b6d695eb58c"
+    },
+    {
+      "path": "reliquary/source/reliquary-shrine.blood",
+      "bytes": 11554,
+      "sha256": "fb37e59ff452b44433de95f53bcecb14f690ba7f72927f347b669f05fbd2e710"
+    },
+    {
+      "path": "reliquary/source/reliquary-studio.blood",
+      "bytes": 9840,
+      "sha256": "99ea01ce4e46dccab09eea68bdb99a455ef3bf8dba1be778f54a13f802a054c3"
+    },
+    {
+      "path": "storyboard/README.md",
+      "bytes": 935,
+      "sha256": "7063649aa5139e0f1cdb9390d7217f83ec9b8a3f78b9f9607328a87924e7082f"
+    },
+    {
+      "path": "storyboard/build_storyboard.py",
+      "bytes": 4569,
+      "sha256": "42226438eecbf3f5152365285768b0118ed7e31e27e9b1898efb8aad88b8c798"
+    },
+    {
+      "path": "storyboard/no-origin-character-board.png",
+      "bytes": 989277,
+      "sha256": "639926474e321227aba80054c20a8c9c398d82e19b826ebb6760df670753b7a6"
+    },
+    {
+      "path": "storyboard/no-origin-intro-storyboard.mp4",
+      "bytes": 824185,
+      "sha256": "27b050951d50c9701485157552638ff6a7c6d43f5c24ae7d6d4d5a1e6161b1cd"
+    },
+    {
+      "path": "storyboard/no-origin-surface-board.png",
+      "bytes": 1800432,
+      "sha256": "e19f98f7f37bfe8857ce91f72b005aa959169671b62e5766d6c1f4ea7fbded83"
+    },
+    {
+      "path": "surface/frames/f0.png",
+      "bytes": 886035,
+      "sha256": "218f303a100890309709c7ad48c35ca6126a61e47cbb3a998868c957b2352ce7"
+    },
+    {
+      "path": "surface/frames/f120.png",
+      "bytes": 892913,
+      "sha256": "1a8635c202b3a3f0319774d54887012993a88b8429ecdf57eb2a98781857c8c4"
+    },
+    {
+      "path": "surface/frames/f180.png",
+      "bytes": 812786,
+      "sha256": "40f7a9c214626dc7c35b672eb009db701a9cd9446f0520735765a1b8018496a1"
+    },
+    {
+      "path": "surface/frames/f60.png",
+      "bytes": 848994,
+      "sha256": "cd62ceb0cd57ecd458be574571607ede1bae57f0f9ef33c2a8a3c2004233fdb5"
+    },
+    {
+      "path": "surface/model/restore_model.py",
+      "bytes": 1796,
+      "sha256": "86f919c36ab95524ac6578465281ac90ba91bdee563b0ab915f1cfa85b196ebf"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-000",
+      "bytes": 1400000,
+      "sha256": "6f53f2b22b7100ddfec9832a7d5e9a5bab578e26049f882687e296fa3aaab598"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-001",
+      "bytes": 1400000,
+      "sha256": "55cad3c92bc3c5ecc36973559d88101238f9ba850f722bd29773bf1118620007"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-002",
+      "bytes": 1400000,
+      "sha256": "d2c211a9b0c0cf350deb1bad06f2e9919040feabadfe4c1c60e9daa9857edc7f"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-003",
+      "bytes": 1400000,
+      "sha256": "d3b675d328f1aaf4e55be5d3684051bbf51fedd7ae05e6d459eb25aad64485ac"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-004",
+      "bytes": 1400000,
+      "sha256": "6385ba7971d895d1677a5a509a329630a2802a9ab3e988365af524a822430ab0"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-005",
+      "bytes": 1400000,
+      "sha256": "14261c3b649af9396766858e717f08a5c81268aeace54c74b5d2a09cbe9ce757"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-006",
+      "bytes": 1400000,
+      "sha256": "86801f63bcb4959f27fb5bf3afa8ecccc1d122eb66098999f9c2e05fd2701f3a"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-007",
+      "bytes": 1400000,
+      "sha256": "7d7b6332dbfb081b5ea9f0266c7ade1359283c18662aa226fa1220600b880193"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-008",
+      "bytes": 1400000,
+      "sha256": "d22dc160c6cb81ff8d06be122edbd2cdd7a1ead88fa797307917310801e9fd46"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-009",
+      "bytes": 1400000,
+      "sha256": "ffccd7e7a9ef6f72232a14e9e3ec3f2337fc760942fe75ec8da1f93f8501456d"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-010",
+      "bytes": 1400000,
+      "sha256": "5f6d7ff6c9fc9a45062291e1f045e8bf0b37342ebb43e679ee5bb2c44534c5bf"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-011",
+      "bytes": 1400000,
+      "sha256": "1ed7d88c1a9faee67ac28bc1a8bd75392cefe36782a1507e42e3d52930ffd7a8"
+    },
+    {
+      "path": "surface/model/village.glb.gz.part-012",
+      "bytes": 367253,
+      "sha256": "e6228d41100df55646c2fef1cdd3818a2f7df52cd7862c5db9230eacf2fb123d"
+    },
+    {
+      "path": "surface/model/village.glb.sha256",
+      "bytes": 65,
+      "sha256": "491ce24a797a0873b4483b4b2767322cb8e6a24412025e6ce4391983bb62d27c"
+    },
+    {
+      "path": "surface/source/README.md",
+      "bytes": 4222,
+      "sha256": "5bf5c29e009127b5717f0f4ec47a7be3fdaddd9e9d76ea1e0702ce270b118636"
+    },
+    {
+      "path": "surface/source/build_village.py",
+      "bytes": 27791,
+      "sha256": "51180f4450d2f221c028f5acb58cfee1d0988bf528920bfbc6f0bb273eb9caee"
+    },
+    {
+      "path": "surface/source/noorigin_surface.blood",
+      "bytes": 4064,
+      "sha256": "cd77de642c9a0e58e1c866e4f4931b9cc7d0fdb259d8fb50a8ec8ef2df6a664b"
+    },
+    {
+      "path": "verification/dungeon-render.json",
+      "bytes": 643,
+      "sha256": "7e36bc61471d2354b148a5110492762734947dcc9638f3f311029f8fb945a7f5"
+    },
+    {
+      "path": "verification/surface-render.json",
+      "bytes": 744,
+      "sha256": "bbf214e2da5946e2ab51069d8ec281cddde24f474744d41776c03e1fee268766"
+    }
+  ]
+}
