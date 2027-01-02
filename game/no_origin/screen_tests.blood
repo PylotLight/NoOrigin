@@ -1,0 +1,89 @@
+namespace no_origin
+
+// ---------------------------------------------------------------------------
+// The screens are validated the way the ui tests validate screens: read from
+// their asset, built from a sample view, checked for layout faults, with the
+// generated text on the page. A screen that stops parsing, a field that stops
+// existing, or a layout that clips fails here — the picture and the tables
+// stay one fractal.
+// ---------------------------------------------------------------------------
+
+test "the spellbook screen lays out the inscribed spells and their words" {
+    provide { std.sys.Host } {
+        let s = ui.Screens {}
+        let u = ui.Ui.new()
+        s.put("spellbook", std.sys.Fs.read_text("games/no_origin/assets/spellbook.ui")?)
+        s.open("spellbook")
+        u.begin(app.Input.new(), ui.Pad.new(), 1280, 720, 0.016)
+        s.show(mut u, "spellbook", SpellbookView {
+            rows: [SpellRow { grammar: "Cinder × Bolt", word: "ASH", meaning: "what burns twice", reagents: "Emberroot ×1", station: "hearth", cast: "each cast spends Emberroot ×1" }],
+            note: "",
+        })
+        u.finish()
+        assert u.check().is_empty()
+        let shown = u.dump()
+        assert shown.contains("ASH")
+        assert shown.contains("Cinder × Bolt")
+        assert shown.contains("what burns twice")
+    }
+}
+
+test "the journal screen lays out what the courier has learned" {
+    provide { std.sys.Host } {
+        let s = ui.Screens {}
+        let u = ui.Ui.new()
+        s.put("journal", std.sys.Fs.read_text("games/no_origin/assets/journal.ui")?)
+        s.open("journal")
+        u.begin(app.Input.new(), ui.Pad.new(), 1280, 720, 0.016)
+        s.show(mut u, "journal", JournalView {
+            rows: [JournalRow { track: "Field notes", title: "Cinder", body: "Fire that remembers: burn, ignite, thaw." }],
+            note: "",
+        })
+        u.finish()
+        assert u.check().is_empty()
+        let shown = u.dump()
+        assert shown.contains("Cinder")
+        assert shown.contains("Field notes")
+    }
+}
+
+test "an empty book and a blank journal say so, and still lay out clean" {
+    provide { std.sys.Host } {
+        let s = ui.Screens {}
+        let u = ui.Ui.new()
+        s.put("spellbook", std.sys.Fs.read_text("games/no_origin/assets/spellbook.ui")?)
+        s.put("journal", std.sys.Fs.read_text("games/no_origin/assets/journal.ui")?)
+        s.open("spellbook")
+        s.open("journal")
+        u.begin(app.Input.new(), ui.Pad.new(), 1280, 720, 0.016)
+        s.show(mut u, "spellbook", SpellbookView { rows: Vec.new(), note: "Nothing inscribed." })
+        s.show(mut u, "journal", JournalView { rows: Vec.new(), note: "The journal is blank." })
+        u.finish()
+        assert u.check().is_empty()
+        let shown = u.dump()
+        assert shown.contains("Nothing inscribed.")
+        assert shown.contains("The journal is blank.")
+    }
+}
+
+test "the views build from the courier's pack, and say so when empty" {
+    // The chain closed: sim's generated pages become the screen's rows, and a
+    // blank book or journal carries the one action that fills it.
+    let pack = sim.new_pack()
+    let book = spellbook_view(pack)
+    assert book.rows.len() == 0 && book.note.len() > 0
+    let journal = journal_view(pack)
+    assert journal.rows.len() == 0 && journal.note.len() > 0
+    // Gather, inscribe and learn: a spellbook row and a journal entry appear.
+    let _ = sim.add(mut pack, "item.emberroot", 1)
+    assert sim.craft(mut pack, "recipe.cinder_bolt")
+    let _ = sim.learn(mut pack, "knowledge.cinder")
+    let book2 = spellbook_view(pack)
+    assert book2.rows.len() == 1 && book2.note.len() == 0
+    assert book2.rows[0].grammar == "Cinder × Bolt"
+    assert book2.rows[0].word == "ASH"
+    let journal2 = journal_view(pack)
+    assert journal2.rows.len() == 1 && journal2.note.len() == 0
+    assert journal2.rows[0].title == "Cinder"
+    assert journal2.rows[0].track == "Field notes" // the track's own name
+}

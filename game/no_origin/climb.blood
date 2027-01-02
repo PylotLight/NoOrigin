@@ -1,0 +1,166 @@
+namespace no_origin
+
+// Native capsule motion owns walking, collisions, step-up, gravity and
+// descending. The contact query is for the rendered ankle/sole only.
+fn foot_ground(w: phys.World, body: phys.Character, x: f32, z: f32) -> f32 {
+    let floor = body.pos.y
+    if !body.grounded { return floor }
+    let reach = body.d.step + 0.045
+    let from = math.Vec3.new(x,floor+reach,z)
+    if w.ray(from,math.Vec3.NEG_Y,reach*2.0,phys.Filter { skip:body.body,mask:body.d.mask }) is .Some(hit) {
+        // A ray beginning inside a higher wall returns t=0, not a foothold.
+        if hit.t > 0.005 && hit.nrm.y >= body.d.max_slope.cos() { return hit.pos.y }
+    }
+    floor
+}
+
+fn uneven_ground(w: phys.World, body: phys.Character) -> bool {
+    if !body.grounded || body.ground_nrm.y < 0.995 { return true }
+    let p = body.pos
+    let mid = foot_ground(w,body,p.x,p.z)
+    for d in [math.Vec3.X,math.Vec3.NEG_X,math.Vec3.Z,math.Vec3.NEG_Z] {
+        let q = p.add(d.scale(0.38))
+        if (foot_ground(w,body,q.x,q.z)-mid).abs() > 0.045 { return true }
+    }
+    false
+}
+
+const CLIMB_TICKS: u32 = 38
+const CLIMB_MAX: f32 = 0.82
+
+@derive(Copy) struct ClimbPlan {
+    start: math.Vec3 = math.Vec3.ZERO
+    up: math.Vec3 = math.Vec3.ZERO
+    over: math.Vec3 = math.Vec3.ZERO
+    end: math.Vec3 = math.Vec3.ZERO
+    hold: math.Vec3 = math.Vec3.ZERO
+    dir: math.Vec3 = math.Vec3.NEG_Z
+}
+
+fn ClimbPlan.at(p: ClimbPlan, age: u32) -> math.Vec3 {
+    let t = (age.to_f32()/CLIMB_TICKS.to_f32()).clamp(0.0,1.0)
+    if t < 0.46 { return p.start.lerp(p.up,ease01(t/0.46)) }
+    if t < 0.84 { return p.up.lerp(p.over,ease01((t-0.46)/0.38)) }
+    p.over.lerp(p.end,ease01((t-0.84)/0.16))
+}
+
+fn climb_clear(w: phys.World, body: phys.Character, from: math.Vec3, to: math.Vec3) -> bool {
+    let d = to.sub(from)
+    let length = d.length()
+    if length < 0.00001 { return true }
+    // Keep the actual upright capsule's dimensions, except for a millimetre
+    // of numerical contact tolerance. No ignoring the climbing obstacle.
+    let shape = phys.Convex.capsule(body.d.radius-0.002,body.d.height-0.004)
+    let centre = from.add(math.Vec3.Y.scale(body.d.height*0.5))
+    let filter = phys.Filter { skip:body.body,mask:body.d.mask }
+    if w.sweep(shape,centre,math.Quat.IDENTITY,d.scale(1.0/length),length,filter) is .Some(hit) {
+        return hit.t >= length-0.001
+    }
+    true
+}
+
+fn climb_plan(w: phys.World, body: phys.Character, way: math.Vec3) -> Option<ClimbPlan> {
+    if !body.grounded || body.crouching || body.crushed { return .None }
+    let dir = math.Vec3.new(way.x,0.0,way.z).normalize_or_zero()
+    if dir.length_sq() < 0.9 { return .None }
+    let start = body.pos
+    // Deliberate ledge climb, not jump and not a new step-height cheat.
+    // Detect a solid vertical face at knee/waist level, beyond the normal
+    // walk-step height; only stable static supports may be mantled.
+    let fixed = phys.Filter { skip:body.body,mask:body.d.mask,movers:false }
+    let face = start.add(math.Vec3.Y.scale(body.d.step*0.75))
+    let .Some(wall) = w.ray(face,dir,body.d.radius+0.40,fixed) else { return .None }
+    if wall.nrm.y.abs() > 0.35 || wall.nrm.dot(dir) > -0.55 { return .None }
+    let front = math.Vec3.new(wall.pos.x,start.y,wall.pos.z).add(dir.scale(body.d.radius+0.10))
+    let .Some(top) = w.ray(front.add(math.Vec3.Y.scale(CLIMB_MAX+0.14)),math.Vec3.NEG_Y,CLIMB_MAX+0.18,fixed) else { return .None }
+    let rise = top.pos.y-start.y
+    if top.nrm.y < 0.92 || rise < body.d.step+0.015 || rise > CLIMB_MAX { return .None }
+    // Four rim samples ensure a useful landing, not a narrow fence or rail.
+    let side = math.Vec3.new(-dir.z,0.0,dir.x)
+    for q in [dir,dir.neg(),side,side.neg()] {
+        let p = top.pos.add(q.scale(body.d.radius*0.78)).add(math.Vec3.Y.scale(0.15))
+        let .Some(h) = w.ray(p,math.Vec3.NEG_Y,0.24,fixed) else { return .None }
+        if h.nrm.y < 0.92 || (h.pos.y-top.pos.y).abs() > 0.055 { return .None }
+    }
+    let end = top.pos.add(math.Vec3.Y.scale(0.035))
+    let up = math.Vec3.new(start.x,end.y+0.055,start.z)
+    let over = math.Vec3.new(end.x,up.y,end.z)
+    if !climb_clear(w,body,start,up) || !climb_clear(w,body,up,over) || !climb_clear(w,body,over,end) { return .None }
+    .Some(ClimbPlan { start,up,over,end,dir, hold: math.Vec3.new(wall.pos.x,top.pos.y+0.025,wall.pos.z).add(dir.scale(0.045)) })
+}
+
+struct Climb {
+    active: bool = false
+    showing: bool = false
+    age: u32 = 0
+    plan: ClimbPlan = ClimbPlan {}
+}
+
+// Each small segment is re-swept against the current world including
+// dynamic bodies. If blocked mid-climb we fall from the last valid point.
+// Teleport is used only as Bones' kinematic-placement API on a proven
+// per-tick swept segment, never to skip over a wall or to the final ledge.
+fn Climb.step(mut c: Climb, mut body: phys.Character, mut w: phys.World, walk: phys.Walk, request: bool, dir: math.Vec3) -> bool {
+    c.showing = false
+    if request && !c.active {
+        w.refresh()
+        if climb_plan(w,body,dir) is .Some(p) { c.plan=p; c.age=0; c.active=true }
+    }
+    if c.active {
+        w.refresh()
+        let next = c.plan.at(c.age+1)
+        if climb_clear(w,body,body.pos,next) {
+            body.teleport(mut w,next)
+            c.age += 1
+            c.active = c.age < CLIMB_TICKS
+            c.showing = true
+            return true
+        }
+        c.active = false
+        // No rollback or snap: the regular capsule owns gravity/collision.
+        body.step(mut w,phys.Walk {})
+        return false
+    }
+    body.step(mut w,walk)
+    false
+}
+
+// Lightweight authored pose for the deliberate climb. The hands reach the
+// static ledge, knees tuck during the lift, then hips recover on the top.
+// No weapon floats between the two supporting palms.
+fn CourierMotion.climb_pose(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], pos: math.Vec3) {
+    let t = m.climb.age.to_f32()/CLIMB_TICKS.to_f32()
+    let engage = ease01(t/0.14)*(1.0-ease01((t-0.67)/0.30))
+    let tuck = ease01(t/0.26)*(1.0-ease01((t-0.65)/0.25))
+    let hips = r.of(anim.HIPS).to_u64()
+    let hip = m.current[hips]
+    hip.p.y -= 0.20*engage
+    m.current[hips] = hip
+    anim.to_world(r,m.current,mut joints)
+    let spine = r.of(anim.SPINE).to_u64()
+    let q = math.Quat.from_rotation_x(-0.36*engage).mul(joints[spine].q)
+    anim.turn_to(r,mut m.current,mut joints,spine,q)
+    for side in [0u32,anim.RIGHT] {
+        let ankle = r.of(anim.FOOT+side).to_u64()
+        let shin = r.of(anim.SHIN+side).to_u64()
+        let f = joints[ankle]
+        let sign = if side == 0 { -1.0f32 } else { 1.0f32 }
+        f.p = f.p.add(math.Vec3.new(sign*0.03*tuck,0.25*tuck,-(0.13+sign*0.05)*tuck))
+        let k = joints[shin].p.add(math.Vec3.new(0.0,0.05,-0.10))
+        brace_leg(r,mut m.current,mut joints,side,f,k)
+    }
+    let inv = math.Quat.from_rotation_y(-m.face.yaw)
+    let hold = inv.mul_vec3(m.climb.plan.hold.sub(pos))
+    let hand_w = ease01(t/0.13)*(1.0-ease01((t-0.40)/0.22))
+    let left = hold.add(math.Vec3.new(-0.20,0.0,0.0))
+    let right = hold.add(math.Vec3.new(0.20,0.0,0.0))
+    anim.hand_to(r,mut m.current,mut joints,0,left,.None,hand_w)
+    anim.hand_to(r,mut m.current,mut joints,1,right,.None,hand_w)
+}
+
+fn nearby_practice(l: kit.Level, at: math.Vec3) -> bool {
+    for p in l.tagged("practice") {
+        if std.f32.hypot(p.x-at.x,p.z-at.z)<2.3 { return true }
+    }
+    false
+}

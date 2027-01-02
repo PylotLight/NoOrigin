@@ -1,0 +1,89 @@
+namespace no_origin
+
+// Keep a short history in world metres, independent of the render rate.
+// The edge and the inner line describe the area swept by the outer blade.
+@derive(Copy) struct BladePass {
+    at: math.Vec3 = math.Vec3.ZERO
+    edge: math.Vec3 = math.Vec3.ZERO
+}
+
+struct Trail {
+    samples: [BladePass; 7] = [BladePass {}; 7]
+    count: u64 = 0
+    model: u32
+}
+
+fn Trail.new(mut k: kit.Kit) -> Trail needs { rhi.Host } {
+    let material = geo.Material {
+        albedo: math.Vec3.new(0.92, 0.59, 0.18), emissive: math.Vec3.new(1.9, 1.02, 0.36),
+        double_sided: true, casts: false, alpha: .Blend, opacity: 0.55
+    }
+    let handle = k.batch.add_mesh(geo.box(math.Vec3.new(0.01, 0.01, 0.01)), material)
+    Trail { model: handle }
+}
+
+fn Game.record_blade(mut g: Game) {
+    let age = g.strike.age
+    let hit = g.strike.windup
+    if !weapon_melee(g.weapon) || age + 5 < hit || age > hit + 9 || g.dodge.active() {
+        g.trail.count = 0
+        return
+    }
+    let n = std.num.min(g.trail.count, 6u64)
+    for i in 0..n { g.trail.samples[n-i] = g.trail.samples[n-i-1] }
+    let q = g.moves.curr_staff_q.slerp(g.contacts.hero_hold.q,g.contacts.hero_hold.weight())
+    g.trail.samples[0] = BladePass { at: g.weapon_point_q(edge_length(g.weapon)*0.71,q), edge: g.weapon_point_q(edge_length(g.weapon),q) }
+    g.trail.count = n + 1
+}
+
+// Fit a cubic between adjacent samples so the tips carve a curve even at
+// low frame rates. Only the recorded 60 Hz poses feed the interpolation.
+fn smooth_edge(a: math.Vec3, b: math.Vec3, c: math.Vec3, d: math.Vec3, t: f32) -> math.Vec3 {
+    let u = 1.0 - t
+    b.lerp(c, ease01(t)).add(c.sub(a).scale(0.5*t*u*u)).sub(d.sub(b).scale(0.5*u*t*t))
+}
+
+fn Trail.strip(t: Trail, head: BladePass, fade: f32, alpha: f32) -> geo.Mesh {
+    let m = geo.Mesh {}
+    let path = [BladePass {}; 7]
+    path[0] = head
+    for i in 1..t.count-1 {
+        let p = t.samples[i+1]
+        let b = t.samples[i]
+        path[i] = BladePass { edge: p.edge.lerp(b.edge, alpha), at: p.at.lerp(b.at, alpha) }
+    }
+    let last = t.count - 2
+    for j in 0..last*4+1 {
+        let i = std.num.min(j/4, last-1)
+        let f = (j-i*4).to_f32()*0.25
+        let p = path[if i > 0 { i-1 } else { 0 }]
+        let b = path[i]
+        let c = path[i+1]
+        let d = path[std.num.min(last, i+2)]
+        let outer = smooth_edge(p.edge, b.edge, c.edge, d.edge, f)
+        let inner = smooth_edge(p.at, b.at, c.at, d.at, f)
+        let u = j.to_f32() / (last*4).to_f32()
+        let width = (1.0 - ease01(u)*0.98) * fade
+        let top = m.add(outer, math.Vec3.Y, u, 0.0)
+        let low = m.add(outer.lerp(inner, width), math.Vec3.Y, u, 1.0)
+        if j > 0 {
+            m.tri(top-2, top, low)
+            m.tri(top-2, low, low-2)
+        }
+    }
+    m
+}
+
+fn Game.draw_blade(mut g: Game, weapon: math.Mat4) needs { rhi.Host } {
+    if g.trail.count < 3 { return }
+    let t = g.strike.age.to_f32() - g.strike.windup.to_f32() + g.k.ease()
+    let fade = ease01((t+4.0)/4.0) * (1.0 - ease01((t-3.0)/7.0))
+    if fade < 0.01 { return }
+    let head = BladePass {
+        at: weapon.transform_point3(math.Vec3.Y.scale(edge_length(g.weapon)*0.71)),
+        edge: weapon.transform_point3(math.Vec3.Y.scale(edge_length(g.weapon))),
+    }
+    let mesh = g.trail.strip(head, fade, g.k.ease())
+    g.k.batch.remesh(g.trail.model, 0, mesh, 0, 0)
+    g.k.batch.push(g.trail.model, math.Mat4.IDENTITY)
+}

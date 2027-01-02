@@ -1,0 +1,47 @@
+effect shadow_hit
+duration 0.85
+stage night
+show 2
+view 3.6 0.8
+
+layer veil sprites
+  burst 7
+  shape sphere 0.09
+  out 0.7..1.5
+  vortex 2.8
+  look smoke
+  size 0.15..0.26
+  grow 0:0.8 1:1.4
+  life 0.48..0.78
+  color #28223e
+  alpha 0:0 0.18:0.48 1:0
+  erode 0:0.1 1:0.92
+  soft 0.14
+  cover 0.7
+  shadow no
+
+layer broken_circle sprites
+  burst 1
+  look ring
+  facing flat
+  size 0.62
+  grow 0:1.15 0.65:0.4 1:0.15
+  life 0.48
+  glow #baa0fa*3.4
+  erode 0:0.15 1:1
+  alpha 0:0.9 1:0
+  cover 0
+
+layer streaks sprites
+  burst 16
+  shape sphere 0.38
+  pull 8 0 0 0
+  vortex 3.4
+  look spark
+  facing motion
+  size 0.018..0.032
+  stretch 0.06
+  life 0.25..0.50
+  glow 0:#c8b6ef*4 1:#635383*0.8
+  alpha 0:0.85 1:0
+  cover 0

@@ -1,0 +1,17 @@
+effect arrow
+shot 17
+duration 1.4
+stage night
+show 1.3
+view 2.6 0.6
+
+layer trail sprites
+  rate 42
+  life 0.04..0.09
+  look spark
+  facing motion
+  size 0.01..0.021
+  color #f0e0b8
+  glow #ffe8b0*3.6
+  alpha 0:0.54 1:0
+  cover 0

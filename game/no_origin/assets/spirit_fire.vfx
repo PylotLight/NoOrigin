@@ -1,0 +1,47 @@
+effect spirit_fire
+duration 0.55
+stage night
+show 1.4
+view 2.8 0.8
+
+layer pop sprites
+  burst 1
+  offset 0 1.12 0
+  look star
+  life 0.16
+  size 0.92
+  glow 0:#ffe8b0*14 1:#ff7a28*3.2
+  alpha 0:1 1:0
+  cover 0
+
+layer ring sprites
+  burst 1
+  offset 0 0.08 0
+  look ring
+  facing flat
+  life 0.36
+  size 0.42
+  grow 0:0.4 1:1.7
+  glow 0:#ffd080*6 1:#ff7020*1.4
+  alpha 0:0.95 1:0
+  cover 0
+
+layer motes sprites
+  burst 24
+  offset 0 1.05 0
+  look spark
+  facing motion
+  spread 50
+  speed 1.6..4.2
+  life 0.22..0.36
+  size 0.05..0.10
+  glow 0:#ffe0a0*7 1:#ff6018*1.5
+  alpha 0:1 1:0
+  cover 0
+
+layer lamp light
+  offset 0 1.05 0
+  life 0.28
+  glow #ff9a40*5
+  alpha 0:1 1:0
+  reach 2.4

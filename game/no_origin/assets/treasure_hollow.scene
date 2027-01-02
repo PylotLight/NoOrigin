@@ -1,0 +1,36 @@
+scene treasure_hollow min=-5,-2,-5 max=5,8,5
+
+entity air
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.74 fog=0.036 fog_near=#1c2a32 fog_far=#0a1014 bake=treasure_hollow.bgi bounce=0.56 roofs=0.86 ao=0.44 ao_radius=0.30
+
+entity ground
+  terrain size=13 relief=0 scale=13 flat=9 seed=59 color=#3a4640 second=#2a3630
+  material say=stone file=materials/mossy_stone.mat
+
+entity start at=0,0.14,3.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 12 around 0,0 radius 4.2 on ground facing in
+
+// The sunken vestry: its chest, its loose stone, and the sleeper beneath.
+entity chest at=-1.6,0.14,-2.2 tags=locked_chest
+  model file=lintel.txt
+
+entity loosestone at=1.9,0.02,-2.6 tags=loose_stone
+  model file=crypt_rubble.txt
+
+entity sleeper at=0.3,0.14,-3.6 tags=slept_thing
+  model file=dummy.txt
+
+entity combat_fx
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no

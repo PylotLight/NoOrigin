@@ -1,0 +1,53 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The economy's transactions: pools that pay, rest that returns, and a
+// lantern whose watch spends the tier's drain and refuels on the oil. The
+// numbers are content's; these tests hold the rules that move them.
+// ---------------------------------------------------------------------------
+
+test "focus and stamina pay, cap, and return with rest" {
+    let pack = new_pack()
+    assert pack.focus == content.FOCUS_MAX && pack.stamina == content.STAMINA_MAX
+    assert spend_focus(mut pack, 6) // the cinder bolt's price
+    assert pack.focus == content.FOCUS_MAX - 6
+    assert !spend_focus(mut pack, 99) // a pool that cannot pay simply refuses
+    assert spend_stamina(mut pack, 15) // one committed dodge
+    assert pack.stamina == content.STAMINA_MAX - 15
+    rest(mut pack, 1)
+    assert pack.focus == content.FOCUS_MAX - 4 && pack.stamina == content.STAMINA_MAX - 9
+    rest(mut pack, 100) // rest never overfills the pools
+    assert pack.focus == content.FOCUS_MAX && pack.stamina == content.STAMINA_MAX
+}
+
+test "the lantern spends the tier's drain, and refuels on the oil" {
+    let pack = new_pack()
+    let spent = lantern_watch(mut pack, "room.narthex")
+    assert spent == 4 && pack.lantern == content.LANTERN_MAX - 4
+    let deep = lantern_watch(mut pack, "room.cantor_sanctum")
+    assert deep == 14 && pack.lantern == content.LANTERN_MAX - 18
+    assert lantern_watch(mut pack, "room.court") == 0 // the village costs nothing
+    assert pack.lantern == content.LANTERN_MAX - 18
+}
+
+test "a guttering lantern refuels on carried oil, or stays dark" {
+    // The starting kit carries two oils; the stack holds five.
+    let oiled = new_pack()
+    let _ = add(mut oiled, "item.lantern_oil", 1)
+    assert count_of(oiled, "item.lantern_oil") == 3
+    oiled.lantern = 5
+    let spent = lantern_watch(mut oiled, "room.cantor_sanctum")
+    assert spent == 5 // the watch spends what is left…
+    assert oiled.lantern == content.OIL_CHARGE // …then refuels on the oil
+    assert count_of(oiled, "item.lantern_oil") == 2
+    let dark = new_pack()
+    let _ = take_exact(mut dark, "item.lantern_oil", 2) // the starting oil, spent above ground
+    dark.lantern = 5
+    let _ = lantern_watch(mut dark, "room.cantor_sanctum")
+    assert dark.lantern == 0 // no oil: the lantern stays dark
+    // At full light the oil keeps its worth — no oil is spent.
+    let full = new_pack()
+    let held = count_of(full, "item.lantern_oil")
+    assert refuel_lantern(mut full) == 0
+    assert count_of(full, "item.lantern_oil") == held
+}

@@ -1,0 +1,7 @@
+model courier_lantern
+handle: torus 0.052 0.008 at=(0,-0.049,0) rot=(90,0,0) sides=14 ring=5 mat=gold
+cap: cylinder 0.072 0.034 at=(0,-0.112,0) sides=6 mat=gold color=#c78a49
+pane: cylinder 0.054 0.126 at=(0,-0.188,0) sides=6 mat=glow glow=3 color=#ffbb47
+foot: cylinder 0.070 0.025 at=(0,-0.26,0) sides=6 mat=gold color=#a46634
+ring i 6 r=0.059
+  bar: cylinder 0.007 0.145 at=(0,-0.185,0) sides=5 mat=iron color=#422b28

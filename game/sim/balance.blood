@@ -1,0 +1,61 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The economy transactions (roadmap: the balance pass). The pools and rates
+// are content's (balance.blood); these are the only rules that move them, so
+// a cast, a dodge, a watch or a refuel is atomic and testable without a
+// picture. RND run 10: costs stick — the spend happens where the pressure
+// is, and nothing refills for free but rest.
+// ---------------------------------------------------------------------------
+
+// Focus and stamina: the courier's pools. A cast whose price the pack cannot
+// pay simply does not go off; a dodge likewise. Both return with rest.
+pub fn spend_focus(mut pack: Pack, n: u32) -> bool {
+    if pack.focus < n { return false }
+    pack.focus = pack.focus - n
+    true
+}
+
+pub fn spend_stamina(mut pack: Pack, n: u32) -> bool {
+    if pack.stamina < n { return false }
+    pack.stamina = pack.stamina - n
+    true
+}
+
+// One second of rest: the pools return toward their caps. The spore spring
+// (once inscribed) is a faster road to the same place.
+pub fn rest(mut pack: Pack, seconds: u32) {
+    pack.focus = pack.focus + content.FOCUS_REGEN * seconds
+    if pack.focus > content.FOCUS_MAX { pack.focus = content.FOCUS_MAX }
+    pack.stamina = pack.stamina + content.STAMINA_REGEN * seconds
+    if pack.stamina > content.STAMINA_MAX { pack.stamina = content.STAMINA_MAX }
+}
+
+// Refuel: one lantern oil spent, the charge topped toward full. Returns what
+// the oil actually added; at full light no oil is spent — it keeps its worth.
+pub fn refuel_lantern(mut pack: Pack) -> u32 {
+    if pack.lantern >= content.LANTERN_MAX { return 0 }
+    if count_of(pack, "item.lantern_oil") == 0 { return 0 }
+    if !take_exact(mut pack, "item.lantern_oil", 1) { return 0 }
+    let wanted = pack.lantern + content.OIL_CHARGE
+    if wanted > content.LANTERN_MAX { wanted = content.LANTERN_MAX }
+    let added = wanted - pack.lantern
+    pack.lantern = wanted
+    added
+}
+
+// The lantern's watch: one tier's drain, spent once per DRAIN_SECONDS of
+// standing in a room. When the lantern gutters and the pack carries oil, the
+// courier refuels on the spot — the oil is the descent's economy, spent
+// where the dark costs most. Returns what the watch spent.
+pub fn lantern_watch(mut pack: Pack, room_id: str) -> u32 {
+    let drain = content.drain_for_room(room_id)
+    if drain == 0 { return 0 }
+    let spent = drain
+    if pack.lantern < spent { spent = pack.lantern }
+    pack.lantern = pack.lantern - spent
+    if pack.lantern == 0 {
+        let _ = refuel_lantern(mut pack)
+    }
+    spent
+}

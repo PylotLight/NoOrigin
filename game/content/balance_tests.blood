@@ -1,0 +1,62 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The balance sheet's commitments (roadmap: the balance pass). The numbers
+// are authored once, here and in balance.blood; these tests hold them: the
+// mitigation reads, the pools pay every action, the tiers price the dark,
+// and the descent costs what the ledger says it costs.
+// ---------------------------------------------------------------------------
+
+test "armor mitigates flat, and nothing mitigates to zero" {
+    assert mitigate(10, 0) == 10 // the burrower takes the full swing
+    assert mitigate(10, 2) == 8  // the guardian's armor
+    assert mitigate(10, 3) == 7  // the cantor's
+    assert mitigate(20, 3) == 17
+    assert mitigate(3, 9) == MIN_DAMAGE // a heavy guard floors, never zeroes
+    assert mitigate(1, 5) == MIN_DAMAGE
+}
+
+test "every action's costs are payable from the pools" {
+    // The published commitment: no action asks for more than the courier
+    // holds, and every cast's focus returns within five seconds of rest —
+    // growth is priced, but never priced out of reach.
+    for a in HERO_ACTIONS {
+        assert a.focus <= FOCUS_MAX
+        assert a.stamina <= STAMINA_MAX
+        if a.focus > 0 { assert a.focus <= FOCUS_REGEN * 5 }
+        if a.stamina > 0 { assert a.stamina <= STAMINA_REGEN * 10 }
+    }
+}
+
+test "the tiers price the dark, and the descent costs its authored price" {
+    assert tier_for_room("room.narthex") == 1
+    assert tier_for_room("room.root_vault") == 2
+    assert tier_for_room("room.cantor_sanctum") == 3
+    assert tier_for_room("room.court") == 0 // the village costs nothing
+    assert drain_for_room("room.narthex") == 4
+    assert drain_for_room("room.combat_cell") == 4
+    assert drain_for_room("room.root_vault") == 8
+    assert drain_for_room("room.cantor_sanctum") == 14
+    assert drain_for_room("room.court") == 0
+    // The authored arc: 4 + 4 + 4 + 8 + 8 + 14 = 42 — one charge covers two
+    // descents with room to spare, and the oil is what makes a third.
+    let walk = crypt_walk("way.standard")
+    assert walk_drain(walk) == 42
+    assert walk_drain(walk) <= LANTERN_MAX
+    // The wider walk: the junction joins the shallow dark's tier, and the
+    // bloom's vestry detour costs the vaults' tier more.
+    assert tier_for_room("room.junction") == 1
+    let bloom = crypt_walk("way.bloom")
+    assert walk_drain(bloom) == 50
+    // Every staged room stands in a tier: none is free ground.
+    for i in 0..walk.len() { assert tier_for_room(walk[i]) > 0 }
+}
+
+test "the spell's focus price reads through the tables" {
+    // One table holds the price; the spellbook and the cast both read it.
+    assert spell_focus("spell.cinder_bolt") == 6
+    assert spell_focus("spell.cinder_ward") == 8
+    assert spell_focus("spell.spore_aura") == 10
+    assert spell_focus("spell.rime_ward_linger") == 8
+    assert spell_focus("spell.unknown") == 0
+}

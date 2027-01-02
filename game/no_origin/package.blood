@@ -1,0 +1,28 @@
+Package {
+    name: "no_origin"
+    entry: "no_origin.main"
+    caps: [.Scheduler]
+    test_caps: [.Fs]
+    deps: [
+        Dep { name: "motion" }
+        Dep { name: "content" }
+        Dep { name: "sim" }
+        Dep { name: "kit", caps: [.Scheduler] }
+        Dep { name: "logic", caps: [.Scheduler] }
+        Dep { name: "vfx", caps: [.Scheduler] }
+        Dep { name: "mixer", caps: [.Scheduler] }
+        Dep { name: "anim", caps: [.Scheduler] }
+        Dep { name: "cloth", caps: [.Scheduler] }
+        Dep { name: "cast", caps: [.Scheduler] }
+        Dep { name: "figure", caps: [.Scheduler] }
+        Dep { name: "phys", caps: [.Scheduler] }
+        Dep { name: "par", caps: [.Scheduler] }
+        Dep { name: "app" }, Dep { name: "input" }, Dep { name: "agent" }
+        Dep { name: "geo" }, Dep { name: "gltf" }
+        Dep { name: "gfx" }, Dep { name: "seq" }
+        Dep { name: "mat" }, Dep { name: "ui" }
+        Dep { name: "plat", allow_ffi: true }, Dep { name: "rhi", allow_ffi: true }
+        Dep { name: "math", source: .Blood }
+    ]
+    ffi: Ffi { symbols: ["bones_start", "bones_frame"] }
+}

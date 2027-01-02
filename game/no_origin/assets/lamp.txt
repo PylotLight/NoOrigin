@@ -1,0 +1,15 @@
+model beacon ground=yes
+style detail=1
+foot: box (0.82,0.18,0.82) at=(0,0.09,0) mat=stone color=#827581 bevel=0.04 noise=(0.014,0.07)
+step: box (0.68,0.08,0.68) at=(0,0.22,0) mat=stone color=#746a72 bevel=0.03
+post: cylinder 0.28 0.82 at=(0,0.66,0) sides=28 mat=darkstone color=#524c59 noise=(0.018,0.07)
+collar: cylinder 0.33 0.06 at=(0,1.08,0) sides=28 mat=stone color=#8a8088
+cap: box (0.78,0.12,0.78) at=(0,1.16,0) mat=stone color=#928889 bevel=0.036
+bowl: cylinder 0.30 0.10 at=(0,1.26,0) sides=28 mat=gold
+rim: torus 0.30 0.028 at=(0,1.32,0) sides=32 ring=12 mat=gold
+ring i 16 r=0.26
+  bar: cylinder 0.010 from=(0,1.28,0) to=(0,1.50,0) sides=10 mat=gold
+// The live flame is a child emitter in court.scene, never a solid shape.
+coal: rock 0.08 at=(-0.09,1.34,0.06) seed=12 mat=darkstone color=#392322
+coal_two: rock 0.10 at=(0.08,1.33,-0.04) seed=23 mat=darkstone color=#251f21
+coal_three: rock 0.06 at=(0.02,1.35,0.10) seed=31 mat=darkstone color=#473029

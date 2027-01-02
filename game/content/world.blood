@@ -1,0 +1,148 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The world (roadmap sections 1, 6 and 9): two regions, authored room
+// templates with socket metadata, the crypt room graph, knowledge, ward
+// restoration stages and the quest beats of one run.
+//
+// Authored first, procedural later: the graph below is the seed's contract.
+// Generation may reorder or replace rooms, never break these edges, the
+// guaranteed materials, or the path home.
+// ---------------------------------------------------------------------------
+
+pub struct RegionDef {
+    pub id: str
+    pub kind: RegionKind
+    pub name: str
+    pub light: str // atmosphere token for palette and lighting
+    pub about: str = ""
+}
+
+pub struct KnowledgeDef {
+    pub id: str
+    pub name: str
+    pub hint: str // journal hint; learned by observing, not by number
+    pub about: str = ""
+}
+
+pub struct RoomTemplateDef {
+    pub id: str
+    pub region_id: str
+    pub role: RoomRole
+    pub sockets: u32 // compatible door sockets (position, width, facing, tags)
+    pub enemy_slots: u32
+    pub resource_slots: u32 // gather nodes inside placement masks
+    pub size: f32 // metres per side, square footprint
+    pub cutaway: bool // roof/ceiling cut for the fixed camera
+    pub slice: bool // required by the first vertical slice
+    pub about: str = ""
+}
+
+pub struct GraphEdge {
+    pub from: str
+    pub to: str
+}
+
+pub struct WardStageDef {
+    pub stage: u32
+    pub unlocked_by: str // knowledge, beat or item id that raises this stage
+    pub change: str // the visible village change
+    pub about: str = ""
+}
+
+pub struct QuestBeatDef {
+    pub id: str
+    pub order: u32
+    pub giver: str // character id
+    pub goal: str
+    pub reward: str
+    pub about: str = ""
+}
+
+pub const REGIONS: [RegionDef; 2] = [
+    RegionDef { id: "region.emberhollow", kind: .Village, name: "Orravel", light: "warm hearth and lantern amber", about: "The sanctuary village: crooked timber, worn cobbles, a cold great brazier at the ward's heart. The player wants to preserve it." },
+    RegionDef { id: "region.underchapel", kind: .Crypt, name: "Nereth", light: "cold teal and bioluminescence", about: "The drowned chapel under the hill: layered stone, roots through the floor, isolated torch light and blue-green glow. Deep, personal, readable." },
+]
+
+pub const KNOWLEDGE: [KnowledgeDef; 4] = [
+    KnowledgeDef { id: "knowledge.cinder", name: "Cinder", hint: "Look for what is dry. Emberroot remembers heat.", about: "Fire that remembers: burn, ignite, thaw. The first language recovered." },
+    KnowledgeDef { id: "knowledge.rime", name: "Rime", hint: "Read the glyph at the narthex; watch where water freezes first.", about: "Stillness that holds: slow, quench, freeze shallow water into a path." },
+    KnowledgeDef { id: "knowledge.spore", name: "Spore", hint: "Cut a spore bed and watch it grow back before you take any.", about: "Growth that returns: light, calm, and a circle that focus answers." },
+    KnowledgeDef { id: "knowledge.ward", name: "Ward", hint: "The arch was a ward before it was stone.", about: "A ward is a rule placed on ground: it holds until something answers it." },
+]
+
+// Seven authored templates; the vertical slice needs four (marked slice).
+// Later, 12–16 templates feed the seeded generator (roadmap P01).
+pub const ROOM_TEMPLATES: [RoomTemplateDef; 7] = [
+    RoomTemplateDef { id: "room.narthex", region_id: "region.underchapel", role: .Entrance, sockets: 2, enemy_slots: 0, resource_slots: 0, size: 10.0, cutaway: true, slice: true, about: "The cracked entrance hall. The narthex glyph wall lives here; it teaches Rime." },
+    RoomTemplateDef { id: "room.combat_cell", region_id: "region.underchapel", role: .Combat, sockets: 4, enemy_slots: 3, resource_slots: 0, size: 12.0, cutaway: true, slice: true, about: "A collapsed chapel cell with pillars for cover; the first real fight and its telegraphs." },
+    RoomTemplateDef { id: "room.root_vault", region_id: "region.underchapel", role: .Gather, sockets: 3, enemy_slots: 1, resource_slots: 4, size: 12.0, cutaway: true, slice: true, about: "Roots through the floor: spore beds, damp moss, emberroot seams. Guaranteed essentials here." },
+    RoomTemplateDef { id: "room.junction", region_id: "region.underchapel", role: .Junction, sockets: 4, enemy_slots: 0, resource_slots: 0, size: 8.0, cutaway: true, slice: true, about: "A ribbed-vault crossing where the route branches; optional treasure path hangs off it." },
+    RoomTemplateDef { id: "room.treasure_hollow", region_id: "region.underchapel", role: .Treasure, sockets: 2, enemy_slots: 2, resource_slots: 1, size: 8.0, cutaway: true, slice: true, about: "A sunken vestry: a locked chest, loose stone, and something that already slept there." },
+    RoomTemplateDef { id: "room.shrine", region_id: "region.underchapel", role: .Shrine, sockets: 2, enemy_slots: 0, resource_slots: 1, size: 8.0, cutaway: true, slice: true, about: "The rare crypt shrine: an inscription pool and the Linger Cinder Ward blueprint." },
+    RoomTemplateDef { id: "room.cantor_sanctum", region_id: "region.underchapel", role: .Guardian, sockets: 2, enemy_slots: 1, resource_slots: 2, size: 16.0, cutaway: true, slice: true, about: "The drowned sanctum where the cantor conducts the water. The run's boss and its resolution." },
+]
+
+// The condition tags each room presents — the vocabulary `sim.react` answers
+// (roadmap L01). A room declares the terrain, fixture and creature states it
+// carries; a stimulus fires where its condition is met. Grounded in each
+// template's `about`: the narthex's glyph wall and damp floor, the combat
+// cell's dry web and burrowers, the root vault's spore beds and moss, the
+// cantor's water. A junction and a vestry carry none — they are passage and
+// prize, not reaction. Two conditions belong to the courier's pack rather
+// than a room (carried oil, kept emberroot); `sim.pack_conditions` carries
+// those, and the scene stubs in `games/no_origin/assets` declare these tags.
+pub struct RoomConditions {
+    pub room: str // room template id
+    pub conditions: [str; 3] // condition tags, exactly the REACTIONS vocabulary
+    pub condition_count: u32
+}
+
+pub const ROOM_CONDITIONS: [RoomConditions; 7] = [
+    RoomConditions { room: "room.narthex", conditions: ["glyph wall", "wet ground", ""], condition_count: 2 },
+    RoomConditions { room: "room.combat_cell", conditions: ["dry web", "burrower mid-pounce", ""], condition_count: 2 },
+    RoomConditions { room: "room.root_vault", conditions: ["spore bed", "damp moss", ""], condition_count: 2 },
+    RoomConditions { room: "room.cantor_sanctum", conditions: ["deep water", "open water", "frozen ground"], condition_count: 3 },
+    RoomConditions { room: "room.junction", conditions: ["", "", ""], condition_count: 0 },
+    RoomConditions { room: "room.treasure_hollow", conditions: ["", "", ""], condition_count: 0 },
+    RoomConditions { room: "room.shrine", conditions: ["lit lantern", "lit ward", ""], condition_count: 2 },
+]
+
+// The authored crypt graph for one run (M2/M3 contract). The generator may
+// swap room templates behind these edges, never rewire them:
+// entrance -> combat/learning -> junction -> (gather | treasure) -> shrine
+// -> guardian -> return. BFS reachability is validated in the tests.
+pub const CRYPT_GRAPH: [GraphEdge; 8] = [
+    GraphEdge { from: "room.narthex", to: "room.combat_cell" },
+    GraphEdge { from: "room.combat_cell", to: "room.junction" },
+    GraphEdge { from: "room.junction", to: "room.root_vault" },
+    GraphEdge { from: "room.junction", to: "room.treasure_hollow" },
+    GraphEdge { from: "room.root_vault", to: "room.shrine" },
+    GraphEdge { from: "room.treasure_hollow", to: "room.shrine" },
+    GraphEdge { from: "room.shrine", to: "room.cantor_sanctum" },
+    GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
+]
+
+// What a room is, from its template — the voice of the descent.
+pub fn room_about(room_id: str) -> str {
+    for t in ROOM_TEMPLATES { if t.id == room_id { return t.about.clone() } }
+    ""
+}
+
+// The village ward, stage by stage (roadmap L02/N01: the refuge visibly
+// changes with the player's knowledge, not with a menu).
+pub const WARD_STAGES: [WardStageDef; 4] = [
+    WardStageDef { stage: 0, unlocked_by: "", change: "The great brazier is cold and the ward-arch is dark.", about: "The run's starting state: a village keeping a borrowed light." },
+    WardStageDef { stage: 1, unlocked_by: "knowledge.cinder", change: "The practice brazier and hearth burn; lantern light reaches the lane.", about: "After the first Cinder inscription. NPCs greet the courier by name." },
+    WardStageDef { stage: 2, unlocked_by: "beat.quiet_arch", change: "The wayside arch glows; the crypt road is marked and safe.", about: "The arch's shard is returned. The crypt entrance stops being a hole." },
+    WardStageDef { stage: 3, unlocked_by: "beat.drowned_choir", change: "The inner gate stands open; the great hearth can be rekindled.", about: "The Glyph Seal is carried home. One beat from the ending." },
+]
+
+// One run's story beats (roadmap N01: 1–2 NPCs, three small beats plus a
+// short conclusion; written dialogue, no voices).
+pub const QUEST_BEATS: [QuestBeatDef; 4] = [
+    QuestBeatDef { id: "beat.first_light", order: 1, giver: "char.maren", goal: "Gather emberroot from the lane edges and inscribe Cinder Bolt at the practice dummy; light the brazier.", reward: "knowledge.cinder and a lantern oil.", about: "Teaches movement, interaction, the first spell and the narrative stake in four to five minutes." },
+    QuestBeatDef { id: "beat.quiet_arch", order: 2, giver: "char.maren", goal: "Descend to the narthex, read the glyph, learn Rime, and return the ward shard to the wayside arch.", reward: "knowledge.rime, knowledge.ward, and a marked crypt road.", about: "Expedition one: roots, ward, guardian; return with useful knowledge." },
+    QuestBeatDef { id: "beat.drowned_choir", order: 3, giver: "char.maren", goal: "Reach the drowned sanctum, answer the cantor's verses, and carry the Glyph Seal home.", reward: "item.glyph_seal and the open inner gate.", about: "The boss that uses learned rules; the seal is the resolution, not a stat." },
+    QuestBeatDef { id: "beat.homecoming", order: 4, giver: "char.maren", goal: "Rekindle the great hearth with what the village learned.", reward: "the ending: consequence of restoration, and a seeded replay.", about: "Two minutes of visible consequence; replay with another seed." },
+]

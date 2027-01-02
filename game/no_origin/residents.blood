@@ -1,0 +1,194 @@
+namespace no_origin
+
+// One minute of local surface time is an accelerated village day for this
+// prototype. Pausing or leaving the surface pauses the residents' clock.
+const RESIDENT_DAY: u32 = 3600
+const RESIDENT_SPEED: f32 = 1.05
+const TALK_REACH: f32 = 2.2
+const DIALOG_END: u32 = 999
+
+@derive(Copy, Eq) enum ResidentRole { Maren, Pell }
+@derive(Copy, Eq) enum ResidentActivity { Tend, Work, Rest, Inspect, Patrol }
+struct RoutineStop {
+    activity: ResidentActivity
+    x: f32
+    z: f32
+}
+fn resident_role(file: str) -> ResidentRole {
+    if file == "characters/maren.glb" { .Maren } else { .Pell }
+}
+fn ResidentActivity.label(a: ResidentActivity) -> str {
+    match a { .Tend => "Tending the hearth", .Work => "Working", .Rest => "Resting", .Inspect => "Inspecting the ward", .Patrol => "Walking the lantern trail" }
+}
+fn resident_stop(role: ResidentRole, tick: u32) -> RoutineStop {
+    let t = tick % RESIDENT_DAY
+    if role == .Maren {
+        if t < 1000 { return RoutineStop { activity: .Tend, x: -2.3, z: 6.5 } }
+        if t < 2300 { return RoutineStop { activity: .Work, x: 3.3, z: -1.8 } }
+        return RoutineStop { activity: .Rest, x: -3.2, z: 9.8 }
+    }
+    if t < 1050 { return RoutineStop { activity: .Inspect, x: 2.8, z: -4.7 } }
+    if t < 2400 { return RoutineStop { activity: .Patrol, x: 1.9, z: -11.5 } }
+    RoutineStop { activity: .Rest, x: 3.1, z: 8.1 }
+}
+struct ResidentState {
+    body: Option<phys.Character> = .None
+    path: Vec<math.Vec3> = []
+    at: u64 = 0
+    planned: Option<ResidentActivity> = .None
+    target: math.Vec3 = math.Vec3.ZERO
+    cooldown: u32 = 0
+    stalled: u32 = 0
+    arrived: bool = false
+    yaw: f32 = 0.0
+}
+fn flat_distance(a: math.Vec3,b: math.Vec3) -> f32 { std.f32.hypot(a.x-b.x,a.z-b.z) }
+fn ResidentState.init(mut s: ResidentState, mut world: phys.World, pos: math.Vec3) {
+    // Level.reset preserves the existing hero and resident body handles.
+    let b = if s.body is .Some(old) {
+        let moved = old
+        moved.teleport(mut world,pos)
+        moved
+    } else { world.character(phys.CharacterDesc { pos, height: 1.65, radius: 0.25, step: 0.30, accel: 9.0, jump_height: 0.0 }) }
+    s = ResidentState { body: .Some(b), yaw: -2.3561945 }
+    world.refresh()
+}
+fn ResidentState.advance(mut s: ResidentState, mut level: kit.Level, role: ResidentRole, tick: u32) -> (math.Vec3,f32,f32) {
+    let .Some(body) = s.body else { return (math.Vec3.ZERO,0.0,0.0) }
+    let stop = resident_stop(role,tick)
+    let goal = math.Vec3.new(stop.x,level.height(stop.x,stop.z),stop.z)
+    let changed = s.planned != .Some(stop.activity)
+    if changed {
+        s.planned = .Some(stop.activity)
+        s.target = goal
+        s.arrived = false
+        s.path = []
+        s.at = 0
+        s.cooldown = 0
+    }
+    if s.cooldown > 0 { s.cooldown -= 1 }
+    if flat_distance(body.pos,goal) < 0.35 { s.arrived = true }
+    else if flat_distance(body.pos,goal) > 0.65 { s.arrived = false }
+    if !s.arrived && s.at >= s.path.len() && s.cooldown == 0 {
+        // Use Bones' actual baked navigation mesh/Level.way. Never invent
+        // a straight-line route through geometry when there is no full way.
+        s.path = level.way(body.pos,goal)
+        s.at = 0
+        s.cooldown = 120
+        s.stalled = 0
+    }
+    while s.at < s.path.len() && flat_distance(body.pos,s.path[s.at]) < 0.30 { s.at += 1 }
+    let go = math.Vec3.ZERO
+    if s.at < s.path.len() && !s.arrived {
+        let delta = s.path[s.at].sub(body.pos)
+        let dist = std.f32.hypot(delta.x,delta.z)
+        if dist > 0.01 {
+            let speed = RESIDENT_SPEED.min(dist * 5.0)
+            go = math.Vec3.new(delta.x,0.0,delta.z).scale(speed/dist)
+        }
+    }
+    let before = body.pos
+    body.step(mut level.world,phys.Walk { go })
+    let dist = flat_distance(before,body.pos)
+    if go.length_sq() > 0.01 && dist < 0.001 { s.stalled += 1 } else { s.stalled = 0 }
+    if s.stalled >= 60 {
+        // A moving obstacle or another resident can invalidate a static way.
+        // Wait and repath, not teleport. The capsule handles hits at every tick.
+        s.path = []
+        s.at = 0
+        s.cooldown = 90
+        s.stalled = 0
+    }
+    if dist > 0.001 { s.yaw = seq.yaw_of(body.pos.sub(before)) }
+    else if s.arrived {
+        // Face the station once there; turn a little each simulation tick.
+        let gaze = match stop.activity {
+            .Tend => math.Vec3.new(-2.65,0.0,5.15).sub(goal),
+            .Work => math.Vec3.X,
+            .Inspect | .Patrol => math.Vec3.NEG_Z,
+            .Rest => if role == .Maren { math.Vec3.X } else { math.Vec3.X.neg() }
+        }
+        s.yaw += seq.wrap(seq.yaw_of(gaze) - s.yaw).clamp(-0.045,0.045)
+    }
+    s.body = .Some(body)
+    (body.pos,s.yaw,(dist / kit.TICK).min(RESIDENT_SPEED*1.25))
+}
+fn resident_activity(s: ResidentState) -> str {
+    if !s.arrived && s.path.len() > s.at { return "On the way" }
+    if !s.arrived { return "Waiting for a clear way" }
+    if s.planned is .Some(a) { return a.label() }
+    "Resting"
+}
+
+// Local, save-ready narrative facts. These are intentionally separate from
+// sim.Pack: asking a question may remember a hint, never fabricate a completed
+// quest or a learned spell. Real pack state gates new dialogue choices.
+struct ResidentFacts {
+    met_maren: bool = false
+    met_pell: bool = false
+    heard_roots: bool = false
+    heard_archive: bool = false
+    heard_ward: bool = false
+}
+struct Dialogue {
+    open: bool = false
+    speaker: ResidentRole = .Maren
+    node: u32 = 0
+}
+@derive(Copy, Eq) enum DialogueEffect { None, Roots, Archive, Ward }
+struct DialogueChoice {
+    label: str
+    next: u32
+    effect: DialogueEffect = .None
+}
+struct DialoguePage {
+    line: str
+    choices: Vec<DialogueChoice>
+}
+fn dialog_back(role: ResidentRole) -> DialogueChoice {
+    DialogueChoice { label: "Ask something else", next: if role == .Maren { 0 } else { 10 } }
+}
+fn dialog_leave() -> DialogueChoice { DialogueChoice { label: "Goodbye", next: DIALOG_END } }
+fn dialog_page(d: Dialogue, facts: ResidentFacts, pack: sim.Pack) -> DialoguePage {
+    if d.speaker == .Maren {
+        match d.node {
+            1 => DialoguePage { line: "Emberroot remembers heat. Look beside the lantern lane. Gather it, inscribe a word, then try what it can change.", choices: [dialog_back(.Maren),dialog_leave()] },
+            2 => DialoguePage { line: "Nereth lies north, beneath Vessan. Go gently. It was a church before it became an archive of the forgotten.",choices: [dialog_back(.Maren),dialog_leave()] },
+            3 => DialoguePage { line: "A word recovered is more than a weapon. Watch how it changes what is around you. Keep your lantern lit when you descend.",choices: [dialog_back(.Maren),dialog_leave()] },
+            _ => {
+                let choices: Vec<DialogueChoice> = [
+                    DialogueChoice { label: "How do I learn magic?", next: 1, effect: .Roots },
+                    DialogueChoice { label: "What lies beyond the forest?", next: 2, effect: .Archive }
+                ]
+                if pack.known_count > 0 { choices.push(DialogueChoice { label: "I've inscribed my first word.",next: 3 }) }
+                choices.push(dialog_leave())
+                DialoguePage { line: if facts.heard_roots { "Welcome back. Did the lane yield anything useful?" } else { "You carry light, traveler. The village has been waiting for someone who can read." }, choices }
+            }
+        }
+    } else {
+        match d.node {
+            11 => DialoguePage { line: "A ward is a rule, not just a stone. Maren says its words hold until another word answers.", choices: [dialog_back(.Pell),dialog_leave()] },
+            12 => DialoguePage { line: "Follow the last lanterns. Past the rocky trail there is an old door. I never go beyond it alone.", choices: [dialog_back(.Pell),dialog_leave()] },
+            _ => DialoguePage { line: if facts.heard_ward { "I polished the marks again. Still can't read the seal!" } else { "Hey! Have you seen the light at the arch? It looks warmer when you're near." },choices: [
+                DialogueChoice { label: "Tell me about the ward.",next: 11,effect: .Ward },
+                DialogueChoice { label: "Which way is Nereth?",next: 12,effect: .Archive },
+                dialog_leave()
+            ] }
+        }
+    }
+}
+fn Dialogue.choose(mut d: Dialogue, mut facts: ResidentFacts, pack: sim.Pack, index: u64) -> bool {
+    if !d.open { return false }
+    let p = dialog_page(d,facts,pack)
+    if index >= p.choices.len() { return false }
+    let c = p.choices[index]
+    match c.effect {
+        .Roots => { facts.heard_roots = true },
+        .Archive => { facts.heard_archive = true },
+        .Ward => { facts.heard_ward = true },
+        .None => {}
+    }
+    d.node = c.next
+    d.open = c.next != DIALOG_END
+    true
+}

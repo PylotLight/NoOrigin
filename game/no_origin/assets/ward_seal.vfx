@@ -1,0 +1,51 @@
+effect ward_seal
+duration 1.2
+stage night
+show 1.5
+view 3.6 0.6
+
+layer seal slash
+  shape disc 0.66 0 0
+  dir 0 1 0
+  life 1.05
+  look energy
+  glow 0:#ffffff*6 0.25:#ffffff*3 1:#cccae0*1.2
+  alpha 0:1 0.72:0.85 1:0
+  cover 0
+  arc -180..180
+  width 0.055
+  ramp 0.18
+
+layer dust sprites
+  burst 24
+  shape disc 0.62
+  look spark
+  facing motion
+  life 0.38..1.12
+  speed 0.25..0.95
+  size 0.018..0.04
+  glow #ffffff*4
+  alpha 0:1 1:0
+  cover 0
+
+layer etched_glyph decal
+  life 2.6
+  look rune
+  size 0.70
+  color #797588
+  glow 0:#efefff*2.2 0.25:#c4c1d0*0.8 1:#000000
+  alpha 0:0.75 0.70:0.60 1:0
+  cover 0.5
+
+layer outer_rune sprites
+  burst 1
+  look rune
+  facing flat
+  offset 0 0.03 0
+  life 0.75
+  size 0.84
+  grow 0:0.25 0.18:1.0 0.85:1.0 1:1.08
+  glow 0:#ffffff*3.2 1:#babacd*0.6
+  alpha 0:0.75 0.7:0.6 1:0
+  cover 0
+  shadow no

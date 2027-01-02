@@ -1,0 +1,3 @@
+// Pure game packages can run without the renderer. Bones adds no_origin
+// and the engine packages when launched from this directory.
+Workspace { toolchain: "0.0.28", members: ["motion", "content", "sim"] }

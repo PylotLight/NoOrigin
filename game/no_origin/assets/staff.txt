@@ -1,0 +1,14 @@
+model ward_staff
+style detail=1
+shaft: cylinder 0.027 1.41 at=(0,0.07,0) sides=16 mat=oak color=#9a6840 noise=(0.008,0.05)
+grip: cylinder 0.031 0.83 at=(0,0.014,0) sides=14 mat=rope color=#301d23
+wrap: cylinder 0.038 0.04 at=(0,0.425,0) sides=14 mat=rope color=#3a2428
+butt_wrap: cylinder 0.037 0.036 at=(0,-0.40,0) mat=gold
+ring i 8 r=0.09
+  claw: cylinder 0.009 0.16 at=(0,0.84,0) sides=10 mat=gold
+collar: cylinder 0.078 0.06 at=(0,0.74,0) sides=16 mat=gold
+band: torus 0.07 0.012 at=(0,0.80,0) sides=18 ring=8 mat=gold
+stone: ball (0.060,0.122,0.060) at=(0,0.88,0) sides=16 mat=glow color=#ffb743 glow=2
+heel: cylinder 0.035 0.095 at=(0,-0.605,0) sides=10 mat=gold color=#c89555
+halo: torus 0.144 0.012 at=(0,0.90,0) rot=(90,0,0) sides=20 ring=6 mat=gold
+rune: box (0.045,0.045,0.045) at=(0,1.05,0) rot=(0,0,45) mat=glow glow=2 color=#ffcc66

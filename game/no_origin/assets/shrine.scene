@@ -1,0 +1,80 @@
+scene shrine min=-5,-2,-5 max=5,8,5
+
+// The existing BGI is retained until a new, validated native bake is produced.
+entity air
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.72 fog=0.034 fog_near=#243044 fog_far=#0c1018 bake=shrine.bgi bounce=0.56 roofs=0.84 ao=0.42 ao_radius=0.32
+
+entity enclosing_darkness at=0,-0.9,0 tags=ghost
+  model file=shrine_void.txt
+  vary how=none
+
+entity ground
+  terrain size=13 relief=0 scale=13 flat=9 seed=61 color=#334048 second=#263137
+  material say=stone file=materials/shrine_mortar.mat grain=256
+  cover kind=none
+
+// The low slate flags are visual geometry only: walking, the water basin and
+// the room's authored collision stay owned by Ground. No slab covers the water.
+entity laid_flags tags=ghost
+  model file=shrine/floor.glb
+  vary how=none
+
+entity start at=0,0.14,3.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 12 around 0,0 radius 4.2 on ground facing in
+
+// The shrine's two answers: the pool that reads the lit lantern, and the
+// ward-stone that keeps the lit ward. Both are condition tags the table names.
+// Native water on a dug, shallow terrain basin. The rim and pool are separate
+// entities so the surface tag is not conflated with the collision proxy.
+entity pool at=-1.55,0.085,-1.72 tags=lit_lantern
+  water size=2.20,1.66 depth=0.17 waves=0.015 color=#2a7780
+entity poolrim at=-1.55,0.01,-1.72
+  model file=shrine/basin.glb
+  vary how=none
+entity poolwash at=-1.55,0.13,-1.72
+  light point power=4 range=2.4 color=#53a6ad offset=0,0.25,0 shadow=no
+
+// A tall doorway behind the midground and a small local inscribed wardstone.
+entity threshold at=0,0.04,-3.65
+  model file=shrine/threshold.glb
+  vary how=none
+// Architectural wings create a far-plane silhouette. Behind the original
+// solid perimeter, toward the back of the room; decoration only.
+entity far_vault at=0,0,-3.98 tags=ghost
+  model file=shrine/backdrop.glb
+  vary how=none
+entity wardstone at=1.95,0.02,-2.12 tags=lit_ward
+  model file=shrine/ward.glb
+  vary how=none
+
+// A single warmly lit foreground/midground marker; scope the looping effect
+// to the currently active room via the visual manager, never autoplay it.
+entity shrine_brazier at=2.5,0.02,-0.80
+  model file=shrine/brazier.glb
+  vary how=none
+entity shrine_fire at=2.5,1.34,-0.80 tags=ghost,beacon_flame
+  effect name=beacon_flame file=beacon_flame.vfx play=no
+  light point power=13 range=4.2 color=#ffc080 offset=0,0.54,0 shadow=yes
+  script name=flicker amount=0.10
+
+// Low silhouettes at the boundary, not another field of repeated spheres.
+entity shrine_ferns tags=ghost
+  model file=shrine/ecology.glb
+  vary how=none
+entity west_stone at=-3.15,0.02,-0.50
+  model file=crypt_rubble.txt
+
+entity combat_fx
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no

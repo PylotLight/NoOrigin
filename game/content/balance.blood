@@ -1,0 +1,58 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The balance sheet: the numbers the actions, statuses and depth tiers spend
+// against (roadmap: the balance pass). Pools, rates and mitigation are
+// authored here; the formulas below read only these, so retuning is one
+// table, never a search. RND run 10: growth is priced, costs stick, and the
+// ladder is a published commitment — a number that drifts without an in-story
+// reason is a bug, and the tests hold it.
+// ---------------------------------------------------------------------------
+
+pub const FOCUS_MAX: u32 = 30       // the courier's casting pool
+pub const FOCUS_REGEN: u32 = 2      // focus returned per second of rest (and by the spore spring, once inscribed)
+pub const STAMINA_MAX: u32 = 60     // the dodge pool; four committed dodges on a full breath
+pub const STAMINA_REGEN: u32 = 6    // stamina returned per second of rest
+pub const LANTERN_MAX: u32 = 100    // a full charge; the pack sets out with one
+pub const OIL_CHARGE: u32 = 25      // what one lantern oil carries into the dark
+pub const MIN_DAMAGE: i32 = 1       // nothing mitigates to zero: a wound always lands
+pub const DRAIN_SECONDS: u32 = 10   // a tier's drain is spent once per this many seconds of standing
+
+// Armor mitigation: flat, then floored. A guardian's armor 2 turns the
+// staff's 10 into 8; a burrower's 0 takes the full swing; a guard heavier
+// than the blow floors it at one. Flat armor reads at a glance and never
+// zeroes a hit — the courier always leaves a mark.
+pub fn mitigate(damage: i32, armor: u32) -> i32 {
+    let out = damage - armor.to_i32()
+    if out < MIN_DAMAGE { MIN_DAMAGE } else { out }
+}
+
+// The depth tier a room stands in; 0 for the court and any room no tier
+// names. The tiers' rooms are authored in DEPTH_TIERS; this only reads them.
+pub fn tier_for_room(room_id: str) -> u32 {
+    for t in DEPTH_TIERS {
+        for i in 0..t.room_count {
+            if t.rooms[i] == room_id { return t.tier }
+        }
+    }
+    0
+}
+
+// What a room costs the lantern: its tier's drain, once per DRAIN_SECONDS.
+// The court and unstaged ground cost nothing — the dark bills begin below.
+pub fn drain_for_room(room_id: str) -> u32 {
+    let tier = tier_for_room(room_id)
+    for t in DEPTH_TIERS {
+        if t.tier == tier { return t.lantern_drain }
+    }
+    0
+}
+
+// What the whole descent costs: every room on the walk, entered once. The
+// authored arc prices at 4 + 4 + 8 + 14 = 30 — one full charge covers three
+// descents, and the oil is what makes a fourth possible.
+pub fn walk_drain(walk: Vec<str>) -> u32 {
+    let total: u32 = 0
+    for i in 0..walk.len() { total = total + drain_for_room(walk[i]) }
+    total
+}

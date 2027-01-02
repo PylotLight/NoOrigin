@@ -1,0 +1,2 @@
+model flax_string
+strand: cylinder 0.006 1 at=(0,0.5,0) sides=5 mat=rope color=#eed7ac

@@ -1,0 +1,38 @@
+scene junction min=-5,-2,-5 max=5,8,5
+
+entity air
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.72 fog=0.034 fog_near=#243044 fog_far=#0c1018 bake=junction.bgi bounce=0.56 roofs=0.84 ao=0.42 ao_radius=0.32
+
+entity ground
+  terrain size=14 relief=0 scale=14 flat=9 seed=53 color=#3c4a45 second=#2b3833
+  material say=stone file=materials/mossy_stone.mat
+
+entity start at=0,0.14,3.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 12 around 0,0 radius 4.4 on ground facing in
+
+// The crossing's two ways: the vault road ahead, the vestry path west.
+// The route branches here; the walk takes the first staged way.
+entity archvault at=0,0.14,-3.2 tags=way_south
+  model file=arch.txt
+
+entity archvestry at=-2.8,0.14,-1.2 tags=way_west
+  model file=arch.txt
+  place turn 90
+
+entity keystone at=0,0.14,0 tags=crossing
+  model file=lintel.txt
+
+entity combat_fx
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no

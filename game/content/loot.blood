@@ -1,0 +1,214 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Loot tables (roadmap section 8: "deterministic seeded loot table with
+// minimum guaranteed essential materials"). The renderer never changes
+// inventory; the sim rolls these tables from a seeded stream per room.
+//
+// rolls         how many independent rolls the room makes
+// guaranteed    item ids always granted (the essentials a room must not hide)
+// entries       weighted picks; weight 0 parks a slot without renumbering
+// ---------------------------------------------------------------------------
+
+pub struct LootEntry {
+    pub item: str
+    pub min: u32
+    pub max: u32
+    pub weight: u32
+}
+
+pub struct LootTable {
+    pub id: str
+    pub rolls: u32
+    pub guaranteed: [str; 2]
+    pub guaranteed_count: u32
+    pub entries: [LootEntry; 6]
+    pub entry_count: u32
+}
+
+pub const LOOT_TABLES: [LootTable; 8] = [
+    LootTable {
+        id: "loot.combat_cell"
+        rolls: 1
+        guaranteed: ["", ""]
+        guaranteed_count: 0
+        entries: [
+            LootEntry { item: "item.emberroot", min: 1, max: 2, weight: 30 },
+            LootEntry { item: "item.rimecap", min: 1, max: 1, weight: 20 },
+            LootEntry { item: "item.spore_puff", min: 1, max: 1, weight: 15 },
+            LootEntry { item: "item.chapel_stone", min: 1, max: 1, weight: 10 },
+            LootEntry { item: "item.lantern_oil", min: 1, max: 1, weight: 10 },
+            LootEntry { item: "item.dry_web", min: 1, max: 3, weight: 15 },
+        ]
+        entry_count: 6
+    },
+    LootTable {
+        id: "loot.root_vault"
+        rolls: 2
+        guaranteed: ["item.emberroot", "item.damp_moss"]
+        guaranteed_count: 2
+        entries: [
+            LootEntry { item: "item.emberroot", min: 1, max: 3, weight: 40 },
+            LootEntry { item: "item.damp_moss", min: 1, max: 2, weight: 25 },
+            LootEntry { item: "item.spore_puff", min: 1, max: 2, weight: 20 },
+            LootEntry { item: "item.rimecap", min: 1, max: 1, weight: 15 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 4
+    },
+    LootTable {
+        id: "loot.treasure_hollow"
+        rolls: 1
+        guaranteed: ["item.lantern_oil", ""]
+        guaranteed_count: 1
+        entries: [
+            LootEntry { item: "item.chapel_stone", min: 1, max: 2, weight: 30 },
+            LootEntry { item: "item.lantern_oil", min: 1, max: 2, weight: 25 },
+            LootEntry { item: "item.courier_patch", min: 1, max: 1, weight: 20 },
+            LootEntry { item: "item.rimecap", min: 1, max: 2, weight: 25 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 4
+    },
+    LootTable {
+        id: "loot.shrine"
+        rolls: 1
+        guaranteed: ["item.chapel_stone", ""]
+        guaranteed_count: 1
+        entries: [
+            LootEntry { item: "item.lantern_oil", min: 1, max: 2, weight: 40 },
+            LootEntry { item: "item.emberroot", min: 1, max: 2, weight: 30 },
+            LootEntry { item: "item.spore_puff", min: 1, max: 2, weight: 30 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 3
+    },
+    LootTable {
+        id: "loot.keeper_cache"
+        rolls: 1
+        guaranteed: ["item.ward_shard", "item.chapel_stone"]
+        guaranteed_count: 2
+        entries: [
+            LootEntry { item: "item.chapel_stone", min: 1, max: 2, weight: 35 },
+            LootEntry { item: "item.emberroot", min: 1, max: 2, weight: 30 },
+            LootEntry { item: "item.courier_patch", min: 1, max: 2, weight: 35 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 3
+    },
+    LootTable {
+        id: "loot.burrower"
+        rolls: 1
+        guaranteed: ["", ""]
+        guaranteed_count: 0
+        entries: [
+            LootEntry { item: "item.emberroot", min: 1, max: 1, weight: 50 },
+            LootEntry { item: "item.spore_puff", min: 1, max: 1, weight: 30 },
+            LootEntry { item: "item.damp_moss", min: 1, max: 1, weight: 20 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 3
+    },
+    LootTable {
+        id: "loot.sporecaster"
+        rolls: 1
+        guaranteed: ["", ""]
+        guaranteed_count: 0
+        entries: [
+            LootEntry { item: "item.spore_puff", min: 1, max: 2, weight: 60 },
+            LootEntry { item: "item.damp_moss", min: 1, max: 2, weight: 40 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 2
+    },
+    LootTable {
+        id: "loot.cantor"
+        rolls: 1
+        guaranteed: ["item.glyph_seal", "item.lantern_oil"]
+        guaranteed_count: 2
+        entries: [
+            LootEntry { item: "item.lantern_oil", min: 2, max: 2, weight: 40 },
+            LootEntry { item: "item.ward_shard", min: 1, max: 1, weight: 30 },
+            LootEntry { item: "item.chapel_stone", min: 2, max: 2, weight: 30 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+            LootEntry { item: "", min: 0, max: 0, weight: 0 },
+        ]
+        entry_count: 3
+    },
+]
+
+// Deterministic single roll from a seeded stream: the seed is the room's
+// stream position, so the same seed always picks the same entry. Weights
+// are relative; a zero-weight slot is never picked.
+pub fn loot_roll(table: LootTable, seed: u64) -> str {
+    let total = LootTable.weight(table)
+    if total == 0 { return "" }
+    let point = seed % total
+    for i in 0..table.entry_count {
+        let e = table.entries[i]
+        if e.weight == 0 { continue }
+        if point < e.weight.to_u64() { return e.item.clone() }
+        point -= e.weight.to_u64()
+    }
+    ""
+}
+
+pub fn LootTable.weight(table: LootTable) -> u64 {
+    let total: u64 = 0
+    for i in 0..table.entry_count { total += table.entries[i].weight.to_u64() }
+    total
+}
+
+// One drop: an item and how many. The inventory merges stacks on pickup;
+// the stream itself never splits.
+pub struct LootDrop {
+    pub item: str
+    pub count: u32
+}
+
+priv fn entry_of(table: LootTable, item: str) -> LootEntry {
+    for i in 0..table.entry_count {
+        let e = table.entries[i]
+        if e.item == item { return e.clone() }
+    }
+    LootEntry { item: "", min: 0, max: 0, weight: 0 }
+}
+
+// The seeded stream for one room visit: guaranteed essentials first, then
+// `rolls` weighted picks whose counts are seeded inside each entry's
+// [min, max]. Same seed, same pack — the ledger can promise it and replay
+// it. Guaranteed entries are the room's hard pity: the essential material
+// is never behind a tail.
+pub fn LootTable.stream(table: LootTable, seed: u64) -> Vec<LootDrop> {
+    let out: Vec<LootDrop> = Vec.new()
+    for i in 0..table.guaranteed_count {
+        out.push(LootDrop { item: table.guaranteed[i].clone(), count: 1 })
+    }
+    for roll in 0..table.rolls {
+        let r = seed + roll.to_u64() * 7919
+        let item = loot_roll(table, r)
+        if item.len() == 0 { continue }
+        let e = entry_of(table, item)
+        let span = e.max - e.min
+        let n = if span == 0 { e.min } else { e.min + ((r ^ (roll.to_u64() * 2654435761)) % span.to_u64()).to_u32() }
+        let placed: u64 = u64.MAX
+        for i in 0..out.len() {
+            if out[i].item == item { placed = i }
+        }
+        if placed == u64.MAX { out.push(LootDrop { item: item, count: n }) }
+        else { out[placed].count += n }
+    }
+    out
+}

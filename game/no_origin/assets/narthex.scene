@@ -1,0 +1,39 @@
+scene narthex min=-5,-2,-5 max=5,8,5
+
+entity air
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.72 fog=0.032 fog_near=#243044 fog_far=#0c1018 bake=narthex.bgi bounce=0.56 roofs=0.82 ao=0.42 ao_radius=0.32
+
+entity ground
+  terrain size=14 relief=0 scale=14 flat=9 seed=31 color=#3c4a45 second=#2b3833
+  material say=stone file=materials/cobble_lane.mat
+
+entity start at=0,0.14,3.2 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 12 around 0,0 radius 4.4 on ground facing in
+
+entity glyphwall at=-3.0,0.14,-2.6 tags=glyph_wall
+  model file=arch.txt
+  material file=materials/carved_glyph.mat
+
+// A real shallow puddle replaces the huge decorative court model.
+entity dampfloor at=2.4,0.025,-1.2 tags=wet_ground
+  water size=1.8,1.45 depth=0.06 waves=0.006 color=#405c69
+
+entity combat_fx
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no
+
+// The hillside gate, approached from the inside. A bounded interaction
+// marker is just ahead of the real entry wall, not inside its collider.
+entity return_gate at=0,0.14,3.2 tags=ghost
+  spawn who=return

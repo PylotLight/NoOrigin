@@ -1,0 +1,31 @@
+effect dust_devil
+duration 0.4
+stage night
+
+layer dust sprites
+  burst 12
+  shape ring 0.22 0.09 0
+  offset 0 -0.10 0
+  speed 0.12..0.38
+  out 0.38..0.66
+  life 0.26..0.42
+  look dust
+  size 0.08..0.14
+  grow 0:0.6 0.7:1.3 1:1.5
+  color 0:#858ba4 1:#283042
+  alpha 0:0.25 0.35:0.18 1:0
+  soft 0.2
+  shadow no
+
+layer motes sprites
+  burst 7
+  shape ring 0.28 0.1 0
+  offset 0 -0.05 0
+  speed 0.22..0.48
+  out 0.18..0.35
+  life 0.24..0.38
+  look spark
+  size 0.018..0.035
+  color 0:#caad72 1:#575e77
+  alpha 0:0.70 1:0
+  shadow no

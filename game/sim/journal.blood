@@ -1,0 +1,133 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The journal and the spellbook: readable surfaces *generated* from the
+// content tables, so a page can never drift from the data the way hand-
+// written prose would. The spellbook reads a spell's grammar (essence × form
+// × modifier), the grimoire word it answers to, and the recipe that inscribes
+// it; the journal reads a codex track and the knowledge the courier has
+// learned. Pure over content and the pack — every page is testable before it
+// is drawn, and a replay draws the same page.
+// ---------------------------------------------------------------------------
+
+priv fn essence_name(id: str) -> str {
+    for e in content.ESSENCES { if e.id == id { return e.name.clone() } }
+    ""
+}
+
+priv fn form_name(id: str) -> str {
+    for f in content.FORMS { if f.id == id { return f.name.clone() } }
+    ""
+}
+
+priv fn modifier_name(id: str) -> str {
+    for m in content.MODIFIERS { if m.id == id { return m.name.clone() } }
+    ""
+}
+
+priv fn item_name(id: str) -> str {
+    for it in content.ITEMS { if it.id == id { return it.name.clone() } }
+    ""
+}
+
+// One spellbook page: how the Holding reads, the word it answers to, what it
+// costs to inscribe and to cast, and what it is for.
+pub struct SpellPage {
+    pub spell: str
+    pub grammar: str // "Cinder × Bolt", or "Rime × Ward × Linger" with a modifier
+    pub word: str // the grimoire word, "" when the page is unwritten
+    pub meaning: str
+    pub found: str // discovery site id
+    pub reagents: str // "Emberroot ×1, Carved Stone ×1"
+    pub station: str // hearth, workshop or shrine
+    pub uses: str // the recipe's applications, joined
+    pub cast: str // "each cast spends Emberroot ×1"
+}
+
+pub fn spell_page(spell_id: str) -> SpellPage {
+    let page: SpellPage = SpellPage {
+        spell: spell_id.clone(),
+        grammar: "", word: "", meaning: "", found: "",
+        reagents: "", station: "", uses: "", cast: "",
+    }
+    for s in content.SPELLS {
+        if s.id != spell_id { continue }
+        let en: str = essence_name(s.essence)
+        let fm: str = form_name(s.form)
+        let grammar: str = "${en} × ${fm}"
+        if s.modifier.len() > 0 {
+            let md: str = modifier_name(s.modifier)
+            grammar.push(" × ${md}")
+        }
+        page.grammar = grammar
+        let cin: str = item_name(s.cast_item)
+        page.cast = "each cast spends ${cin} ×${s.cast_amount}"
+    }
+    for g in content.GRIMOIRE {
+        if g.spell == spell_id {
+            page.word = g.word.clone()
+            page.meaning = g.meaning.clone()
+            page.found = g.found.clone()
+        }
+    }
+    for r in content.RECIPES {
+        if r.spell != spell_id { continue }
+        page.station = r.station.clone()
+        let reagents: str = ""
+        for i in 0..r.reagent_count {
+            let nm: str = item_name(r.reagents[i])
+            if reagents.len() > 0 { reagents.push(", ") }
+            reagents.push("${nm} ×${r.amounts[i]}")
+        }
+        page.reagents = reagents
+        let uses: str = ""
+        for i in 0..2 {
+            if r.uses[i].len() == 0 { continue }
+            if uses.len() > 0 { uses.push("  ") }
+            uses.push(r.uses[i].clone())
+        }
+        page.uses = uses
+    }
+    page
+}
+
+// The spellbook as the courier has it: one page per inscribed spell, in the
+// order they were inscribed. An empty book draws no pages.
+pub fn spellbook(pack: Pack) -> Vec<SpellPage> {
+    let out: Vec<SpellPage> = Vec.new()
+    for i in 0..pack.known_count {
+        out.push(spell_page(pack.known[i]))
+    }
+    out
+}
+
+// A journal entry the courier has earned, filed under the codex track it
+// belongs to.
+pub struct JournalEntry {
+    pub track: str // codex track id
+    pub title: str
+    pub body: str
+}
+
+// The journal's earned entries. Learned knowledge is the field notes — the
+// courier's own dictionary of the Holding. The other tracks (memory, chapel,
+// ledger) file fragments and beats as those are discovered; this is the one
+// mapping the tables state outright, so it is the one made here.
+pub fn journal_entries(pack: Pack) -> Vec<JournalEntry> {
+    let out: Vec<JournalEntry> = Vec.new()
+    for i in 0..pack.knowledge_count {
+        for k in content.KNOWLEDGE {
+            if k.id != pack.knowledge[i] { continue }
+            out.push(JournalEntry { track: "track.field", title: k.name.clone(), body: k.about.clone() })
+        }
+    }
+    out
+}
+
+// A codex track's header — the journal's four tabs. Empty when unknown.
+pub fn journal_track(track_id: str) -> content.CodexTrack {
+    for t in content.CODEX_TRACKS {
+        if t.id == track_id { return t.clone() }
+    }
+    content.CodexTrack { id: "", name: "", about: "" }
+}

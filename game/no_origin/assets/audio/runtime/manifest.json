@@ -1,0 +1,866 @@
+{
+  "source_commit": "5db341d404a2e2ce19e023b8d53090913e91c66f",
+  "codec": "Vorbis quality 5",
+  "records": [
+    {
+      "file": "footstep_stone_tile_01.ogg",
+      "cue": "footstep_stone_tile",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/footstep_stone_tile_01.wav",
+      "source_sha256": "05f5246c92fdf29a9be32e409816d3f3f7b3b348754c798c4e1f2c5a7b991906",
+      "sha256": "be67446e399ba7afd8e84d862256ddc1197d0caa0a3a72a67a51b6e32378d651",
+      "duration_ms": 371
+    },
+    {
+      "file": "footstep_stone_tile_02.ogg",
+      "cue": "footstep_stone_tile",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/footstep_stone_tile_02.wav",
+      "source_sha256": "2080a4c0cbec1fe5aea66c8c4232b3c11549bfbb958c71c8c4ddcc372f230601",
+      "sha256": "188c3e9777ba2c9f390b8b25c2b13a2c7b7239f73c65259c9ba4073e710184b9",
+      "duration_ms": 346
+    },
+    {
+      "file": "run_stone_tile_01.ogg",
+      "cue": "run_stone_tile",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/run_stone_tile_01.wav",
+      "source_sha256": "baec4d019ee1ab1a436fbbb969cd860d55d19332f0b46c44ec77ba1734e59824",
+      "sha256": "d4ccbcfe1a2dbafaba36f9e1e8696c0a43a174f728485aed490359b4c88b9ddb",
+      "duration_ms": 400
+    },
+    {
+      "file": "run_stone_tile_02.ogg",
+      "cue": "run_stone_tile",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/run_stone_tile_02.wav",
+      "source_sha256": "7b38d1cddb450c90abdf35dcc2ab64c8187661c352880f80d50fed44b498897d",
+      "sha256": "dc5662c334f20126c390e064a4477aab68f4044aaa1f04f75113f8f98a96adea",
+      "duration_ms": 375
+    },
+    {
+      "file": "footstep_grass_01.ogg",
+      "cue": "footstep_grass",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/footstep_grass_01.wav",
+      "source_sha256": "795e198c8af44b056b4d0a41a599d8211314d63095cb2c351392e6846de27d9f",
+      "sha256": "f767af393e890b9675e44322e65f3e0080d7e26826e4656af1d48962927c0ee2",
+      "duration_ms": 398
+    },
+    {
+      "file": "footstep_grass_02.ogg",
+      "cue": "footstep_grass",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/footstep_grass_02.wav",
+      "source_sha256": "ca4feff9c4b66900d504f4940ee73917fbda9164dc2de23731f4779bdcdceefd",
+      "sha256": "63b2806d31c7067eeae8d5b0e00763ebbebaa6994a4459690e932ee902af0d06",
+      "duration_ms": 379
+    },
+    {
+      "file": "run_grass_01.ogg",
+      "cue": "run_grass",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/run_grass_01.wav",
+      "source_sha256": "fa617b4ca8a690c4ad4c5587d462c18b455f6ab9241f7d8ed8e1a3d978bf233b",
+      "sha256": "94b8cddb9d3d319e91f08dae67b3c1564b98d58d49de95f95ebd0e6db8533d93",
+      "duration_ms": 400
+    },
+    {
+      "file": "run_grass_02.ogg",
+      "cue": "run_grass",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/run_grass_02.wav",
+      "source_sha256": "a1b8c45c2574cc30e273020a599e9641ce183bb042086c07b04afbd8bc71171b",
+      "sha256": "c6ed022765cfded5078282196e2ee9cfa930859b054d31e10aeb8306de70a746",
+      "duration_ms": 400
+    },
+    {
+      "file": "footstep_gravel_01.ogg",
+      "cue": "footstep_gravel",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/footstep_gravel_01.wav",
+      "source_sha256": "220f159cab172090adb9b068b819afa8429e51f345fb119acc94f29f933be6c5",
+      "sha256": "d65a9487a9d2e831964de042ee41ab5ddd5ed129e0ccf8f6c4a2ead6a5a21ecf",
+      "duration_ms": 398
+    },
+    {
+      "file": "footstep_gravel_02.ogg",
+      "cue": "footstep_gravel",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/footstep_gravel_02.wav",
+      "source_sha256": "2be428a549c1c9223672f1f5b4857d45807be9435fcd9a484ba887388373bb98",
+      "sha256": "752b92c64127217b6cb7de1cca2d31ba8e51d32c4ddcef06fb1ad2f4e1572403",
+      "duration_ms": 410
+    },
+    {
+      "file": "run_gravel_01.ogg",
+      "cue": "run_gravel",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/run_gravel_01.wav",
+      "source_sha256": "d980cfb6d3f0971ae4e725e368e423f59433c96b330986c74509ca543d28655b",
+      "sha256": "c1d0151317a1b25e948063d6e3bb29c7605ba6be4547e92acd3444c5dc5e0333",
+      "duration_ms": 400
+    },
+    {
+      "file": "run_gravel_02.ogg",
+      "cue": "run_gravel",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/run_gravel_02.wav",
+      "source_sha256": "ca5745bcec70eeba55de23be94c25ed1edf9aa546aac2b269fd51af2d99100a1",
+      "sha256": "ab3d4fe031a6ab4f63be3586c7d9ace914ac94052cdf50a88dfb085502ef8976",
+      "duration_ms": 400
+    },
+    {
+      "file": "footstep_puddle_01.ogg",
+      "cue": "footstep_puddle",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/footstep_puddle_01.wav",
+      "source_sha256": "1bc297e217f9b90b15c134d827bc5b1a483c26eb0f393690bf7bac98bf873803",
+      "sha256": "38f9829b7806ca2eff372d9a7c431348a1b51138299539303436e82ee5c68764",
+      "duration_ms": 455
+    },
+    {
+      "file": "footstep_puddle_02.ogg",
+      "cue": "footstep_puddle",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/footstep_puddle_02.wav",
+      "source_sha256": "dbbcead8c6f33d9ccb00e16622e28476e7dfd23f9a3b2522fa3eed861950dff9",
+      "sha256": "13b62c95d3a5663e2af8f49992891590dd70f9ff1ce748a0c150884de01403b1",
+      "duration_ms": 420
+    },
+    {
+      "file": "run_puddle_01.ogg",
+      "cue": "run_puddle",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/run_puddle_01.wav",
+      "source_sha256": "4a621459d933e428edcc8254ef4e088a69fa458c80cd345a74a93b05269af137",
+      "sha256": "73fbd753cf81293325b8f432ecd6a33560f6dcd529f8324445cffceb4d6cbfcd",
+      "duration_ms": 400
+    },
+    {
+      "file": "run_puddle_02.ogg",
+      "cue": "run_puddle",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/run_puddle_02.wav",
+      "source_sha256": "71e1eb650432e91ce99bc64f9aaaa04808a3905b1fad078e5dc603e29a1e9992",
+      "sha256": "ac909d6733c3d43ab6cae79ea7a4ba8473842741ba1bbd3960664b1a09491e5f",
+      "duration_ms": 400
+    },
+    {
+      "file": "dodge_01.ogg",
+      "cue": "dodge",
+      "variant": 1,
+      "loop": false,
+      "source": "movement/dodge_01.wav",
+      "source_sha256": "cfad8cc8db0fa8f839edd8760be01cbb48fac5851db9812f576cbb743c3ce98e",
+      "sha256": "8308a8a8515f96d817293705512c9d64d6534619f06f87187467d55c768bfeef",
+      "duration_ms": 444
+    },
+    {
+      "file": "dodge_02.ogg",
+      "cue": "dodge",
+      "variant": 2,
+      "loop": false,
+      "source": "movement/dodge_02.wav",
+      "source_sha256": "a55fcb13c131ee519a6a896f2af6388b0fd051b2e8ddc4e30790d8452a2f90fc",
+      "sha256": "0d1c75e6e2faef12ab1b90221285fba8773eea8f228d8d7d3289e74674b75929",
+      "duration_ms": 454
+    },
+    {
+      "file": "staff_swing_light_01.ogg",
+      "cue": "staff_swing_light",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/staff_swing_light_01.wav",
+      "source_sha256": "9a25ca448ca7ea4f92f1f534664e3057400482890db0acfb6574f08ce5c40095",
+      "sha256": "67f6957b2693e9b48c686bc092bce60da6a4d6a376d98d45f8d96361b195fa31",
+      "duration_ms": 337
+    },
+    {
+      "file": "staff_swing_light_02.ogg",
+      "cue": "staff_swing_light",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/staff_swing_light_02.wav",
+      "source_sha256": "a467c1f5354cece04cd36a87e02a83c76b9f29b311694534fd3d9f1bb7d1aaf7",
+      "sha256": "a3b4d36bcc722ea35c73162fc5c9980e70ede749bebaf9d5a210ee941d4e713b",
+      "duration_ms": 341
+    },
+    {
+      "file": "blade_swing_light_01.ogg",
+      "cue": "blade_swing_light",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/blade_swing_light_01.wav",
+      "source_sha256": "ff25982de1e280a3bb3c2492f4ef45c526d13052b7ca524aae69e44ab51b326a",
+      "sha256": "dc7d6a64ee6b0e1c97df8c1783967d2f5e25c2b41484be20aacb399c06a6b1b9",
+      "duration_ms": 244
+    },
+    {
+      "file": "blade_swing_light_02.ogg",
+      "cue": "blade_swing_light",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/blade_swing_light_02.wav",
+      "source_sha256": "523be3d1d420c2b6f3efc3818159bdcb7955a852764e607f4b13c5d4682b523a",
+      "sha256": "935c1d80b6f721d75e5f1d242b888c3ce37f8286348ce91b2f2c1fb0edf33ec6",
+      "duration_ms": 243
+    },
+    {
+      "file": "blade_swing_heavy_01.ogg",
+      "cue": "blade_swing_heavy",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/blade_swing_heavy_01.wav",
+      "source_sha256": "f57013745cc4af6b9d95788546b6f20ee32672161bbf0a885f00e07bbd55b0f4",
+      "sha256": "1711e85b99c2aea5db6709bd533710002c9c3cdb266236a04e8e94d7bbfc67de",
+      "duration_ms": 469
+    },
+    {
+      "file": "blade_swing_heavy_02.ogg",
+      "cue": "blade_swing_heavy",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/blade_swing_heavy_02.wav",
+      "source_sha256": "9f144c969ceb915a53873064f9c48d2bd5f26a6b03ee1deeca6a590b627be45e",
+      "sha256": "76f384742685cc3c6d03f2d0fe40eb4a62f0571d87084cef0ab61474f0475a1e",
+      "duration_ms": 482
+    },
+    {
+      "file": "strike_flesh_light_01.ogg",
+      "cue": "strike_flesh_light",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/strike_flesh_light_01.wav",
+      "source_sha256": "5d7a3de3bd1dffd0af84326bf9bd419aa53f0daa73865244df46980412ee31b4",
+      "sha256": "7567529f8beb279faeb6a18b1bbfca5bbe8ed6653d7177de063c777def448b94",
+      "duration_ms": 291
+    },
+    {
+      "file": "strike_flesh_light_02.ogg",
+      "cue": "strike_flesh_light",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/strike_flesh_light_02.wav",
+      "source_sha256": "0bd7c98b5dfcd1f72b9ea7a70a6fbdcd63f60eb623edbeb43d65b94930b00516",
+      "sha256": "ddfd8973d9b834a4c4b3740cf5a5a41ebbd703e64c70938fbea33707f88816dd",
+      "duration_ms": 300
+    },
+    {
+      "file": "strike_flesh_heavy_01.ogg",
+      "cue": "strike_flesh_heavy",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/strike_flesh_heavy_01.wav",
+      "source_sha256": "1af01c06df406f3e0268adcf30e408f72efe8e0554d19c88f37fe16a97cc121a",
+      "sha256": "75c8f379e7351bf409638b98536046510b5b37f7e83203c66da39791135e051a",
+      "duration_ms": 354
+    },
+    {
+      "file": "strike_flesh_heavy_02.ogg",
+      "cue": "strike_flesh_heavy",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/strike_flesh_heavy_02.wav",
+      "source_sha256": "1b05b38b7a7fda9581661f853fa6ab7646f3f0bb9ee79d8c8504c4fbabe8d71c",
+      "sha256": "03f43d8c499f85008bc12fcbbc77ccda8cbd70b4c18493041aaddbb661d39e6a",
+      "duration_ms": 364
+    },
+    {
+      "file": "strike_armor_01.ogg",
+      "cue": "strike_armor",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/strike_armor_01.wav",
+      "source_sha256": "e1817404e27c5aea9c272954b734747b18fc172d6ffd2209cf37338c4658ca4e",
+      "sha256": "7f4570834faf1bb1ae11e1796286812141970a357fa95868616429268e57b260",
+      "duration_ms": 552
+    },
+    {
+      "file": "strike_armor_02.ogg",
+      "cue": "strike_armor",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/strike_armor_02.wav",
+      "source_sha256": "f30f3cb3fd621cae260429936eb0cccb20790aa2735c96bdd0f093d33090e659",
+      "sha256": "618e8cb850b9ae5a9e648d3dc1057c40efeceb7ba537314671c639f3367ac0f2",
+      "duration_ms": 548
+    },
+    {
+      "file": "strike_stone_01.ogg",
+      "cue": "strike_stone",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/strike_stone_01.wav",
+      "source_sha256": "82469c1e507e9f6ee5db8d3287aa64de38e121143b6dac723033055ea21aae79",
+      "sha256": "9ed96c53facfe80e616e88dba85ba9e7717a0026390bde728174bf3f882b266a",
+      "duration_ms": 364
+    },
+    {
+      "file": "strike_stone_02.ogg",
+      "cue": "strike_stone",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/strike_stone_02.wav",
+      "source_sha256": "655c26ec9245a7afd452b3846d26b2e1bbfea90d4a9a3a3211b0f4fff9148e09",
+      "sha256": "a2bf04e343f4d170c7ab7e743c1e51f68118d05c86c1a7c9f903dd6fc99b5231",
+      "duration_ms": 385
+    },
+    {
+      "file": "strike_wood_01.ogg",
+      "cue": "strike_wood",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/strike_wood_01.wav",
+      "source_sha256": "0e316e77d15ee9f059eae85d21e80facbe26c83a428ab4114378587cf271f3f4",
+      "sha256": "e9fd0808324b8ef8ee7650a56b6b2d84086b990206617bd78ede6c506e230f8e",
+      "duration_ms": 254
+    },
+    {
+      "file": "strike_wood_02.ogg",
+      "cue": "strike_wood",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/strike_wood_02.wav",
+      "source_sha256": "08fc0e6a9304206fb59a74aae10b827272f118468c474e1b6981f207bc1279a0",
+      "sha256": "58fb23ff39cec6ebe4a4d50b4984f8fa5a5f7200e34a94a8182ab860d8c0a8ec",
+      "duration_ms": 200
+    },
+    {
+      "file": "shield_block_01.ogg",
+      "cue": "shield_block",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/shield_block_01.wav",
+      "source_sha256": "eb287ef62a1dc55ca7f5a88b27d573cbfcb620e1b08cf1b7081e093bb097286f",
+      "sha256": "cbaa1e99b2aaf7801df9591e3d8577bb366943f05d5d8e714e8feb3a4dcb74f4",
+      "duration_ms": 474
+    },
+    {
+      "file": "shield_block_02.ogg",
+      "cue": "shield_block",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/shield_block_02.wav",
+      "source_sha256": "3f5adb2f4e850d23cb52b83e633e2b3e98b95183b2762bde84de2567bc5783b5",
+      "sha256": "60d8a3c180f9490b78da7421d3fa20e79f937803eafd0c3e03fdd941ba00f3b2",
+      "duration_ms": 487
+    },
+    {
+      "file": "bow_release_01.ogg",
+      "cue": "bow_release",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/bow_release_01.wav",
+      "source_sha256": "65e937f1c9fbe9f9ef4b020614daf2ce552662e4af05bc56af49ba1b8b6c98fc",
+      "sha256": "b2b47d7b1cc68736531199c6c66c172b6f423fe478ee38de84ced658e76f9391",
+      "duration_ms": 301
+    },
+    {
+      "file": "bow_release_02.ogg",
+      "cue": "bow_release",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/bow_release_02.wav",
+      "source_sha256": "3cea4934fd5b1a40440c10eca9b269e9a046477f01b1336024fa3fd8f8f32239",
+      "sha256": "d70a89a338313c21938fae2f9efae8813dbb377f4749c9684bcfd4d172a66c59",
+      "duration_ms": 292
+    },
+    {
+      "file": "arrow_impact_01.ogg",
+      "cue": "arrow_impact",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/arrow_impact_01.wav",
+      "source_sha256": "db99945db771067eaae1ad8318d01dd9b1e5b31ce06a996d0a90762cd3ec122c",
+      "sha256": "ed24ab62204394d04362144d3e1d7ba73d75c64e43fabf76f0231bdbffc5943f",
+      "duration_ms": 307
+    },
+    {
+      "file": "arrow_impact_02.ogg",
+      "cue": "arrow_impact",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/arrow_impact_02.wav",
+      "source_sha256": "90b0b8b1d29c62d3b4e06603850339cc73f02e29a08b9473fea5d901339c46d1",
+      "sha256": "7bc628798923c96b9430fd80bec350414b8fe893e51c4266336de8a00481a103",
+      "duration_ms": 313
+    },
+    {
+      "file": "enemy_death_01.ogg",
+      "cue": "enemy_death",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/enemy_death_01.wav",
+      "source_sha256": "a4dbad8781915c0418e5277436e624f43e96c070c2c3bd475c328fdbbb9f5f1e",
+      "sha256": "15e18dd79e991baf773e12f172c87fb3096908710491ee8d4a68d94414292d2e",
+      "duration_ms": 757
+    },
+    {
+      "file": "enemy_death_02.ogg",
+      "cue": "enemy_death",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/enemy_death_02.wav",
+      "source_sha256": "661d856b084d2b693528ae597883db67dd5583c28295b12d0a0d35095c928113",
+      "sha256": "8ef13c2039e062cbcbf71225bb349bc6362fd9ece97f8aaa7477fd06c3f3eb52",
+      "duration_ms": 751
+    },
+    {
+      "file": "player_hurt_01.ogg",
+      "cue": "player_hurt",
+      "variant": 1,
+      "loop": false,
+      "source": "combat/player_hurt_01.wav",
+      "source_sha256": "90478259d0c1209cbd415d79d5ff1614cae7849b228c141d517d035b5331a9b4",
+      "sha256": "3a137773ecd69282543a1a61096c25b7cc578ca413fde42b160db52c7bc633d9",
+      "duration_ms": 340
+    },
+    {
+      "file": "player_hurt_02.ogg",
+      "cue": "player_hurt",
+      "variant": 2,
+      "loop": false,
+      "source": "combat/player_hurt_02.wav",
+      "source_sha256": "8efcea972f249677079eb44c0a0ceb73f65ddb3fe8579a91ef0162ac43abd277",
+      "sha256": "7654f92b032c4ba84a5148edf43e2518a3c2e4a3439af5123a4d5a3c2f074f1b",
+      "duration_ms": 316
+    },
+    {
+      "file": "cinder_charge_01.ogg",
+      "cue": "cinder_charge",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/cinder_charge_01.wav",
+      "source_sha256": "edc0425f3845c18c62d6a90a8405997048c676ff902807c094fd8a58a9599d83",
+      "sha256": "65412ad0426a3dbd5ce72cf8cf4e6f295dded3ca92e275005886586a94cf01fc",
+      "duration_ms": 460
+    },
+    {
+      "file": "cinder_charge_02.ogg",
+      "cue": "cinder_charge",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/cinder_charge_02.wav",
+      "source_sha256": "1b8284a998f33f414fe58d75d463686465c86c85b277cc7d60b9f647a407a5e5",
+      "sha256": "ab2e3b9279168bbc06edf25a84a8ea6a9523eda3664a401c8c2431849768e03a",
+      "duration_ms": 460
+    },
+    {
+      "file": "cinder_release_01.ogg",
+      "cue": "cinder_release",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/cinder_release_01.wav",
+      "source_sha256": "e03326b5836e42a43c9afcce15ace00273ba64efd60fc8cf66a998cfec003b77",
+      "sha256": "f37d404167a0d55eb2e8011f6e8e178bfebd0eca9800fd7a2390374337d34030",
+      "duration_ms": 602
+    },
+    {
+      "file": "cinder_release_02.ogg",
+      "cue": "cinder_release",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/cinder_release_02.wav",
+      "source_sha256": "d828ea67bba4fbeb69d8acba2b159602f4a158092d7df8588ee0fddb70fc8977",
+      "sha256": "665af4be8a3cc9f6609c73cde3e598bcce51af93c1471279704ed90e5bbb6e01",
+      "duration_ms": 616
+    },
+    {
+      "file": "cinder_impact_01.ogg",
+      "cue": "cinder_impact",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/cinder_impact_01.wav",
+      "source_sha256": "fe9c0324cbe2d81bc641e133befe3de9e6a597e7f68564809c7598389fb1c9ef",
+      "sha256": "0e3504f32759af578a3b9f85f5282b5813bb68078a10937497f951a05835ae11",
+      "duration_ms": 680
+    },
+    {
+      "file": "cinder_impact_02.ogg",
+      "cue": "cinder_impact",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/cinder_impact_02.wav",
+      "source_sha256": "be791b1bcd3b36a5304361724796fe58afcb7709d7c3f89c9c0c54a16d7dd761",
+      "sha256": "8acee59a94e2586d2871fbc1e5d0e53b63885444b791bdf9e09c42e541ed4d5b",
+      "duration_ms": 698
+    },
+    {
+      "file": "cinder_ward_01.ogg",
+      "cue": "cinder_ward",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/cinder_ward_01.wav",
+      "source_sha256": "3b2ebab3fab3ef4cd7d5bdb92bd5e0c24ec482ecde033d16c6f752859aefb28e",
+      "sha256": "69cfad47e9fbf03e5a0b2cb37b79e8a2c3a56a9c228fed79971208b2667d450c",
+      "duration_ms": 915
+    },
+    {
+      "file": "cinder_ward_02.ogg",
+      "cue": "cinder_ward",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/cinder_ward_02.wav",
+      "source_sha256": "3defc9a054c1de4781a20072fb50634937626e58bb487a0117a983312d13d878",
+      "sha256": "0b8836d06d004affda9e1f7a33a37a92fe7981a8ab94c37a6c4ca75baa06b844",
+      "duration_ms": 938
+    },
+    {
+      "file": "frost_charge_01.ogg",
+      "cue": "frost_charge",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/frost_charge_01.wav",
+      "source_sha256": "6746c70287df61316a9a12a01396242a713b2a9d0ec94c44c009659063c8e08e",
+      "sha256": "6b8cfe28d97af05feb58e0fe41fbc64dc0c9fdba469dce9a4c9fcc109fba3d30",
+      "duration_ms": 536
+    },
+    {
+      "file": "frost_charge_02.ogg",
+      "cue": "frost_charge",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/frost_charge_02.wav",
+      "source_sha256": "41134194d3645e8a56cc51ab04d86e8e7448b83062cf57bae27a6ee8f98fff47",
+      "sha256": "313a9089e109e5075f368ac637a72d4efc90641ebd8aa4948d2b1dbb0f600b04",
+      "duration_ms": 478
+    },
+    {
+      "file": "frost_release_01.ogg",
+      "cue": "frost_release",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/frost_release_01.wav",
+      "source_sha256": "92817ca78dbed620322fe876d330d2140f70b2ef308ced4e31c3d2aa236ce6eb",
+      "sha256": "0983eb0bad4de9eb3258c0208fc583324e0918239c3932bcef47b3a624c38859",
+      "duration_ms": 496
+    },
+    {
+      "file": "frost_release_02.ogg",
+      "cue": "frost_release",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/frost_release_02.wav",
+      "source_sha256": "e36a427ad1b60cb9348c733242d18150afafbc4f514e8e6385eb41597c97d375",
+      "sha256": "38a1061b8f747a0d039956509f7f6f95f20b55cbc63966f905cf8740f3a7adb5",
+      "duration_ms": 429
+    },
+    {
+      "file": "frost_impact_01.ogg",
+      "cue": "frost_impact",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/frost_impact_01.wav",
+      "source_sha256": "eab02be9c27b5e0d4c17e9b50c46d370f61ec136513424d425fab91ce06cb7e4",
+      "sha256": "739a2b499c5a0ae1f6647d24647131a61d5da3d15585d4153cf51a1299da74bf",
+      "duration_ms": 556
+    },
+    {
+      "file": "frost_impact_02.ogg",
+      "cue": "frost_impact",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/frost_impact_02.wav",
+      "source_sha256": "e08be7942b3d6a7ccdfd7e7924d3828b3228c3d9e8ea897d0e10fe40e03ed9a7",
+      "sha256": "8cb01cc3c39094dce91f49051f5208045f339eca333aee6aad4440054b33329d",
+      "duration_ms": 473
+    },
+    {
+      "file": "spore_charge_01.ogg",
+      "cue": "spore_charge",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/spore_charge_01.wav",
+      "source_sha256": "58355db59ef6db419b51a8b0df86effb5e0d898f4e0eda0d7cf3c8dc031fa7b1",
+      "sha256": "610b72183d8f4cc62437c87640e5d0fc54b9f3387ece7d413097953e2797b758",
+      "duration_ms": 580
+    },
+    {
+      "file": "spore_charge_02.ogg",
+      "cue": "spore_charge",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/spore_charge_02.wav",
+      "source_sha256": "df129266252a9bf6bf71f541f120b118d4d76c60ca310ce07c267a9485a21852",
+      "sha256": "a0ea7ce7e3b7648a643ae71d0cc76ee433698e8e6fe50bf4ca39650ccaeb17c4",
+      "duration_ms": 580
+    },
+    {
+      "file": "spore_release_01.ogg",
+      "cue": "spore_release",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/spore_release_01.wav",
+      "source_sha256": "c5f3f096ae1615ec6662565bfb483bfa9973bdd431def79d6977840e908ec76a",
+      "sha256": "c6deb2063704f31af5d4b5436398c208b2cdb9676cbde8ef0ac1b4ea1554dde7",
+      "duration_ms": 591
+    },
+    {
+      "file": "spore_release_02.ogg",
+      "cue": "spore_release",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/spore_release_02.wav",
+      "source_sha256": "1ce51575d0a6dca008c5085fa8f9c72534afe445acb547528e4d2c938893cd72",
+      "sha256": "abc9510d02e9caea86867396542f7ca890a56702e5af32aa9693055fb8de4a3b",
+      "duration_ms": 611
+    },
+    {
+      "file": "spore_impact_01.ogg",
+      "cue": "spore_impact",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/spore_impact_01.wav",
+      "source_sha256": "ef43872bd54f9f59fee9f2bea811e90514886621281920e8db700105163043a0",
+      "sha256": "39b81f25166a1a4749bd68359c01d3692598ada12b8251eb8dbf476244f13ed9",
+      "duration_ms": 388
+    },
+    {
+      "file": "spore_impact_02.ogg",
+      "cue": "spore_impact",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/spore_impact_02.wav",
+      "source_sha256": "4c81e2072e2663268b7973377c83f8c904a5e7f582c8b2fbad814f80e442184e",
+      "sha256": "a505a30ea359a5b6259c81c0d7c0104d5cb5949d23e4cd6a2a2e14bcb258ad91",
+      "duration_ms": 411
+    },
+    {
+      "file": "shadow_charge_01.ogg",
+      "cue": "shadow_charge",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/shadow_charge_01.wav",
+      "source_sha256": "d1628cb087f9cad936002cb7f0151015e179e5fde9aba32ae0007d92649a38b5",
+      "sha256": "e0fdc81ab1c4248a9c088fb43b96fb0953a72ed18625d5b190f94c8e5f28a66e",
+      "duration_ms": 484
+    },
+    {
+      "file": "shadow_charge_02.ogg",
+      "cue": "shadow_charge",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/shadow_charge_02.wav",
+      "source_sha256": "e59846ee064a8a92d1c9fb4c761a5d8588e3f0e75b538a46f9367233df1a39b6",
+      "sha256": "9c7e02a85776e7cbeb81ca93d0bf5f93c704fda72a86f7c23ad79771c7ef751d",
+      "duration_ms": 479
+    },
+    {
+      "file": "shadow_release_01.ogg",
+      "cue": "shadow_release",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/shadow_release_01.wav",
+      "source_sha256": "0c5bb1071c4240fa85e830f02b84e0a6fd184581890d7af21a5ad7b6f21baca2",
+      "sha256": "af145d31f7253047d5893e739c814635ce93eac3d023688596a2098acca3f888",
+      "duration_ms": 710
+    },
+    {
+      "file": "shadow_release_02.ogg",
+      "cue": "shadow_release",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/shadow_release_02.wav",
+      "source_sha256": "e684bb77a6bdf59dedcc0cefab9df1d36819737a49c4cae563b19aa927d601bb",
+      "sha256": "7e3ba6f04da006f1415429b2132abcb93a28f4e80d4963cb430ac636ef1ff784",
+      "duration_ms": 730
+    },
+    {
+      "file": "shadow_impact_01.ogg",
+      "cue": "shadow_impact",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/shadow_impact_01.wav",
+      "source_sha256": "7a85ecbb4c22d792f4f5c666fa8c67ad016d642e17988d1e8dd04008692d1cea",
+      "sha256": "e577c267b0f2fd5a7d6f72be35faf8a5f57f4bbf854c27882513a2c21844eba5",
+      "duration_ms": 889
+    },
+    {
+      "file": "shadow_impact_02.ogg",
+      "cue": "shadow_impact",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/shadow_impact_02.wav",
+      "source_sha256": "091f362a33d5fde752733f06292787046e6dee1a53b5fab2ebd6565a56a7f26e",
+      "sha256": "506c935538592274cf19ab281ff7bb7ca086f18d568ebe103c3e08ee82c4f594",
+      "duration_ms": 914
+    },
+    {
+      "file": "spell_fizzle_01.ogg",
+      "cue": "spell_fizzle",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/spell_fizzle_01.wav",
+      "source_sha256": "ee70a790aca3c80dbac65d195aaca7cbc1286181bff6d74386a9ea65fd4126df",
+      "sha256": "40d7957bdef6cbb06f61e695617e990b1c91cc0cfcd13c23d56c8f474902fe92",
+      "duration_ms": 400
+    },
+    {
+      "file": "spell_fizzle_02.ogg",
+      "cue": "spell_fizzle",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/spell_fizzle_02.wav",
+      "source_sha256": "d1a3c5a92942ec6c68a220e78567467200b8c88a2a8c83d1e22c1a26e12d3ab1",
+      "sha256": "ddfdb83099dd456d58103516c4581ed525e5509773b8ec22eee8ce10cdb31e22",
+      "duration_ms": 400
+    },
+    {
+      "file": "spell_learn_01.ogg",
+      "cue": "spell_learn",
+      "variant": 1,
+      "loop": false,
+      "source": "magic/spell_learn_01.wav",
+      "source_sha256": "b33b4120625e9055ea9667561a234c9c0389faf0ae10df301187e43bbbc064b7",
+      "sha256": "c9d71dd19e838c407911556b9a9ce6c3300b5e58b6cab9f1faa4e211ec06d6d9",
+      "duration_ms": 448
+    },
+    {
+      "file": "spell_learn_02.ogg",
+      "cue": "spell_learn",
+      "variant": 2,
+      "loop": false,
+      "source": "magic/spell_learn_02.wav",
+      "source_sha256": "baa4bd42e5edfca3f4bfa40a2ff1d2b25246073031f5f8f628c55133e3766418",
+      "sha256": "bbc2e61289ca2592697d1ba5e025de25887902c573a8f9eb7e16714eb1093160",
+      "duration_ms": 482
+    },
+    {
+      "file": "gather_herb_01.ogg",
+      "cue": "gather_herb",
+      "variant": 1,
+      "loop": false,
+      "source": "world/gather_herb_01.wav",
+      "source_sha256": "73a29f03460e60d5aa190ebb55fbcad4c85359048aeb43fd99443f32ab3819fd",
+      "sha256": "e8381882ddaa0e2d3eb6d33c6dab5d06c61ca6d8b8d96ae0f9b38c8b9bd08b6d",
+      "duration_ms": 276
+    },
+    {
+      "file": "gather_herb_02.ogg",
+      "cue": "gather_herb",
+      "variant": 2,
+      "loop": false,
+      "source": "world/gather_herb_02.wav",
+      "source_sha256": "7e4be068909d17b1d17373f8d70ef36b359b391c9cc30cbf015456b4334a2e7c",
+      "sha256": "5c43bb2d66bd9ba3f15a26a5ceafe1364063d39c9289c06abc4650332d3b8e52",
+      "duration_ms": 292
+    },
+    {
+      "file": "pickup_item_01.ogg",
+      "cue": "pickup_item",
+      "variant": 1,
+      "loop": false,
+      "source": "world/pickup_item_01.wav",
+      "source_sha256": "6dce9125bdb0c7ba5e1d684ae355d3bd2da81a563f6e1f3ce5696170fa7ca84b",
+      "sha256": "f733226b55d937d2eb7c6dd7ffb6b5ba2824e7c351d70ddfb9c3bd6a8d471365",
+      "duration_ms": 248
+    },
+    {
+      "file": "pickup_item_02.ogg",
+      "cue": "pickup_item",
+      "variant": 2,
+      "loop": false,
+      "source": "world/pickup_item_02.wav",
+      "source_sha256": "6777e69ac937c164fa9aaa343f7e856af8a4d6e2d7757d7f18c1ec901da6a9e6",
+      "sha256": "e90efb825cccd26636c00406a331b49a6cb72d4dcc32fca09e12d7f14f859c18",
+      "duration_ms": 263
+    },
+    {
+      "file": "gate_stone_01.ogg",
+      "cue": "gate_stone",
+      "variant": 1,
+      "loop": false,
+      "source": "world/gate_stone_01.wav",
+      "source_sha256": "be4464dfdc89d3c14a0bdf725e2af44ba74f92c7920a1eac94b92102695d699a",
+      "sha256": "94fddac0619ef040b74700133fe3b5cfe5071bebbc09b3be07d51cf36336728d",
+      "duration_ms": 1146
+    },
+    {
+      "file": "gate_stone_02.ogg",
+      "cue": "gate_stone",
+      "variant": 2,
+      "loop": false,
+      "source": "world/gate_stone_02.wav",
+      "source_sha256": "10c0bd69e98ecec9b2cd719048f12721dbb84d185914fbcd1a87725cdcd457b1",
+      "sha256": "d81fabd9cd8548cada00f6e10ce0a2b826e56cfda4c9f7de7bf431cea4647cd2",
+      "duration_ms": 1181
+    },
+    {
+      "file": "craft_complete_01.ogg",
+      "cue": "craft_complete",
+      "variant": 1,
+      "loop": false,
+      "source": "world/craft_complete_01.wav",
+      "source_sha256": "51e182586b2ad56259b6b525b569d6fbb90e79e5fa2f358856fb1b81d5cf7b32",
+      "sha256": "4435fa1feaa22b0707ad000abb164caa24aff2d4c1bbad3954bdc63f393f20be",
+      "duration_ms": 274
+    },
+    {
+      "file": "craft_complete_02.ogg",
+      "cue": "craft_complete",
+      "variant": 2,
+      "loop": false,
+      "source": "world/craft_complete_02.wav",
+      "source_sha256": "26f410b4875d3bda8f6f577cd817ac4bf112aa22f5f4d65dfd83f31c4dde99bd",
+      "sha256": "f5706033cd4f3e4bd7ceace4d54e603121bc6f1442ba7e32bd13161dd38c0869",
+      "duration_ms": 277
+    },
+    {
+      "file": "torch_light_01.ogg",
+      "cue": "torch_light",
+      "variant": 1,
+      "loop": false,
+      "source": "world/torch_light_01.wav",
+      "source_sha256": "eea779142ebe793980a0ff04c855c7b8ecf59db235fbe92e6377859033fe5f67",
+      "sha256": "80490f321c770ebb296ac49656f352100a2cd03c73e25c6250885e774863c3f9",
+      "duration_ms": 496
+    },
+    {
+      "file": "torch_light_02.ogg",
+      "cue": "torch_light",
+      "variant": 2,
+      "loop": false,
+      "source": "world/torch_light_02.wav",
+      "source_sha256": "d249dcb670cff8fe10e82c89a1d3d068a491b996bbee8ff4b60f50fd72a292ee",
+      "sha256": "f18da943befa4fd7e063f9395942e4cd8911056f079f37ecf288aa89d231bced",
+      "duration_ms": 511
+    },
+    {
+      "file": "village_breeze_01.ogg",
+      "cue": "village_breeze",
+      "variant": 1,
+      "loop": true,
+      "source": "ambience/village_breeze_01.wav",
+      "source_sha256": "1d5da54ae1802c322a0027cd41da89b982fe14689a55dfd928583271ae450a23",
+      "sha256": "90868c3e806d7e49ddebfd0e6b7efb7c17192190f6c80ab3c7c9665bbb4eecb1",
+      "duration_ms": 7900
+    },
+    {
+      "file": "crypt_draft_01.ogg",
+      "cue": "crypt_draft",
+      "variant": 1,
+      "loop": true,
+      "source": "ambience/crypt_draft_01.wav",
+      "source_sha256": "23fc1b2db8f8d78699abaa8a34b3aebc2da40a3c5c852824439212d861305409",
+      "sha256": "008dbc95acf4dc8584ca633b47edd3ade69d3d77f0d0fcfe3ee4bd955e31aa32",
+      "duration_ms": 7900
+    }
+  ]
+}

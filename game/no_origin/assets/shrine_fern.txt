@@ -1,0 +1,11 @@
+model shrine_fern ground=yes
+style detail=1
+// A little three-dimensional fern: deliberate arching leaves and tips.
+repeat i 5
+  let yaw=i*72+14
+  frond: pipe [(0,0.015,0),(0.07,0.25,0),(0.26,0.41,0),(0.44,0.32,0)] r=0.012 smooth=1 rot=(0,yaw,0) mat=oak color=#637d45
+  repeat j 4
+    let t = j*0.095+0.07
+    let y = 0.25+j*0.024
+    leaf: hull [(-0.015,0,0),(0.035,0.012,0.075),(0.10,0,0.095),(0.06,-0.005,0),(0.04,0.025,0),(0.03,0,-0.01)] at=(t,y,0) rot=(0,yaw,0) mat=leaf color=#82935d tint=rand(0.84,1.12)
+    leaf2: hull [(-0.015,0,0),(0.035,0.012,-0.075),(0.10,0,-0.095),(0.06,-0.005,0),(0.04,0.025,0),(0.03,0,0.01)] at=(t,y,0) rot=(0,yaw,0) mat=leaf color=#708c55 tint=rand(0.84,1.12)

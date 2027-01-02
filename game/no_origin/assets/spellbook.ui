@@ -1,0 +1,10 @@
+window "Spellbook"
+  column
+    heading "The Holding, inscribed"
+    grid rows columns=1
+      panel
+        heading "{grammar}"
+        text "{word} — {meaning}"
+        text "at the {station}: {reagents}"
+        text "{cast}"
+    text "{note}"

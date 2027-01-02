@@ -1,0 +1,92 @@
+namespace sim
+
+// ---------------------------------------------------------------------------
+// The reaction resolver — the world's half of the systemic loop (roadmap
+// L02; RND §3, §7 run 5). A *stimulus* is what the courier emits: a cast
+// spell, a burning status, an equipped modifier. A *condition* is what it
+// meets: a room's terrain, a creature's state, or something the courier
+// carries. Every reaction whose trigger matches and whose condition is
+// present fires; the predictable entries teach the language, the surprises
+// are what the journal files under "again?".
+//
+// This is pure over the content table — no engine, no renderer — so a room's
+// answer is testable before it is drawn, and a replay always answers the
+// same way (order follows the table). The scene's job is only to gather the
+// conditions present and ask.
+// ---------------------------------------------------------------------------
+
+// The conditions a courier's pack offers to whatever it casts into. The
+// table names two pack-meets — cold finds oil carried loose, fire finds the
+// emberroot the courier keeps — so the mapping lives here and the prose
+// stays the source of truth. A room contributes its own tags (terrain,
+// creatures, ground) on top of these; the scene joins the two sets and
+// hands the union to `react`.
+pub fn pack_conditions(pack: Pack) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    if count_of(pack, "item.lantern_oil") > 0 { out.push("lantern oil carried loose") }
+    if count_of(pack, "item.emberroot") > 0 { out.push("dropped emberroot") }
+    out
+}
+
+// Resolve one stimulus against the conditions present. A trigger may meet
+// several conditions at once and fire several reactions; the order follows
+// the table, so replays are stable. An unknown trigger simply meets nothing.
+pub fn react(trigger: str, present: Vec<str>) -> Vec<content.ReactionDef> {
+    let out: Vec<content.ReactionDef> = Vec.new()
+    for r in content.REACTIONS {
+        if r.trigger != trigger { continue }
+        let met: bool = false
+        for p in present {
+            if p == r.condition { met = true }
+        }
+        if met { out.push(r.clone()) }
+    }
+    out
+}
+
+// The journal's question: did this stimulus produce anything worth filing
+// under "again?" — a surprise the courier did not author.
+pub fn surprised(reactions: Vec<content.ReactionDef>) -> bool {
+    for r in reactions {
+        if r.surprise { return true }
+    }
+    false
+}
+
+// The conditions a room presents: the condition tags its template declares,
+// read from the content table. A room that carries none presents none. This
+// is what gives `react` rooms to answer (roadmap L01).
+pub fn room_conditions(room_id: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    for rc in content.ROOM_CONDITIONS {
+        if rc.room != room_id { continue }
+        for i in 0..rc.condition_count {
+            out.push(rc.conditions[i].clone())
+        }
+    }
+    out
+}
+
+// The room's answer to a stimulus: `react` over the room's conditions joined
+// with the courier's carried conditions. The systemic loop whole — a trigger,
+// a room and a pack — in the one call a scene makes.
+pub fn room_answer(room_id: str, trigger: str, pack: Pack) -> Vec<content.ReactionDef> {
+    let present = room_conditions(room_id)
+    let carried = pack_conditions(pack)
+    for c in carried {
+        present.push(c.clone())
+    }
+    react(trigger, present)
+}
+
+// A cast's full stimulus: the word itself and the status it leaves. The
+// table answers to both — some reactions watch the spell, some the mark it
+// keeps — so the cast asks for both, and the order follows the table.
+pub fn spell_answers(spell: str, room: str, pack: Pack) -> Vec<content.ReactionDef> {
+    let out = room_answer(room, spell, pack)
+    let status = content.spell_status(spell)
+    if status.len() > 0 {
+        for r in room_answer(room, status, pack) { out.push(r.clone()) }
+    }
+    out
+}

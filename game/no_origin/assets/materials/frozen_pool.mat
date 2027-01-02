@@ -1,0 +1,14 @@
+about Shallow water held at the edge of the cold: open water, cracked ice, the seam between
+size = 3
+depth = 0.04
+c = worley(7, jitter=1)
+fine = fbm(16, octaves=5)
+broad = fbm(4)
+ice = smooth(broad + fine*0.2, 0.5, 0.72)
+edge = smooth(c.edge, 0.0, 0.05)
+water = mix(#2a3a44, #3d5260, fine)
+frost = mix(#8fd8e8*(0.85+fine*0.2), #cfeef5, edge*0.5)
+color = mix(water, frost, ice)
+height = ice*0.5 + c.f1*0.1 + fine*0.05
+glow = ice*0.15
+rough = 0.25 + ice*0.3 - edge*0.1

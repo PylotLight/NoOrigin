@@ -1,0 +1,29 @@
+model wall ground=yes
+style detail=1
+material mortar = stone color=#655d65 scale_tex=1.25
+material slate = stone color=#79727c scale_tex=1.4
+// A continuous recessed bed, lower plinth and four differently bonded courses.
+// The full width and approximate collision height from the original wall stay.
+bed: box (3.32,0.87,0.34) at=(0,0.435,-0.025) mat=mortar bevel=0.008
+plinth: box (3.34,0.16,0.58) at=(0,0.08,0.005) mat=slate color=#6d6873 bevel=0.016
+// Larger ashlars at the bottom; smaller infill above, with uneven bond.
+repeat i 5
+  lower: box (0.640,0.236,0.48) at=((i-2)*0.66,0.275,0.014) mat=slate tint=rand(0.91,1.06) bevel=0.013 noise=(0.006,0.12)
+repeat i 4
+  middle: box (0.810,0.194,0.45) at=((i-1.5)*0.83,0.498,0.008) mat=slate tint=rand(0.93,1.08) bevel=0.012 noise=(0.006,0.10)
+repeat i 7
+  upper: box (0.456,0.159,0.47) at=((i-3)*0.474,0.681,0.015) mat=slate tint=rand(0.91,1.08) bevel=0.012 noise=(0.005,0.10)
+// Cap is above the stonework, not through a course. Broad worn colour, sparse relief.
+cap: box (3.34,0.171,0.56) at=(0,0.872,0) mat=slate color=#91888d bevel=0.025 noise=(0.007,0.15)
+repeat i 3
+  worn: rock 0.048 at=(-1.15+i*0.85,0.219+i*0.13,0.245) scale=(1,0.48,0.22) seed=i+19 mat=slate color=#807783
+// Ivy gathers in a shaded corner rather than lining every course.
+stem: pipe [(-1.27,0.04,0.28),(-1.29,0.28,0.28),(-1.09,0.42,0.27),(-1.17,0.68,0.28),(-1.02,0.88,0.28)] r=0.012 smooth=0 mat=oak color=#5c5c36
+stem2: pipe [(-1.26,0.16,0.28),(-1.07,0.26,0.28),(-0.88,0.31,0.26),(-0.74,0.48,0.26)] r=0.008 smooth=0 mat=oak color=#62613c
+repeat i 7
+  let y = 0.16+0.10*i
+  let x = -1.16+0.08*(i%3)
+  leaf: hull [(-0.07,0.00,0),(0.00,0.085,0.017),(0.072,0.0,0),(0.00,-0.046,0),(0.00,0.0,0.035),(0.00,0.0,-0.003)] at=(x,y,0.28) rot=(0,0,rand(-55,55)) mat=leaf color=#737c48 tint=rand(0.78,1.15)
+repeat i 5
+  let x = -1.14+0.09*i
+  leaf2: hull [(-0.07,0,0),(0,0.062,0.015),(0.058,0,0),(0,-0.06,0),(0,0,0.028),(0,0,-0.002)] at=(x,0.22+0.046*i,0.265) rot=(0,0,rand(-55,55)) mat=leaf color=#64784b tint=rand(0.86,1.1)

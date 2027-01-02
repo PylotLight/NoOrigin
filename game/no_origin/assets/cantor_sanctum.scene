@@ -1,0 +1,42 @@
+scene cantor_sanctum min=-8,-2,-8 max=8,10,8
+
+entity air
+  sun azimuth=308 height=-28 width=2.3 contact=0.22
+  sky look=dark_night black=0.74 fog=0.038 fog_near=#1c2a32 fog_far=#0a1014 bake=cantor_sanctum.bgi bounce=0.56 roofs=0.86 ao=0.44 ao_radius=0.30
+
+entity ground
+  terrain size=22 relief=0 scale=22 flat=15 seed=47 color=#33454a second=#26363a
+  material say=stone file=materials/frozen_pool.mat
+  cover kind=none
+
+entity start at=0,0.14,6.0 yaw=180
+  spawn who=player
+
+entity rim
+  model file=wall.txt
+  place ring of 18 around 0,0 radius 7.4 on ground facing in
+
+// Leave the existing condition vocabulary and center aisle intact. Water
+// blocks excavate the terrain into shallow shelving banks.
+entity deepwater at=-3.0,0.050,-2.0 tags=deep_water
+  water size=3.2,2.5 depth=0.32 waves=0.025 color=#245c70
+entity openwater at=3.0,0.045,-2.0 tags=open_water
+  water size=3.2,2.5 depth=0.12 waves=0.010 color=#326d75
+
+// The level's pre-existing frozen-ground tag is represented by an original
+// visible ice prop. Dynamic Rime freezing is still a separate simulation task.
+entity frozenground at=0.0,0.015,-4.6 tags=frozen_ground,ghost
+  model file=ice_patch.txt
+
+entity cantor at=0.0,0.14,-6.0 tags=cantor
+  model file=dummy.txt
+
+entity combat_fx
+  effect name=cinder_bolt file=cinder_bolt.vfx play=no
+  effect name=rime_bolt file=rime_bolt.vfx play=no
+  effect name=shadow_bolt file=shadow_bolt.vfx play=no
+  effect name=spore_mist file=spore_mist.vfx play=no
+  effect name=arrow file=arrow.vfx play=no
+  effect name=club_hit file=club_hit.vfx play=no
+  effect name=sword_slash file=sword_slash.vfx play=no
+  effect name=cast_flash file=cast_flash.vfx play=no

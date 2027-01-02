@@ -1,0 +1,6 @@
+model cinder
+heart: ball (0.076,0.117,0.076) sides=9 mat=glow color=#ffdb60 glow=3.0
+coal: ball (0.064,0.134,0.064) at=(0,-0.085,0) sides=8 mat=glow color=#ff6814 glow=2.0
+lick: pyramid 0.053 0.32 at=(0.036,-0.20,0) rot=(0,0,171) mat=glow color=#ff8a10 glow=1.9
+lick_b: pyramid 0.054 0.24 at=(-0.042,-0.16,0.018) rot=(0,0,193) mat=glow color=#ff5112 glow=1.7
+spark: ball (0.021,0.055,0.021) at=(0.073,-0.34,0.044) sides=6 mat=glow color=#ffb124 glow=2.5

@@ -1,0 +1,50 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The donor pass's commitments: every cue names its donors and its reason,
+// no cue is named twice, and the reaction table and the cue table are one
+// fractal — a reaction the world can answer is a reaction the air can show.
+// ---------------------------------------------------------------------------
+
+test "every cue names its donors, and its reason" {
+    // A sound is optional — silence is a valid answer — but every cue has
+    // an effect, a name in the cue family, and a why.
+    let n: u32 = 0
+    for c in FX_CUES {
+        assert c.cue.starts_with("cue.")
+        assert c.effect.len() > 0
+        assert c.about.len() > 0
+        n = n + 1
+    }
+    assert n == 20
+}
+
+test "no cue is named twice" {
+    for c in FX_CUES {
+        let how: u32 = 0
+        for d in FX_CUES { if d.cue == c.cue { how = how + 1 } }
+        assert how == 1
+    }
+}
+
+test "every reaction has a cue to speak it" {
+    for r in REACTIONS {
+        let c = fx_for(reaction_cue(r.id))
+        assert c.effect.len() > 0
+        assert c.sound.len() > 0
+        assert c.about.len() > 0
+    }
+}
+
+test "the story cues exist, and an unnamed cue is silence" {
+    assert fx_for("cue.cast").effect.len() > 0
+    assert fx_for("cue.gather").effect.len() > 0
+    assert fx_for("cue.inscribe").effect.len() > 0
+    assert fx_for("cue.ward").effect.len() > 0
+    assert fx_for("cue.descend").effect.len() > 0
+    assert fx_for("cue.lantern_dark").effect.len() > 0
+    assert fx_for("cue.lantern_refuel").effect.len() > 0
+    let silent = fx_for("cue.unknown")
+    assert silent.effect.len() == 0 && silent.sound.len() == 0
+    assert reaction_cue("reaction.burn_sporebed") == "cue.burn_sporebed"
+}

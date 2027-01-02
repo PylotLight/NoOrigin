@@ -1,0 +1,8 @@
+model briar
+grip: cylinder 0.024 0.18 sides=10 mat=leather color=#452430
+pommel: ball (0.035,0.040,0.035) at=(0,-0.106,0) mat=gold
+guard: box (0.22,0.036,0.05) at=(0,0.10,0) bevel=0.01 mat=gold color=#e6b971
+blade: box (0.088,0.399,0.024) at=(0,0.31,0) bevel=0.011 mat=iron color=#d8edff
+tip: pyramid 0.044 0.152 at=(0,0.578,0) mat=iron color=#eefaff
+groove: box (0.018,0.321,0.026) at=(0,0.294,0) mat=iron color=#587e8c
+gem: ball (0.024,0.032,0.036) at=(0,0.10,0) mat=glow color=#1edeb8 glow=1.2

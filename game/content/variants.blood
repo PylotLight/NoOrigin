@@ -1,0 +1,157 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Expedition variants: three ways down, same theme. Each route re-edges the
+// crypt graph (rooms may swap templates behind these edges), re-weights the
+// loot emphasis and changes the encounter mix. The owner reviews variations
+// later; the data exists so the choice is authored, not accidental.
+//
+//   way.standard  the route the ledger describes: balanced, one guardian.
+//   way.flooded   water everywhere: rime is not optional; the nave runs deep.
+//   way.bloom     the bloom takes the vaults: spore-light is the only map.
+// ---------------------------------------------------------------------------
+
+pub struct VariantDef {
+    pub id: str
+    pub name: str
+    pub graph: [GraphEdge; 9]
+    pub edge_count: u32
+    pub emphasis: str // what the route is about
+    pub enemy_mix: str // the encounter mix it favours
+    pub twist: str // its one authored surprise
+    pub secret: str // what its careful players find
+}
+
+// Which way down this run. The seed picks the route; the ledger keeps all
+// three authored, and the journal's field notes show the player which one
+// they are on. Deterministic: seed in, route out.
+pub fn route_for_seed(seed: u64) -> str {
+    let n = VARIANTS.len()
+    let idx = seed % n
+    let out: str = ""
+    for i in 0..n {
+        if i == idx { return VARIANTS[i].id.clone() }
+    }
+    out
+}
+
+pub const VARIANTS: [VariantDef; 3] = [
+    VariantDef {
+        id: "way.standard"
+        name: "The route the ledger describes"
+        graph: [
+            GraphEdge { from: "room.narthex", to: "room.combat_cell" },
+            GraphEdge { from: "room.combat_cell", to: "room.junction" },
+            GraphEdge { from: "room.junction", to: "room.root_vault" },
+            GraphEdge { from: "room.junction", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.root_vault", to: "room.shrine" },
+            GraphEdge { from: "room.treasure_hollow", to: "room.shrine" },
+            GraphEdge { from: "room.shrine", to: "room.cantor_sanctum" },
+            GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
+            GraphEdge { from: "", to: "" },
+        ]
+        edge_count: 8
+        emphasis: "balanced loot, one guardian, the authored arc"
+        enemy_mix: "grave guardian at the arch, burrowers in the cell"
+        twist: "the junction is a real choice: treasure or safety"
+        secret: "the seal stone is warm before anyone touches it"
+    },
+    VariantDef {
+        id: "way.flooded"
+        name: "The flooded way"
+        graph: [
+            GraphEdge { from: "room.narthex", to: "room.combat_cell" },
+            GraphEdge { from: "room.combat_cell", to: "room.junction" },
+            GraphEdge { from: "room.junction", to: "room.root_vault" },
+            GraphEdge { from: "room.root_vault", to: "room.shrine" },
+            GraphEdge { from: "room.junction", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.treasure_hollow", to: "room.root_vault" },
+            GraphEdge { from: "room.shrine", to: "room.cantor_sanctum" },
+            GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
+            GraphEdge { from: "", to: "" },
+        ]
+        edge_count: 8
+        emphasis: "water everywhere; rime is not optional"
+        enemy_mix: "burrower packs, sporecasters at the shallow crossings"
+        twist: "the nave runs deep: freeze the crossing or swim it slow"
+        secret: "the flooded step hides the STAY fragment and the long-wick mark"
+    },
+    VariantDef {
+        id: "way.bloom"
+        name: "The spore bloom"
+        graph: [
+            GraphEdge { from: "room.narthex", to: "room.combat_cell" },
+            GraphEdge { from: "room.combat_cell", to: "room.junction" },
+            GraphEdge { from: "room.junction", to: "room.root_vault" },
+            GraphEdge { from: "room.junction", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.root_vault", to: "room.treasure_hollow" },
+            GraphEdge { from: "room.root_vault", to: "room.shrine" },
+            GraphEdge { from: "room.treasure_hollow", to: "room.shrine" },
+            GraphEdge { from: "room.shrine", to: "room.cantor_sanctum" },
+            GraphEdge { from: "room.cantor_sanctum", to: "room.narthex" },
+        ]
+        edge_count: 9
+        emphasis: "the bloom takes the vaults; spore-light is the only map"
+        enemy_mix: "sporecasters, burrowers drawn to every lit ward"
+        twist: "visibility thins in the bloom; the lantern matters double"
+        secret: "the BLOOM word grows where the vestry chest stood"
+    },
+]
+
+// ---------------------------------------------------------------------------
+// The descent, in order. A route's graph is authored and never rewired; the
+// walk is what the game actually opens: from the narthex, follow the edges,
+// at a branch take the first way to a room the game has staged, and where no
+// way leads to a staged room pass through the first way — the graph stays
+// whole, the walk stays deterministic. Stop where the loop closes. Only the
+// staged rooms come back: the ones with scenes, in the order they are met.
+// ---------------------------------------------------------------------------
+
+fn room_staged(room_id: str) -> bool {
+    for t in ROOM_TEMPLATES { if t.id == room_id { return t.slice } }
+    false
+}
+
+fn walked(path: Vec<str>, room_id: str) -> bool {
+    for i in 0..path.len() { if path[i] == room_id { return true } }
+    false
+}
+
+pub fn crypt_walk(route_id: str) -> Vec<str> {
+    let edges: Vec<GraphEdge> = Vec.new()
+    for v in VARIANTS {
+        if v.id != route_id { continue }
+        for i in 0..v.edge_count { edges.push(v.graph[i].clone()) }
+    }
+    let path: Vec<str> = Vec.new()
+    let at: str = "room.narthex"
+    path.push(at.clone())
+    let guard: u32 = 0
+    while guard < 24 {
+        guard = guard + 1
+        // First a way to a staged, unvisited room; failing that, the first
+        // way out at all, so unstaged rooms are passed through, not pruned.
+        let next: str = ""
+        for i in 0..edges.len() {
+            if edges[i].from != at { continue }
+            if room_staged(edges[i].to) && !walked(path, edges[i].to) {
+                next = edges[i].to.clone()
+                break
+            }
+        }
+        if next == "" {
+            for i in 0..edges.len() {
+                if edges[i].from == at {
+                    next = edges[i].to.clone()
+                    break
+                }
+            }
+        }
+        if next == "" || walked(path, next) { break }
+        path.push(next.clone())
+        at = next
+    }
+    let out: Vec<str> = Vec.new()
+    for i in 0..path.len() { if room_staged(path[i]) { out.push(path[i].clone()) } }
+    out
+}

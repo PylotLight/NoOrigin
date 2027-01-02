@@ -1,0 +1,143 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// Characters: the courier, the village, and the enemy roster (roadmap
+// sections 4 and 12, A01/C03/N01). One rig per family; every role keeps a
+// distinct silhouette, telegraph and animation. No enemy spam: the roster
+// is four, and the keeper reuses the guardian rig with a robed variant.
+// ---------------------------------------------------------------------------
+
+pub struct CharacterDef {
+    pub id: str
+    pub name: str
+    pub role: str
+    pub rig: str // "courier" (kit cast figure) or "villager_stock"
+    pub home: str // region id
+    pub dialogue: [str; 3] // written lines only; no voices
+    pub dialogue_count: u32
+    pub beats: [str; 4] // quest beat ids this character gives
+    pub beat_count: u32
+    pub about: str = ""
+}
+
+pub struct EnemyDef {
+    pub id: str
+    pub name: str
+    pub role: EnemyRole
+    pub health: u32
+    pub armor: i32 // subtracted from base damage, minimum 0
+    pub speed: f32 // approach speed, metres per second
+    pub actions: [str; 2]
+    pub action_count: u32
+    pub sight: f32 // notice radius, metres, with LOS
+    pub drops: str // loot table id
+    pub about: str = ""
+}
+
+pub const CHARACTERS: [CharacterDef; 4] = [
+    CharacterDef {
+        id: "char.courier"
+        name: "The Courier"
+        role: "courier"
+        rig: "courier"
+        home: "region.emberhollow"
+        dialogue: ["(The courier listens more than speaks.)", "The lantern is lit. That is answer enough.", "…Where does this road go?"]
+        dialogue_count: 3
+        beats: ["", "", "", ""]
+        beat_count: 0
+        about: "White bob, red scarf, ward staff and a lantern that has never gone out on a run. The last courier to carry a lit lantern down; the village's only way to send knowledge home."
+    },
+    CharacterDef {
+        id: "char.maren"
+        name: "Maren Holt"
+        role: "hearthkeeper"
+        rig: "villager_stock"
+        home: "region.emberhollow"
+        dialogue: ["The brazier's been cold since the forgetting. You carry light — spend some of it.", "Emberroot, rimecap, sporepuff. Read what burns, what holds, what returns.", "Go gently. The chapel down there remembers being a church."]
+        dialogue_count: 3
+        beats: ["beat.first_light", "beat.quiet_arch", "beat.drowned_choir", "beat.homecoming"]
+        beat_count: 4
+        about: "Orravel's hearthkeeper: workshop, healing, and the ward's first caretaker. Gives every beat of one run; patient, dry, and the player's reason to come home."
+    },
+    CharacterDef {
+        id: "char.pell"
+        name: "Pell"
+        role: "warder's apprentice"
+        rig: "villager_stock"
+        home: "region.emberhollow"
+        dialogue: ["I counted the arch's glow. It's warmer when you're near!", "Don't let the burrowers steal your boots again.", "Maren says the seal is a name. A whole name, worn like a key."]
+        dialogue_count: 3
+        beats: ["", "", "", ""]
+        beat_count: 0
+        about: "The apprentice who keeps the ward-arch clean and follows the courier at a respectful distance. Hints, errands and the village's future; never a quest gate."
+    },
+    CharacterDef {
+        id: "char.hollow"
+        name: "The Hollow Courier"
+        role: "other delver"
+        rig: "courier"
+        home: "region.underchapel"
+        dialogue: ["(They answer with a question. So do you.)", "My lantern? It went out at the shrine. I kept the word.", "Don't read the vestry marks. You'll want to."]
+        dialogue_count: 3
+        beats: ["", "", "", ""]
+        beat_count: 0
+        about: "Another courier who went down three runs ago and came back changed, or didn't. Met below — helping, competing, or evidenced by a dropped satchel. Their fate surfaces through Maren's ledger and Pell's counting."
+    },
+]
+
+// Four enemies, four readable roles (roadmap C02/C03). The drowned cantor is
+// the mini-boss and reuses the guardian rig under a robe variant.
+pub const ENEMIES: [EnemyDef; 4] = [
+    EnemyDef {
+        id: "enemy.grave_guardian"
+        name: "Grave Guardian"
+        role: .Brute
+        health: 60
+        armor: 2
+        speed: 1.6
+        actions: ["action.guardian_slash", ""]
+        action_count: 1
+        sight: 7.0
+        drops: "loot.keeper_cache"
+        about: "A thin skeletal guardian with one large deliberate attack. The first real fight: dodge the 0.6 s windup, punish the recovery. Carries the ward shard."
+    },
+    EnemyDef {
+        id: "enemy.burrower"
+        name: "Burrower"
+        role: .Skirmisher
+        health: 22
+        armor: 0
+        speed: 3.2
+        actions: ["action.burrower_pounce", ""]
+        action_count: 1
+        sight: 8.0
+        drops: "loot.burrower"
+        about: "A small pouncing thing from the root vaults. Telegraphed direction, no homing after commit; arrives in twos and threes, never more."
+    },
+    EnemyDef {
+        id: "enemy.sporecaster"
+        name: "Sporecaster"
+        role: .Caster
+        health: 30
+        armor: 0
+        speed: 1.2
+        actions: ["action.sporecaster_lob", ""]
+        action_count: 1
+        sight: 9.0
+        drops: "loot.sporecaster"
+        about: "A fungus-backed caster that clouds the lane and slows. Kite it into light, or wear the spore aura and let it come."
+    },
+    EnemyDef {
+        id: "enemy.drowned_cantor"
+        name: "The Drowned Cantor"
+        role: .Keeper
+        health: 140
+        armor: 3
+        speed: 1.8
+        actions: ["action.cantor_verse", "action.cantor_guard"]
+        action_count: 2
+        sight: 10.0
+        drops: "loot.cantor"
+        about: "Keeper of the drowned sanctum: robed, ringing, and conducting the water itself. Uses the rules the player learned — verses answered by wards, guards broken by cinder."
+    },
+]

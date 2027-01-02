@@ -1,0 +1,21 @@
+// Excavated stone mound around an actual closed doorway. Keep the opening
+// and approach empty; the solid door is behind the exterior arch.
+model hillside_cave ground=yes
+style detail=1
+material slate = stone color=#3b4654 scale_tex=1.4
+material wet = darkstone color=#263543 scale_tex=1.5
+// Massive rear boulder silhouette, deliberately behind the door plane.
+rear: rock (3.85,2.6,2.0) at=(0,2.0,-2.45) seed=271 mat=slate color=#3b4955
+left: rock (1.78,1.82,1.2) at=(-2.78,1.46,-0.12) seed=907 mat=slate
+right: rock (1.60,2.02,1.28) at=(2.67,1.60,-0.24) seed=24 mat=slate color=#4c5661
+left_heel: rock (1.42,0.75,1.46) at=(-3.52,0.58,0.36) seed=74 mat=wet
+right_heel: rock (1.38,0.91,1.12) at=(3.55,0.62,0.0) seed=143 mat=slate
+shoulder_l: rock (1.39,1.31,0.95) at=(-1.71,3.25,-0.42) seed=12 mat=slate
+shoulder_r: rock (1.44,1.14,1.19) at=(1.79,3.5,-0.58) seed=43 mat=slate
+crown: rock (1.70,1.18,1.24) at=(0.15,4.15,-0.75) seed=66 mat=slate color=#505964
+cap: rock (0.92,0.50,1.08) at=(-3.22,3.12,-0.73) seed=36 mat=moss color=#435747
+cap2: rock (1.25,0.56,0.86) at=(2.55,3.48,-0.48) seed=47 mat=moss color=#465b4c
+// Lichen gathers only in cracks and feet; the path is not scattered with rocks.
+repeat i 4
+  chip_left: rock (rand(0.16,0.34),rand(0.10,0.22),rand(0.20,0.36)) at=(-2.0-rand(0.10,1.90),0.10,rand(1.0,1.45)) seed=80+i mat=wet
+  chip_right: rock (rand(0.16,0.34),rand(0.10,0.22),rand(0.20,0.36)) at=(2.0+rand(0.10,1.50),0.10,rand(0.7,1.42)) seed=90+i mat=slate

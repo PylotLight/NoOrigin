@@ -1,0 +1,38 @@
+effect cast_flash
+duration 0.52
+stage night
+show 1.6
+view 2.8 0.8
+
+layer pop sprites
+  burst 1
+  look star
+  life 0.16
+  size 0.21
+  glow 0:#ffffff*6 1:#efefff*1.8
+  alpha 0:1 1:0
+  cover 0
+
+layer motes sprites
+  burst 11
+  look spark
+  facing motion
+  spread 56
+  speed 0.8..2.8
+  life 0.12..0.22
+  size 0.026..0.053
+  glow 0:#ffffff*5 1:#efeefa*1.6
+  alpha 0:1 1:0
+  cover 0
+
+layer release_ring sprites
+  burst 1
+  look ring
+  facing camera
+  life 0.17
+  size 0.32
+  grow 0:0.25 0.45:0.90 1:1.25
+  glow #ffffff*3.1
+  alpha 0:0.9 1:0
+  cover 0
+  shadow no

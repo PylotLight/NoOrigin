@@ -1,0 +1,11 @@
+model shrine_basin ground=yes
+style detail=1
+material limestone = stone color=#6c7180 scale_tex=1.35
+// A low architectural rim containing a native pool deck; all corners remain
+// below knee height and do not pretend to be a solid frozen barrier.
+north: box (2.72,0.18,0.26) at=(0,0.09,-0.97) mat=limestone bevel=0.018
+south: box (2.72,0.18,0.26) at=(0,0.09,0.97) mat=limestone bevel=0.018
+west: box (0.26,0.18,1.69) at=(-1.23,0.09,0) mat=limestone bevel=0.018
+east: box (0.26,0.18,1.69) at=(1.23,0.09,0) mat=limestone bevel=0.018
+repeat i 5
+  rim_inlay: box (0.075,0.013,0.07) at=(-0.95+i*0.46,0.18,-0.97) mat=gold color=#8e815c bevel=0

@@ -1,0 +1,54 @@
+namespace content
+
+// ---------------------------------------------------------------------------
+// The FX/SFX donor pass (roadmap F01): every cue the game can play, its
+// donor from library/effects and library/sounds, and the reason it answers.
+// The court's fx entity teaches the kit these names; `sim` and the court fire
+// them by cue. A reaction's about echoes its own table entry — the recipe and
+// the rule are one fractal, and the scene test holds the pairing.
+// ---------------------------------------------------------------------------
+
+pub struct FxCueDef {
+    pub cue: str
+    pub effect: str // a donor name among library/effects
+    pub sound: str // a donor name among library/sounds; "" for silence
+    pub about: str // why this donor answers this cue
+}
+
+pub const FX_CUES: [FxCueDef; 20] = [
+    // The story beats.
+    FxCueDef { cue: "cue.cast", effect: "spirit_fire", sound: "spell_fire", about: "The ember remembers its shape: the first word, thrown." },
+    FxCueDef { cue: "cue.gather", effect: "pickup_glint", sound: "gem_pickup", about: "The stock glints what it gives up." },
+    FxCueDef { cue: "cue.inscribe", effect: "level_up_beam", sound: "level_up", about: "The word stands up in the air, where anyone can read it." },
+    FxCueDef { cue: "cue.ward", effect: "summoning_circle", sound: "church_bell", about: "The village's rule rings once, and the hill agrees." },
+    FxCueDef { cue: "cue.descend", effect: "dust_devil", sound: "warp_in", about: "The crypt road stirs the dark awake; it has been waiting." },
+    FxCueDef { cue: "cue.lantern_dark", effect: "campfire_out", sound: "power_down_machine", about: "The machine of light slows; the dark leans in to listen." },
+    FxCueDef { cue: "cue.lantern_refuel", effect: "candle_flame", sound: "coin_pile", about: "Oil, spent like coins, buys light by the watch." },
+    // The reactions, each answering in its own table's voice.
+    FxCueDef { cue: "cue.burn_sporebed", effect: "poison_cloud", sound: "slime_squish", about: "Growth answers fire with more growth — the bed bursts its welcome." },
+    FxCueDef { cue: "cue.rime_wetground", effect: "frost_burst", sound: "spell_ice", about: "An ice patch forms: the predictable half of the cold word." },
+    FxCueDef { cue: "cue.rime_deepwater", effect: "rising_bubbles", sound: "spell_ice", about: "Nothing freezes; only marked shallow water takes the word." },
+    FxCueDef { cue: "cue.cinder_moss", effect: "chimney_smoke", sound: "stone_crumble", about: "A ward's warmth is also a debt; the moss pays it in smoke." },
+    FxCueDef { cue: "cue.shadow_glyph", effect: "teleport_flash", sound: "secret_found", about: "Hidden things show by contrast; that is all a veil is." },
+    FxCueDef { cue: "cue.chain_water", effect: "water_fountain", sound: "spell_ice", about: "Water carries; the cold word uses it to cross." },
+    FxCueDef { cue: "cue.spread_web", effect: "fire_slash", sound: "spell_fire", about: "Spread is only fire that keeps its promises — and runs the lane." },
+    FxCueDef { cue: "cue.aura_lantern", effect: "stardust_trail", sound: "bee_buzz", about: "Moths follow the courier; harmless, and funnier than the fight." },
+    FxCueDef { cue: "cue.burn_frozen", effect: "steam_vent", sound: "spell_fire", about: "The thaw opens: fire that remembers is also fire that thaws." },
+    FxCueDef { cue: "cue.frost_oil", effect: "frost_burst", sound: "spell_ice", about: "The oil congeals; the unintended cost of cold in a courier's pack." },
+    FxCueDef { cue: "cue.shadow_litward", effect: "shield_bubble", sound: "secret_found", about: "The ward's shadow shows what stands behind it — light and dark answering." },
+    FxCueDef { cue: "cue.chain_burrower", effect: "club_hit", sound: "land_heavy", about: "A club finds the courier: sparks and grit, not a pale dust ring." },
+    FxCueDef { cue: "cue.burn_emberroot", effect: "ember_drift", sound: "bubble_pop", about: "The root pops; emberroot burns twice — once in the cast, once in the keeping." },
+]
+
+// The donor for a cue; an empty recipe for one the table never named, so a
+// caller can fire any cue and silence is a valid answer.
+pub fn fx_for(cue: str) -> FxCueDef {
+    for c in FX_CUES { if c.cue == cue { return c.clone() } }
+    FxCueDef { cue: "", effect: "", sound: "", about: "" }
+}
+
+// A reaction's cue: the reaction id with its prefix swapped. The cue table
+// names every reaction this way, so the coverage test can prove it.
+pub fn reaction_cue(reaction_id: str) -> str {
+    reaction_id.replace("reaction.", "cue.")
+}

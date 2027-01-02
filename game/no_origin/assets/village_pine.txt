@@ -1,0 +1,23 @@
+// An original sparse, tall woodland silhouette; narrow trunks and grouped
+// needle boughs rather than a dense opaque sphere canopy.
+model warden_pine ground=yes
+style detail=1
+material bark = oak color=#493b36 scale_tex=1.2
+material needles = leaf color=#39574b scale_tex=1.2
+trunk: cylinder 0.18 5.4 at=(0,2.7,0) sides=12 mat=bark taper=(y,1.35,0.25) noise=(0.035,0.12)
+rootflare: cylinder 0.30 0.26 at=(0,0.13,0) sides=12 mat=bark taper=(y,1.2,0.58)
+ring i 5 r=0.25
+  root: hull [(0,0,0),(0,0.13,-0.11),(0.38,0.03,0),(0,0.02,0.11)] mat=bark color=#3c3734
+// The foliage starts higher than a walking courier; long lower boughs fan
+// out while the upper crown is narrower and more upward swept.
+repeat i 5
+  let yaw = i*72+rand(-12,12)
+  branch_low: cylinder 0.035 from=(0,2.18,0) to=(0.87,2.55,0) rot=(0,yaw,0) mat=bark sides=6
+  bough_low: hull [(-0.11,0.05,-0.09),(0.55,-0.30,0.45),(1.38,-0.18,0.08),(0.52,-0.29,-0.42),(0.27,0.44,0.0)] at=(0,2.75,0) rot=(0,yaw,0) mat=needles color=#344e46 tint=rand(0.83,1.12)
+repeat i 6
+  let yaw = i*60+19
+  bough_mid: hull [(-0.12,-0.03,-0.10),(0.32,-0.32,0.39),(1.15,-0.12,0.08),(0.41,-0.30,-0.37),(0.26,0.45,0)] at=(0,3.48,0) rot=(0,yaw,0) mat=needles color=#3a574b tint=rand(0.88,1.14)
+repeat i 5
+  let yaw = i*72+51
+  bough_high: hull [(-0.10,0,-0.08),(0.25,-0.26,0.27),(0.83,-0.10,0.0),(0.31,-0.24,-0.28),(0.18,0.43,0)] at=(0,4.22,0) rot=(0,yaw,0) mat=needles color=#536e57 tint=rand(0.88,1.12)
+tip: cone 0.52 1.18 at=(0,4.97,0) sides=9 mat=needles color=#56725e noise=(0.025,0.10)

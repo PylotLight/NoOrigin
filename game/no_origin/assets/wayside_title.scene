@@ -1,0 +1,88 @@
+scene wayside_title min=-24,-4,-29 max=24,14,16
+
+// A new camera world, not the training court in pause. The wayside arch
+// precedes the story's opening in Emberhollow; no quests or enemies run here.
+// The title has no baked probe volume yet, so do not borrow the court's GI.
+entity air
+  sun azimuth=132 height=-24 width=5 contact=0.46
+  sky look=dark_night black=0.94 fog=0.048 fog_near=#253947 fog_far=#0a1622 roofs=0.30 ao=0.58 ao_radius=0.40
+entity earth
+  terrain size=36 relief=1.1 scale=14 flat=12 seed=41 color=#21312c second=#18252b
+  material say=grass
+  cover kind=none
+entity old_road
+  path points=0.6,12;0.6,4.4;1.15,-0.2;1.45,-2.8;0.4,-11 width=2.25 of=cobbles
+entity arch at=1.45,0,-2.8
+  model file=shrine/threshold.glb
+  vary how=none
+entity ruin_left at=-0.7,0,-2.95
+  model file=wall.txt
+  vary how=none
+entity ruin_right at=4.05,0,-2.90 yaw=180
+  model file=wall.txt
+  vary how=none
+entity cold_brazier at=-0.55,0,-0.60
+  model file=shrine/brazier.glb
+  vary how=none
+entity worn_word at=3.15,0,-1.55
+  model file=shrine/ward.glb
+  vary how=none
+entity lamp at=3.85,0,0.45
+  model file=shrine/brazier.glb
+  vary how=none
+entity flame at=3.85,1.32,0.45 tags=ghost,beacon_flame
+  effect name=beacon_flame file=beacon_flame.vfx play=no
+  light point power=24 range=5.8 color=#ffaa62 offset=0,0.48,0 shadow=yes contact=0.28
+  script name=flicker amount=0.13
+entity arch_rim at=1.45,2.85,-4.1
+  light point power=7.0 range=4.8 color=#7496d8 shadow=no
+entity right_foliage at=4.9,0,-1.6
+  model file=shrine_fern.txt
+entity left_ferns at=-2.6,0,-2.9 scale=1.1
+  model file=shrine_fern.txt
+entity fern_road at=2.6,0,2.6 scale=1.4
+  model file=shrine_fern.txt
+entity pebble at=-2.75,0,1.6
+  model file=crypt_rubble.txt
+entity rubble at=4.8,0,-3.6
+  model file=crypt_rubble.txt
+// Irregular far silhouettes. No tree is planted between the camera and
+// courier or arch; an enclosing ring would obscure the title at this angle.
+entity tree_far_a at=-10.0,0,-9.0 scale=0.95
+  model file=tree.txt
+entity tree_far_b at=-6.2,0,-10.8 scale=1.12
+  model file=tree.txt
+entity tree_far_c at=-2.3,0,-8.0 scale=0.90
+  model file=tree.txt
+entity tree_far_d at=1.2,0,-12.6 scale=1.14
+  model file=tree.txt
+entity tree_far_e at=4.8,0,-8.1 scale=0.98
+  model file=tree.txt
+entity tree_far_f at=9.8,0,-10.0 scale=1.15
+  model file=tree.txt
+entity tree_far_g at=-9.6,0,-15.5 scale=1.05
+  model file=tree.txt
+entity tree_far_h at=6.7,0,-15.1 scale=1.20
+  model file=tree.txt
+entity tree_right at=7.4,0,-1.5 scale=1.08
+  model file=tree.txt
+entity tree_left at=-7.8,0,-3.8 scale=1.18
+  model file=tree.txt
+entity forest_inner at=-4.3,0,-7.2 scale=1.04
+  model file=tree.txt
+entity props tags=stock
+  model file=lantern.txt
+entity ambience
+  sound name=nr_village_breeze_01 file=audio/runtime/village_breeze_01.ogg loop=no
+
+// A receding ridge, not a sky-coloured flat horizon. Source is a small
+// deterministic model of weathered silhouettes and no invisible colliders.
+entity background_hills at=0,0,-21 tags=ghost
+  model file=wayside_ridge.txt
+  vary how=none
+entity fern_low_left at=-3.5,0,4.4 scale=1.35
+  model file=shrine_fern.txt
+entity fern_low_right at=3.1,0,4.0
+  model file=shrine_fern.txt
+entity worn_edge at=-0.95,0,2.8 scale=0.72
+  model file=crypt_rubble.txt

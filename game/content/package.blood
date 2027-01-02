@@ -1,0 +1,4 @@
+// No Origin content: the typed, authored data every system reads. Pure data
+// and pure functions; no engine dependencies, so it checks and tests
+// standalone and stays portable between the sim, the host and the tests.
+Package { name: "content", caps: [], test_caps: [] }

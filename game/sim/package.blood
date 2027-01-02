@@ -1,0 +1,13 @@
+// No Origin sim: pure transaction rules over the content data. No engine,
+// no renderer: the pack, the inscribed-spell list, equipped slots, learned
+// knowledge, ward stage and the lantern/supplies pressure all live here as
+// typed state, so gather/craft/cast/ward transactions can be tested without
+// a picture. The renderer may read a Pack; only these rules change one.
+Package {
+    name: "sim"
+    caps: []
+    test_caps: []
+    deps: [
+        Dep { name: "content" }
+    ]
+}

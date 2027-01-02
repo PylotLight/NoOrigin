@@ -1,0 +1,131 @@
+namespace no_origin
+
+// ---------------------------------------------------------------------------
+// The room stubs are the realisation of the content tables: each slice room's
+// `.scene` declares, as entity tags, the condition tags its template carries,
+// so the picture and `sim.react`'s vocabulary agree (roadmap L01). This reads
+// each stub back and checks the declaration — the data and the scene are one
+// fractal, and a room that stops declaring its tags stops answering.
+// ---------------------------------------------------------------------------
+
+test "each slice room stub declares the condition tags its template carries" {
+    provide { std.sys.Host } {
+        let stubs: u32 = 0
+        for rc in content.ROOM_CONDITIONS {
+            let slice: bool = false
+            for t in content.ROOM_TEMPLATES { if t.id == rc.room && t.slice { slice = true } }
+            if !slice { continue }
+            let short = rc.room[5..] // "room.narthex" -> "narthex"
+            let text = std.sys.Fs.read_text("games/no_origin/assets/${short}.scene")?
+            for i in 0..rc.condition_count {
+                let token = rc.conditions[i].replace(" ", "_")
+                assert text.contains("tags=${token}")
+            }
+            stubs += 1
+        }
+        assert stubs == 7 // every slice room is stubbed
+    }
+}
+
+test "each slice scene stub parses clean, with a spawn and its tags" {
+    // Ground.open is the real scene parser: no problems, a player spawn, and
+    // the condition tags it declares. The stub is a scene the game can open.
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let stubs: u32 = 0
+        for rc in content.ROOM_CONDITIONS {
+            let slice: bool = false
+            for t in content.ROOM_TEMPLATES { if t.id == rc.room && t.slice { slice = true } }
+            if !slice { continue }
+            let short = rc.room[5..]
+            let g = kit.Ground.open("games/no_origin/assets/${short}.scene")?
+            assert std.text.join(g.problems, "\n") == ""
+            assert g.flat.find("start").is_some() // a player spawn stands
+            // Every condition tag the template declares is on some entity.
+            for i in 0..rc.condition_count {
+                let token = rc.conditions[i].replace(" ", "_")
+                let found: bool = false
+                for it in g.flat.items {
+                    for x in it.tags.split(",") { if x == token { found = true } }
+                }
+                assert found
+            }
+            stubs += 1
+        }
+        assert stubs == 7
+    }
+}
+
+test "the crypt walk's rooms all open, each with a spawn" {
+    // The descent the game opens is the descent the content authors: every
+    // room crypt_walk returns has a scene, it parses, and a player spawn
+    // stands in it. A staged room without a scene fails here, not in play.
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let walk = content.crypt_walk("way.standard")
+        assert walk.len() == 6
+        for i in 0..walk.len() {
+            let id: str = walk[i].clone()
+            let short = id[5..]
+            let g = kit.Ground.open("games/no_origin/assets/${short}.scene")?
+            assert std.text.join(g.problems, "\n") == ""
+            assert g.flat.find("start").is_some() // the courier can stand
+        }
+    }
+}
+
+test "the art bible's eight recipes exist, and every wired scene opens clean" {
+    // The v1 art bible is data, not prose: each recipe names its reason and
+    // paints its colour and height, and every scene that claims one parses —
+    // the picture and the bible stay one fractal.
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        for n in ["cobble_lane", "mossy_stone", "carved_glyph", "root_wood", "frozen_pool", "spore_bed", "lantern_glass", "hearth_ember"] {
+            let text = std.sys.Fs.read_text("games/no_origin/assets/materials/${n}.mat")?
+            assert text.contains("about ")
+            assert text.contains("color =")
+            assert text.contains("height =")
+            // The recipe compiles: a bad line fails here, not in play. The
+            // level would silently skip a Bad skin; the test does not.
+            let _program = mat.compile(text, [], 128)?
+        }
+        for s in ["court", "narthex", "combat_cell", "root_vault", "cantor_sanctum"] {
+            let g = kit.Ground.open("games/no_origin/assets/${s}.scene")?
+            assert std.text.join(g.problems, "\n") == ""
+        }
+        let court = std.sys.Fs.read_text("games/no_origin/assets/court.scene")?
+        assert court.contains("sky look=misty_night")
+        assert court.contains("fog_near=")
+        assert court.contains("bake=court.bgi")
+        assert (std.sys.Fs.exists("games/no_origin/assets/court.bgi") ?? false)
+        for room in ["narthex", "combat_cell", "junction", "treasure_hollow", "root_vault", "shrine", "cantor_sanctum"] {
+            let text = std.sys.Fs.read_text("games/no_origin/assets/${room}.scene")?
+            assert text.contains("bake=${room}.bgi")
+            assert (std.sys.Fs.exists("games/no_origin/assets/${room}.bgi") ?? false)
+        }
+    }
+}
+
+test "the court teaches every cue and the game ships its sound and effect" {
+    provide { std.sys.Host } {
+        let court = std.sys.Fs.read_text("games/no_origin/assets/court.scene")?
+        let taught: u32 = 0
+        for c in content.FX_CUES {
+            let short = c.cue[4..] // "cue.cast" -> "cast", the name the scene teaches
+            assert court.contains("effect name=${short} file=${c.effect}.vfx")
+            assert court.contains("sound name=${short} file=${c.sound}.sfx")
+            assert (std.sys.Fs.exists("games/no_origin/assets/${c.effect}.vfx") ?? false)
+            assert (std.sys.Fs.exists("games/no_origin/assets/${c.sound}.sfx") ?? false)
+            taught = taught + 1
+        }
+        assert taught == 20
+        for file in ["sword.txt", "shield.txt", "bow.txt", "wand.txt", "staff.txt", "arrow.txt", "lantern.txt", "bowstring.txt", "cinder.txt", "bolt_hit.vfx", "ward_seal.vfx", "club_hit.vfx", "cinder_bolt.vfx", "rime_bolt.vfx", "shadow_bolt.vfx", "spore_mist.vfx", "arrow.vfx", "sword_slash.vfx", "cast_flash.vfx"] {
+            assert (std.sys.Fs.exists("games/no_origin/assets/${file}") ?? false)
+        }
+        for name in ["cinder_bolt", "rime_bolt", "shadow_bolt", "spore_mist", "arrow", "sword_slash", "cast_flash", "bolt_hit", "ward_seal"] {
+            assert court.contains("effect name=${name} file=${name}.vfx")
+        }
+        assert court.contains("contact=0.32")
+        assert court.contains("black=0.64")
+        let style = std.sys.Fs.read_text("games/no_origin/no_origin.blood")?
+        assert style.contains("warm=#d4e3fa")
+        assert style.contains("rhi.more()")
+    }
+}

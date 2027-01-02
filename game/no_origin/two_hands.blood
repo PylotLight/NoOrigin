@@ -1,0 +1,55 @@
+namespace no_origin
+
+// Both wrists solve against a single moving line. The staff is gripped
+// either side of its centre. The long blade is led by the right hand.
+fn CourierMotion.two_hands(mut m: CourierMotion, r: anim.Rig, mut joints: [anim.Xf], age: u32, k: f32, ride: math.Vec3) {
+    let staff = m.weapon == WEAPON_STAFF
+    let cast = m.cast_age < motion.CAST_PERIOD
+    let (hit, _, _) = weapon_tune(m.weapon)
+    let t = if cast { m.cast_age.to_f32() } else { age.to_f32() }
+    let impact = if cast { motion.CAST_WINDUP.to_f32() } else { hit.to_f32() }
+    let end = if cast { motion.CAST_PERIOD.to_f32() } else { m.period.to_f32() }
+    let wind = ease01(t / (impact * 0.54))
+    let drive = ease01((t - impact * 0.54) / (impact * 0.92))
+    let release = 1.0 - ease01((t - impact * 1.46) / (end - impact * 1.46))
+    let w = wind * release
+    let run = anim.smooth(0.15, motion.RUN, m.pace)
+    let pulse = (m.walker.phase*6.2831853).cos() * run
+    let rest = math.Vec3.new(0.04, 1.055+0.026*pulse, -0.327-0.05*run)
+    let carry = if staff { math.Vec3.new(-0.78, 0.64+0.085*pulse, -0.22) } else { math.Vec3.new(0.37,0.90,-0.29-0.28*run) }
+    let angle = 1.06 - 2.07*drive
+    let target = math.Vec3.new(0.23*angle.sin(), 1.11+0.14*angle.sin(), -0.27-0.17*angle.cos())
+    let along = math.Vec3.new(angle.sin(), 0.11+0.35*angle.sin(), -angle.cos())
+    if !staff {
+        let pitch = 1.91 - 2.46*drive
+        target = math.Vec3.new(0.22*angle.sin(), 1.25+0.25*angle.sin(), -0.29-0.21*angle.cos())
+        along = math.Vec3.new(0.58*angle.sin(), pitch.sin(), -pitch.cos())
+    }
+    if cast {
+        let point = ease01((t-impact*0.48)/(impact*0.52))
+        target = math.Vec3.new(0.09,1.28,-0.24).lerp(math.Vec3.new(0.0,1.19,-0.43),point)
+        along = math.Vec3.new(-0.39,1.0,0.1).lerp(math.Vec3.new(-0.12,0.12,-1.0),point)
+    }
+    let twist = w * (if cast { -0.19+0.31*drive } else { -0.60+1.18*drive })
+    let lean = w * (-0.055+0.23*drive)
+    let head = r.of(anim.HEAD).to_u64()
+    let head_q = joints[head].q
+    for role in [anim.SPINE, anim.CHEST] {
+        let j = r.of(role).to_u64()
+        let q = math.Quat.from_rotation_y(twist*0.5).mul(math.Quat.from_rotation_x(-lean*0.5))
+        anim.turn_to(r, mut m.current, mut joints, j, q.mul(joints[j].q))
+    }
+    anim.turn_to(r, mut m.current, mut joints, head, head_q)
+    let axis = carry.normalize_or_zero().lerp(along.normalize_or_zero(),w).normalize_or_zero()
+    let centre = rest.lerp(target,w).scale(k).add(ride)
+    let spacing = if staff { 0.195f32 } else { -0.082f32 }
+    m.curr_staff_q = staff_frame(axis, math.Vec3.X)
+    for side in 0..2u32 {
+        let j = r.of(anim.HAND + side*anim.RIGHT).to_u64()
+        let grip = centre.add(axis.scale(if side == 0 { spacing } else { -spacing }))
+        let fore = grip.sub(joints[r.of(anim.ARM+side*anim.RIGHT).to_u64()].p).normalize_or_zero()
+        let wrist = math.Quat.from_rotation_arc(math.Vec3.new(0.0,-1.0,0.0),fore).mul(r.stand[j])
+        let goal = grip.sub(fore.scale(0.06*k))
+        anim.hand_to(r, mut m.current, mut joints, side, goal, .Some(wrist), 1.0)
+    }
+}

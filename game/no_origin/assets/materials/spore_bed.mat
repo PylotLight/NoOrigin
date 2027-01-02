@@ -1,0 +1,13 @@
+about A spore bed: luminous growth that regrows, pulsing gently in the dark
+size = 2
+depth = 0.08
+c = worley(9, jitter=1)
+fine = fbm(18, octaves=5)
+broad = fbm(4)
+bed = mix(#3a4a3a, #55684a, fine)
+glowcell = smooth(c.f1*0.6 + broad*0.4, 0.55, 0.85)
+color = mix(bed*(0.7+fine*0.4), #a8d878*(0.75+fine*0.35), glowcell*0.7)
+height = c.f1*0.5 + fine*0.2 + broad*0.15
+glow = glowcell*0.45
+emission = 0.3
+rough = 0.8 - glowcell*0.15
