@@ -4,7 +4,7 @@
 
 [Production roadmap and technical design](docs/ROADMAP.md) — engine migration, movement, animation, combat, rendering, VFX, spellcraft, procedural generation, tests and jam milestones.
 
-[Production checklist](docs/CHECKLIST.md) — live status of every milestone and backlog task, with verification commands. · [Content design bible](docs/CONTENT.md) — world, characters, spell grammar, inventory, blueprints and loot as authored data. · [Art bible](docs/ART_BIBLE.md) — palette, shading/outline rules, material donors and asset budgets. · [Visual foundation pass](docs/VISUAL_FOUNDATION_PASS.md) — lighting, VFX, art and motion implementation with validation and the native/WebGPU qualification gates.
+[Production checklist](docs/CHECKLIST.md) — live status of every milestone and backlog task, with verification commands. · [Content design bible](docs/CONTENT.md) — world, characters, spell grammar, inventory, blueprints and loot as authored data. · [Art bible](docs/ART_BIBLE.md) — palette, shading/outline rules, material donors and asset budgets. · [Visual foundation pass](docs/VISUAL_FOUNDATION_PASS.md) — lighting, VFX, art and motion implementation with validation and the native/WebGPU qualification gates. · [Game quality audit](docs/GAME_QUALITY_AUDIT.md) — engine-fit priorities across 17 domains and measurable production gates.
 
 ## Play the 3D movement test
 

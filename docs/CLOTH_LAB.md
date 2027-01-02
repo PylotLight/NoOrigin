@@ -23,3 +23,7 @@ The cloth replay first fits the old mantle, replaces it with the live sheet, the
 ![Native software Vulkan smoke capture](renders/live-mantle-smoke.png)
 
 Standalone native qualification: the 150-frame replay completed without runtime errors and the 640×360 software Vulkan card-path rendered the enabled mantle. This is not an Apple Metal or WebGPU performance measurement.
+
+![Back-facing live mantle during native walking smoke](renders/live-mantle-back-smoke.png)
+
+A separate 800×450 back-facing walking capture confirms the live-model draw while moving. This is only a smoke check; inspect continuous folds and clipping in a real-time Mac replay.

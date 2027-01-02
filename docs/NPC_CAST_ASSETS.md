@@ -67,3 +67,9 @@ Repeat with the editable `pell.blend` or `cantor.blend` and explicit material na
 - Exercise lower-limb clearance and two-arm motions in runtime before using an outfit on a combat enemy. Closed manifold shells may intentionally overlap at garment seams; the validator does not prove every posed garment has zero clipping.
 - The glTF has multiple material primitives because clothing and props remain independently editable. Consolidate visually stable fabric atlases only after a real render profiler shows draw calls are material. Prospective material changes must not break per-role story palette.
 - Build new characters against actual camera-sized captures, compare to reference board with silhouettes and composition, and reserve longer body/face modelling detail for cinematics. Never use a high-quality Blender portrait as proof of the gameplay renderer's quality.
+
+## Integrated native game gallery
+
+![Actual in-game NPC cast smoke capture](renders/npc-cast-court-smoke.png)
+
+On the pinned Bones/Blood toolchain, the final combined check passed 75 pure + 41 native tests (116 total), including actual import, wardrobe variants and pose checks; 95 recipes parsed. The Linux native software Vulkan build opened the court, logged all three cast models successfully loaded and rendered 20 frames at 800×450. This is a hardware-independent integration smoke test, not a real Mac frame-rate or final art result; the onboarding caption partially obscures Maren in this capture. The native wardrobe control is `COURT_CAST=1 sh tools/court.sh play` (Y switches the separate outer garments; X switches to Ash's simulated mantle). Manual wardrobe/animation review on Metal and production WebGPU remains necessary.
